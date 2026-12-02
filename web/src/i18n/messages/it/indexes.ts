@@ -509,6 +509,12 @@ export const indexes: Translation<typeof english> = {
     'Le statistiche delle colonne non sono disponibili: la selettività è sconosciuta e la confidenza è abbassata.',
   'indexes.lib.suggestions.note.writesUnknown':
     'Per la tabella non sono riportati i tassi di scrittura: il rapporto lettura/scrittura non è noto e il verdetto è limitato.',
+  'indexes.lib.suggestions.note.dominantValue':
+    'Una colonna in uguaglianza dove un valore copre il 90% delle righe o più è esclusa dalla chiave: per quel valore non restringe nulla. Se la query cerca un valore raro, valuta un indice parziale (WHERE colonna = valore).',
+  'indexes.lib.suggestions.note.valueDependent':
+    'La prima colonna della chiave ha pochi valori distribuiti in modo sbilanciato: l’indice aiuta quando la query cerca un valore raro, non quello comune.',
+  'indexes.lib.suggestions.note.lowImpact':
+    'Le query pesano meno dell’1% del tempo del database o di 0,01 ms/s: l’indice farebbe risparmiare poco, quindi il verdetto è al massimo moderato.',
   'indexes.lib.suggestions.verdict.strong': 'Forte',
   'indexes.lib.suggestions.verdict.moderate': 'Moderato',
   'indexes.lib.suggestions.verdict.writeHeavy': 'Più scritture',

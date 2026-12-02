@@ -53,6 +53,9 @@ type indexSuggestionData struct {
 	// InventoryTruncated marks the databases that reported as many tables as the
 	// agent's limit: tables beyond it have no table_indexes fact.
 	InventoryTruncated map[string]bool
+	// InventoryMinRows is the fewest rows of a table each database's inventory
+	// lists (table_columns): a table it leaves out is no larger.
+	InventoryMinRows map[string]float64
 	// Validations are the index_check results of the instance, newest first.
 	Validations []storedValidation
 }
@@ -237,7 +240,7 @@ func (a *API) handleIndexSuggestions(w http.ResponseWriter, r *http.Request) {
 func buildIndexSuggestions(id uuid.UUID, window time.Duration, limit int, data indexSuggestionData, now time.Time) indexSuggestionsJSON {
 	out := indexadvice.Suggest(indexadvice.Input{
 		Window: window, Statements: data.Statements, TotalExecMsRate: data.TotalExecMsRate,
-		Tables: data.Tables, Indexes: data.Indexes, IndexesComplete: data.IndexesComplete, InventoryTruncated: data.InventoryTruncated, Limit: limit,
+		Tables: data.Tables, Indexes: data.Indexes, IndexesComplete: data.IndexesComplete, InventoryTruncated: data.InventoryTruncated, InventoryMinRows: data.InventoryMinRows, Limit: limit,
 	})
 	out.Coverage.StatementsConsidered += data.NoText
 	if data.NoText > 0 {
@@ -351,6 +354,8 @@ type columnFact struct {
 	TypLen    int      `json:"typlen"`
 	AvgWidth  *float64 `json:"avg_width"`
 	NDistinct *float64 `json:"n_distinct"`
+	NullFrac  *float64 `json:"null_frac"`
+	TopFreq   *float64 `json:"top_freq"`
 }
 
 func (s pgIndexSuggestionStore) IndexSuggestionData(ctx context.Context, id uuid.UUID, window time.Duration, database string) (indexSuggestionData, bool, error) {
@@ -367,6 +372,7 @@ func (s pgIndexSuggestionStore) IndexSuggestionData(ctx context.Context, id uuid
 		Indexes:            map[indexadvice.Key][]indexadvice.IndexDef{},
 		IndexesComplete:    map[string]bool{},
 		InventoryTruncated: map[string]bool{},
+		InventoryMinRows:   map[string]float64{},
 	}
 	reported := map[string]int{}
 	secs := window.Seconds()
@@ -496,7 +502,7 @@ func (s pgIndexSuggestionStore) IndexSuggestionData(ctx context.Context, id uuid
 			IndexesUnparsed: unparsed[indexadvice.Key{Database: db, Schema: schema, Table: table}],
 		}
 		for _, f := range facts {
-			col := indexadvice.Column{Type: f.Type, TypLen: f.TypLen, NDistinct: f.NDistinct}
+			col := indexadvice.Column{Type: f.Type, TypLen: f.TypLen, NDistinct: f.NDistinct, NullFrac: f.NullFrac, TopFreq: f.TopFreq}
 			if f.AvgWidth != nil {
 				col.AvgWidth = *f.AvgWidth
 			}
@@ -504,6 +510,9 @@ func (s pgIndexSuggestionStore) IndexSuggestionData(ctx context.Context, id uuid
 		}
 		if n, perr := strconv.ParseFloat(reltuples, 64); perr == nil && n >= 0 {
 			meta.RelTuples, meta.LiveTuples, meta.HasCounts = n, n, true
+			if least, ok := data.InventoryMinRows[db]; !ok || n < least {
+				data.InventoryMinRows[db] = n
+			}
 		}
 		data.Tables[indexadvice.Key{Database: db, Schema: schema, Table: table}] = meta
 		data.ColumnFacts = true

@@ -3025,7 +3025,7 @@ export interface components {
                 column: string;
                 /** Format: double */
                 n_distinct: number | null;
-                /** @description high, medium, low or unknown. */
+                /** @description high, medium, low, skewed or unknown. skewed is a column of few values where one holds most rows, so looking for one of the others is selective. */
                 label: string;
             };
             /** Format: int64 */
@@ -3043,7 +3043,7 @@ export interface components {
             /** Format: double */
             read_write_ratio: number;
             /**
-             * @description From the read/write ratio of the table (calls per second of the statements that use the key over the row changes per second that touch an index): 10 or more is strong, 1 or more moderate, below 1 write_heavy. Low selectivity lowers it one step. A table that takes no index writes, or whose writes are unknown, is never write_heavy: at least moderate.
+             * @description From the read/write ratio of the table (calls per second of the statements that use the key over the row changes per second that touch an index): 10 or more is strong, 1 or more moderate, below 1 write_heavy. Low selectivity lowers it one step. A table that takes no index writes, or whose writes are unknown, is never write_heavy: at least moderate. Statements under 1% of the database time or 0.01 ms/s are never strong (note low_impact).
              * @enum {string}
              */
             verdict: "strong" | "moderate" | "write_heavy";

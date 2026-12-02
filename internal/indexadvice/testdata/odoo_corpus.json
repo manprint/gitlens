@@ -605,7 +605,7 @@
      {
       "table": "mail_alias",
       "column": "alias_parent_model_id",
-      "kind": "eq",
+      "kind": "in_subquery",
       "scope": 1
      },
      {
@@ -857,7 +857,7 @@
      {
       "table": "product_template_attribute_exclusion",
       "column": "product_template_attribute_value_id",
-      "kind": "eq",
+      "kind": "in_subquery",
       "scope": 1
      },
      {
@@ -2021,7 +2021,7 @@
      {
       "table": "ir_model_data",
       "column": "module",
-      "kind": "eq",
+      "kind": "in_subquery",
       "scope": 1
      },
      {

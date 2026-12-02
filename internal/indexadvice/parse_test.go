@@ -73,7 +73,7 @@ func TestIDXAPARSE003_JoinOn(t *testing.T) {
 
 func TestIDXAPARSE004_InAny(t *testing.T) {
 	a := Parse(`SELECT 1 FROM t WHERE a IN ($1, $2) AND b = ANY($3) AND c IN (SELECT x FROM u WHERE y = $4)`)
-	require.Equal(t, []string{"t.a:eq", "t.b:eq", "t.c:eq", "u.y:eq"}, preds(a))
+	require.Equal(t, []string{"t.a:eq", "t.b:eq", "t.c:in_subquery", "u.y:eq"}, preds(a))
 }
 
 func TestIDXAPARSE005_RangeBetween(t *testing.T) {
@@ -121,7 +121,7 @@ func TestIDXAPARSE009_Expression(t *testing.T) {
 func TestIDXAPARSE010_SubselectAndCTEScopes(t *testing.T) {
 	a := Parse(`WITH recent AS (SELECT id FROM a WHERE a.x = $1) SELECT 1 FROM b WHERE b.y = $2 AND b.z IN (SELECT w FROM c WHERE c.v = $3)`)
 	require.Equal(t, []string{"a", "b", "c"}, tables(a))
-	require.Equal(t, []string{"a.x:eq", "b.y:eq", "b.z:eq", "c.v:eq"}, preds(a))
+	require.Equal(t, []string{"a.x:eq", "b.y:eq", "b.z:in_subquery", "c.v:eq"}, preds(a))
 	require.Equal(t, []int{a.Predicates[0].Scope, a.Predicates[1].Scope}, []int{a.Predicates[0].Scope, a.Predicates[1].Scope})
 	require.NotEqual(t, a.Predicates[0].Scope, a.Predicates[1].Scope)
 	// A CTE reference is not a table and its columns are not predicates.

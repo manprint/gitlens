@@ -33,6 +33,9 @@ const NOTE_KEYS = new Map<string, MessageKey>([
   ['type_not_btree', 'indexes.lib.suggestions.note.typeNotBtree'],
   ['selectivity_unknown', 'indexes.lib.suggestions.note.selectivityUnknown'],
   ['writes_unknown', 'indexes.lib.suggestions.note.writesUnknown'],
+  ['dominant_value', 'indexes.lib.suggestions.note.dominantValue'],
+  ['value_dependent', 'indexes.lib.suggestions.note.valueDependent'],
+  ['low_impact', 'indexes.lib.suggestions.note.lowImpact'],
 ])
 
 /** The sentence for a note code; a code this build does not know is shown as it is. */

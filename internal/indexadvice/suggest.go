@@ -3,6 +3,7 @@ package indexadvice
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -32,6 +33,28 @@ const (
 	NoteLowSelectivity     = "low_selectivity"
 	NoteSelectivityUnknown = "selectivity_unknown"
 	NoteWritesUnknown      = "writes_unknown"
+	// NoteDominantValue: an equality column where one value holds most rows
+	// was left out of the key; a partial index on the searched value may fit.
+	NoteDominantValue = "dominant_value"
+	// NoteValueDependent: the first column has few values, unevenly spread, so
+	// the index helps for the rare ones only.
+	NoteValueDependent = "value_dependent"
+	// NoteLowImpact: the statements cost little, so the verdict is at most moderate.
+	NoteLowImpact = "low_impact"
+)
+
+// Thresholds of the key rules.
+const (
+	// dominantFreq is the share of rows from which a column's most common value
+	// makes an equality on it useless in the key.
+	dominantFreq = 0.9
+	// servedRowsPerKey is the rows per value of an indexed equality column up to
+	// which the existing index already finds the rows: a wider key adds little.
+	servedRowsPerKey = 10
+	// lowImpactWeightPct and lowImpactMsPerS bound the statements' share of the
+	// database's time and their cost below which a suggestion is low impact.
+	lowImpactWeightPct = 1.0
+	lowImpactMsPerS    = 0.01
 )
 
 // Key identifies a table of one monitored database.
@@ -52,11 +75,15 @@ type Stmt struct {
 
 // Column is the table_columns fact of one column. NDistinct is nil (or zero)
 // when the statistics are unreadable or absent; AvgWidth zero means absent.
+// TopFreq is the share of rows of the most common value, NullFrac the share of
+// nulls; nil when unknown.
 type Column struct {
 	Type      string
 	TypLen    int
 	AvgWidth  float64
 	NDistinct *float64
+	TopFreq   *float64
+	NullFrac  *float64
 }
 
 // Writes are the per-second row-change rates of a table.
@@ -100,7 +127,12 @@ type Input struct {
 	// short of the last table: an absent relation there may be a table, so it is
 	// analysed as before instead of skipped as not_table.
 	InventoryTruncated map[string]bool
-	Limit              int
+	// InventoryMinRows is, per database with a truncated inventory, the fewest
+	// rows of a listed table. The inventory lists the largest tables first, so a
+	// table it leaves out is no larger: below SmallTableRows it is skipped as
+	// small_table.
+	InventoryMinRows map[string]float64
+	Limit            int
 }
 
 // KeyColumn is one column of a suggested index.
@@ -183,6 +215,9 @@ type candidate struct {
 	// strict holds the columns with an eq, range or like_prefix predicate.
 	eqLead int
 	strict map[string]bool
+	// bound holds the equality columns of the statement left out of the key
+	// (dominant value, IN subquery) and those in it.
+	bound map[string]bool
 }
 
 func (c *candidate) sig() string {
@@ -241,6 +276,9 @@ func Suggest(in Input) Output {
 	var overlapping = map[*candidate][]string{}
 	for _, c := range cands {
 		covered, overlap := coverage(c, in.Indexes[c.key], stmts[c.stmts[0]].Text)
+		if !covered {
+			covered = leadServed(c, in.Tables[c.key], in.Indexes[c.key], stmts[c.stmts[0]].Text)
+		}
 		if covered {
 			continue
 		}
@@ -345,6 +383,9 @@ func buildCandidate(in Input, db string, g predGroup) (*candidate, string) {
 		case hasMeta && !meta.IndexesKnown, !hasMeta && !in.InventoryTruncated[db]:
 			return nil, NoteNotTable
 		}
+		if min, ok := in.InventoryMinRows[db]; !hasMeta && ok && min < SmallTableRows {
+			return nil, NoteSmallTable
+		}
 	}
 	// n_live_tup is 0 after a statistics reset or restore while reltuples (planner
 	// estimate) is right: the small-table rule reads reltuples first, as the size does.
@@ -355,7 +396,7 @@ func buildCandidate(in Input, db string, g predGroup) (*candidate, string) {
 	if hasMeta && meta.HasCounts && rows < SmallTableRows {
 		return nil, NoteSmallTable
 	}
-	c := &candidate{key: key, notes: map[string]bool{}, scope: g.scope, strict: map[string]bool{}}
+	c := &candidate{key: key, notes: map[string]bool{}, scope: g.scope, strict: map[string]bool{}, bound: map[string]bool{}}
 	usable := func(name string) bool {
 		if !hasMeta || len(meta.Columns) == 0 {
 			return true
@@ -371,7 +412,7 @@ func buildCandidate(in Input, db string, g predGroup) (*candidate, string) {
 		}
 		return true
 	}
-	var eq []string
+	var eq, semi []string
 	seen := map[string]bool{}
 	var rangeCol, likeCol, orderCol string
 	orderDesc := false
@@ -384,6 +425,11 @@ func buildCandidate(in Input, db string, g predGroup) (*candidate, string) {
 			if !seen[p.Column] && usable(p.Column) {
 				seen[p.Column] = true
 				eq = append(eq, p.Column)
+			}
+		case KindInSubquery:
+			if !seen[p.Column] && usable(p.Column) {
+				seen[p.Column] = true
+				semi = append(semi, p.Column)
 			}
 		case KindRange:
 			if rangeCol == "" && usable(p.Column) {
@@ -399,6 +445,43 @@ func buildCandidate(in Input, db string, g predGroup) (*candidate, string) {
 			}
 		}
 	}
+	for _, name := range append(append([]string(nil), eq...), semi...) {
+		c.bound[name] = true
+	}
+	trail, desc := "", false
+	switch {
+	case rangeCol != "":
+		trail = rangeCol
+	case likeCol != "":
+		trail = likeCol
+	case orderCol != "":
+		trail, desc = orderCol, orderDesc
+	}
+	if seen[trail] {
+		trail = ""
+	}
+	// An equality on a column where one value holds most rows narrows nothing
+	// when it searches that value, and a semi-join narrows as much as its
+	// subquery, unknown here: both lead the key only when nothing else can.
+	var plain, dominant []string
+	for _, name := range eq {
+		if col, ok := meta.Columns[name]; ok && col.TopFreq != nil && *col.TopFreq >= dominantFreq {
+			dominant = append(dominant, name)
+			continue
+		}
+		plain = append(plain, name)
+	}
+	switch {
+	case len(plain) > 0 || trail != "":
+		eq = plain
+	case len(semi) > 0:
+		eq = semi
+	default:
+		dominant = nil
+	}
+	if len(dominant) > 0 {
+		c.notes[NoteDominantValue] = true
+	}
 	sort.SliceStable(eq, func(i, j int) bool {
 		return selectivityRank(meta, eq[i]) > selectivityRank(meta, eq[j])
 	})
@@ -409,19 +492,8 @@ func buildCandidate(in Input, db string, g predGroup) (*candidate, string) {
 	if len(cols) > MaxKeyColumns {
 		cols = cols[:MaxKeyColumns]
 	}
-	if len(cols) < MaxKeyColumns {
-		trail, desc := "", false
-		switch {
-		case rangeCol != "":
-			trail = rangeCol
-		case likeCol != "":
-			trail = likeCol
-		case orderCol != "":
-			trail, desc = orderCol, orderDesc
-		}
-		if trail != "" && !seen[trail] {
-			cols = append(cols, KeyColumn{Name: trail, Desc: desc})
-		}
+	if len(cols) < MaxKeyColumns && trail != "" {
+		cols = append(cols, KeyColumn{Name: trail, Desc: desc})
 	}
 	if len(cols) == 0 {
 		return nil, ""
@@ -498,16 +570,60 @@ func uniqueServes(def IndexDef, c *candidate, text string) bool {
 	if !def.Unique || len(def.Columns) == 0 || (def.Method != "" && !strings.EqualFold(def.Method, "btree")) {
 		return false
 	}
-	eq := map[string]bool{}
-	for _, col := range c.cols[:min(c.eqLead, len(c.cols))] {
-		eq[col.Name] = true
-	}
 	for _, col := range def.Columns {
-		if col.Expr || !eq[col.Name] {
+		if col.Expr || !c.bound[col.Name] {
 			return false
 		}
 	}
 	return partialHolds(def.Where, c, text)
+}
+
+// leadServed reports whether an existing btree index already leads with an
+// equality column of the key that has few rows per value: the index finds
+// those rows, and the wider key would only filter them.
+func leadServed(c *candidate, meta TableMeta, defs []IndexDef, text string) bool {
+	for _, col := range c.cols[:min(c.eqLead, len(c.cols))] {
+		perKey, ok := rowsPerValue(meta, col.Name)
+		if !ok || perKey > servedRowsPerKey {
+			continue
+		}
+		for _, def := range defs {
+			if len(def.Columns) == 0 || def.Columns[0].Expr || def.Columns[0].Name != col.Name {
+				continue
+			}
+			if def.Method != "" && !strings.EqualFold(def.Method, "btree") {
+				continue
+			}
+			if partialHolds(def.Where, c, text) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// rowsPerValue estimates the non-null rows per distinct value of a column.
+func rowsPerValue(meta TableMeta, name string) (float64, bool) {
+	col, ok := meta.Columns[name]
+	if !ok || col.NDistinct == nil || *col.NDistinct == 0 {
+		return 0, false
+	}
+	rows := meta.RelTuples
+	if rows <= 0 {
+		rows = meta.LiveTuples
+	}
+	if rows <= 0 {
+		return 0, false
+	}
+	distinct := *col.NDistinct
+	if distinct < 0 {
+		distinct = -distinct * rows
+	}
+	nonNull := rows
+	if col.NullFrac != nil {
+		nonNull *= 1 - *col.NullFrac
+	}
+	return nonNull / math.Max(distinct, 1), true
 }
 
 func partialHolds(where string, c *candidate, text string) bool {
@@ -660,12 +776,23 @@ func score(in Input, stmts []Stmt, c *candidate, overlapping map[*candidate][]st
 	if !writesKnown && s.Verdict == VerdictStrong {
 		s.Verdict = VerdictModerate
 	}
+	// The ratio says the index pays for its writes, not that the reads it
+	// speeds up matter: statements that cost little never make it strong.
+	if s.WeightPct < lowImpactWeightPct || s.ReadCostMsPerS < lowImpactMsPerS {
+		notes[NoteLowImpact] = true
+		if s.Verdict == VerdictStrong {
+			s.Verdict = VerdictModerate
+		}
+	}
 	// Without writes to pay for, a low call rate never makes the index write-heavy.
 	if s.Verdict == VerdictWriteHeavy && noIndexWrites(w, writesKnown) {
 		s.Verdict = VerdictModerate
 	}
-	if s.Selectivity.Label == "low" {
+	switch s.Selectivity.Label {
+	case "low":
 		notes[NoteLowSelectivity] = true
+	case "skewed":
+		notes[NoteValueDependent] = true
 	}
 	switch s.Selectivity.Label {
 	case "unknown":

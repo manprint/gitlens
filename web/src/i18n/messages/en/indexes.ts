@@ -503,6 +503,12 @@ export const indexes = {
     'Column statistics are not available, so selectivity is unknown and the confidence is lowered.',
   'indexes.lib.suggestions.note.writesUnknown':
     'No write rates are reported for the table: the read/write ratio is not known and the verdict is capped.',
+  'indexes.lib.suggestions.note.dominantValue':
+    'An equality column where one value holds 90% of the rows or more is left out of the key: it narrows nothing for that value. If the statement looks for a rare value, consider a partial index (WHERE column = value).',
+  'indexes.lib.suggestions.note.valueDependent':
+    'The first key column has few values, unevenly spread: the index helps when the statement looks for a rare one, not for the common one.',
+  'indexes.lib.suggestions.note.lowImpact':
+    'The statements take under 1% of the database time or 0.01 ms/s: the index would save little, so the verdict is at most moderate.',
   'indexes.lib.suggestions.verdict.strong': 'Strong',
   'indexes.lib.suggestions.verdict.moderate': 'Moderate',
   'indexes.lib.suggestions.verdict.writeHeavy': 'Write-heavy',

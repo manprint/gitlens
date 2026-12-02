@@ -54,7 +54,10 @@ func verdictFor(ratio float64, lowSelectivity bool) string {
 
 // selectivityOf labels the first key column: high ≥ 1000 distinct values or a
 // fraction ≤ -0.1, low ≤ 20 distinct values, medium otherwise, unknown without
-// statistics.
+// statistics. A low column whose values are unevenly spread is skewed: the
+// values other than the most common one average under half the uniform share,
+// so some are rare and an equality on them is selective (a status column where
+// the cron looks for the one rare status).
 func selectivityOf(meta TableMeta, hasMeta bool, column string) Selectivity {
 	sel := Selectivity{Column: column, Label: "unknown"}
 	if !hasMeta {
@@ -79,6 +82,9 @@ func selectivityOf(meta TableMeta, hasMeta bool, column string) Selectivity {
 		sel.Label = "high"
 	case distinct <= 20 && (nd > 0 || meta.RelTuples > 0 || meta.LiveTuples > 0):
 		sel.Label = "low"
+		if col.TopFreq != nil && distinct >= 2 && (1-*col.TopFreq)*2*distinct < distinct-1 {
+			sel.Label = "skewed"
+		}
 	default:
 		sel.Label = "medium"
 	}

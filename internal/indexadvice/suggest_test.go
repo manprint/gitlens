@@ -85,12 +85,25 @@ func TestIDXS004_WrongOrderDoesNotCover(t *testing.T) {
 }
 
 func TestIDXS004_OverlapListed(t *testing.T) {
-	in := input(`SELECT id FROM res_partner WHERE ref = $1 AND name = $2`)
-	in.Indexes[partner] = []IndexDef{{Name: "p_ref", Method: "btree", Columns: []IndexColumn{{Name: "ref"}}}, {Name: "p_hash", Method: "hash", Columns: []IndexColumn{{Name: "ref"}}}}
+	in := input(`SELECT id FROM res_partner WHERE name = $1 AND company_id = $2`)
+	in.Indexes[partner] = []IndexDef{{Name: "p_name", Method: "btree", Columns: []IndexColumn{{Name: "name"}}}, {Name: "p_hash", Method: "hash", Columns: []IndexColumn{{Name: "name"}}}}
 	out := Suggest(in)
 	require.Len(t, out.Suggestions, 1)
-	require.Equal(t, []string{"p_hash", "p_ref"}, out.Suggestions[0].OverlappingIndexes)
-	require.Equal(t, "ref,name", names(out.Suggestions[0]))
+	require.Equal(t, []string{"p_hash", "p_name"}, out.Suggestions[0].OverlappingIndexes)
+	require.Equal(t, "name,company_id", names(out.Suggestions[0]))
+}
+
+// An index already leading with an equality column of a few rows per value
+// finds the rows: a wider key would only filter them (ref: 1.25 rows per
+// value). A hash index or a column with many rows per value does not count.
+func TestIDXS004b_LeadColumnWithFewRowsPerValueServes(t *testing.T) {
+	in := input(`SELECT id FROM res_partner WHERE ref = $1 AND name = $2`)
+	in.Indexes[partner] = []IndexDef{{Name: "p_ref", Method: "btree", Columns: []IndexColumn{{Name: "ref"}}}}
+	require.Empty(t, Suggest(in).Suggestions)
+	in.Indexes[partner] = []IndexDef{{Name: "p_hash", Method: "hash", Columns: []IndexColumn{{Name: "ref"}}}}
+	require.Len(t, Suggest(in).Suggestions, 1)
+	in.Indexes[partner] = []IndexDef{{Name: "p_name", Method: "btree", Columns: []IndexColumn{{Name: "name"}}}}
+	require.Len(t, Suggest(in).Suggestions, 1, "name has 33 rows per value")
 }
 
 func TestIDXS005_EqualityBySelectivity(t *testing.T) {
@@ -471,7 +484,7 @@ func TestIDXS034_UniqueIndexServesLongerEqualityKey(t *testing.T) {
 	nonUnique, err := ParseIndexDef("CREATE INDEX res_partner_id ON public.res_partner USING btree (id)")
 	require.NoError(t, err)
 	in.Indexes[partner] = []IndexDef{nonUnique}
-	require.Len(t, Suggest(in).Suggestions, 1, "a non-unique index on id does not make (id, active) pointless")
+	require.Empty(t, Suggest(in).Suggestions, "a non-unique index on a column of one row per value serves (id, active) too")
 
 	byName, err := ParseIndexDef("CREATE UNIQUE INDEX res_partner_ref_key ON public.res_partner USING btree (ref)")
 	require.NoError(t, err)
@@ -515,4 +528,87 @@ func TestIDXS036_TruncatedInventoryKeepsAbsentTables(t *testing.T) {
 	require.Len(t, out.Suggestions, 1, "the table beyond the limit is analysed")
 	require.Equal(t, "beyond", out.Suggestions[0].Table)
 	require.Zero(t, out.Coverage.Skipped[NoteNotTable])
+}
+
+func withTopFreq(c Column, f float64) Column {
+	c.TopFreq = &f
+	return c
+}
+
+// The cron of an Odoo instance: two dominant equalities, two semi-joins and a
+// range. Neither the dominant columns nor the semi-joins lead the key.
+func TestIDXS040_DominantAndSemiJoinColumnsLeaveTheKey(t *testing.T) {
+	in := input(`SELECT f.id FROM res_partner f WHERE f.active = $1 AND f.company_id = $2 AND f.ref IN (SELECT p.id FROM other p WHERE p.x IS NOT NULL) AND f.write_date <= $3 AND f.name IN (SELECT u.id FROM unit u WHERE u.t = $4)`)
+	meta := partnerMeta()
+	meta.Columns["active"] = withTopFreq(meta.Columns["active"], 0.9999)
+	meta.Columns["company_id"] = withTopFreq(meta.Columns["company_id"], 0.98)
+	in.Tables[partner] = meta
+	out := Suggest(in)
+	require.NotEmpty(t, out.Suggestions)
+	require.Equal(t, "res_partner", out.Suggestions[0].Table)
+	require.Equal(t, "write_date", names(out.Suggestions[0]))
+	require.Contains(t, out.Suggestions[0].Notes, NoteDominantValue)
+
+	// Without the range the semi-joins are all that is left.
+	in.Statements[0].Text = `SELECT f.id FROM res_partner f WHERE f.active = $1 AND f.ref IN (SELECT p.id FROM other p)`
+	out = Suggest(in)
+	require.Len(t, out.Suggestions, 1)
+	require.Equal(t, "ref", names(out.Suggestions[0]))
+	require.Contains(t, out.Suggestions[0].Notes, NoteDominantValue)
+
+	// A dominant column alone stays: the statement may look for the rare value.
+	in.Statements[0].Text = `SELECT f.id FROM res_partner f WHERE f.active = $1`
+	out = Suggest(in)
+	require.Len(t, out.Suggestions, 1)
+	require.Equal(t, "active", names(out.Suggestions[0]))
+	require.NotContains(t, out.Suggestions[0].Notes, NoteDominantValue)
+	require.Equal(t, "skewed", out.Suggestions[0].Selectivity.Label)
+}
+
+// A status column of 4 values where one holds 80% of the rows: the others
+// average 6.7%, under half the uniform 25%, so looking for one of them is
+// selective and the verdict is not lowered. Evenly spread, the column is low.
+func TestIDXS041_SkewedFewValuesAreValueDependent(t *testing.T) {
+	in := input(`SELECT id FROM res_partner WHERE company_id = $1`)
+	meta := partnerMeta()
+	meta.Columns["company_id"] = withTopFreq(col("integer", 4), 0.8)
+	in.Tables[partner] = meta
+	out := Suggest(in)
+	require.Len(t, out.Suggestions, 1)
+	require.Equal(t, "skewed", out.Suggestions[0].Selectivity.Label)
+	require.Contains(t, out.Suggestions[0].Notes, NoteValueDependent)
+	require.NotContains(t, out.Suggestions[0].Notes, NoteLowSelectivity)
+	require.Equal(t, VerdictStrong, out.Suggestions[0].Verdict)
+
+	meta.Columns["company_id"] = withTopFreq(col("integer", 4), 0.3)
+	out = Suggest(in)
+	require.Equal(t, "low", out.Suggestions[0].Selectivity.Label)
+	require.Contains(t, out.Suggestions[0].Notes, NoteLowSelectivity)
+}
+
+// Statements that cost little never make a suggestion strong, whatever the
+// read/write ratio.
+func TestIDXS042_LowImpactCapsTheVerdict(t *testing.T) {
+	in := input(`SELECT id FROM res_partner WHERE ref = $1`)
+	in.Statements[0].ExecMsRate = 0.0004
+	out := Suggest(in)
+	require.Len(t, out.Suggestions, 1)
+	require.Equal(t, VerdictModerate, out.Suggestions[0].Verdict)
+	require.Contains(t, out.Suggestions[0].Notes, NoteLowImpact)
+}
+
+// A database whose inventory stops short: a relation it leaves out is no
+// larger than its smallest table, so below the small-table size it is skipped.
+func TestIDXS043_TruncatedInventorySmallestTableBoundsTheMissingOnes(t *testing.T) {
+	in := input(`SELECT 1 FROM pgss_before WHERE datname = $1 ORDER BY total_exec_time DESC LIMIT 5`)
+	in.IndexesComplete = map[string]bool{testDB: true}
+	in.InventoryTruncated = map[string]bool{testDB: true}
+	meta := partnerMeta()
+	meta.IndexesKnown = true
+	in.Tables[partner] = meta
+	require.Len(t, Suggest(in).Suggestions, 1, "without the smallest size the relation is analysed")
+	in.InventoryMinRows = map[string]float64{testDB: 0}
+	out := Suggest(in)
+	require.Empty(t, out.Suggestions)
+	require.Equal(t, 1, out.Coverage.Skipped[NoteSmallTable])
 }

@@ -11,6 +11,9 @@ const (
 	KindLikePrefix PredKind = "like_prefix"
 	KindIsNull     PredKind = "isnull"
 	KindOrder      PredKind = "order"
+	// KindInSubquery is col IN (SELECT ...): a semi-join whose selectivity
+	// depends on the subquery, unknown here. A list of values stays KindEq.
+	KindInSubquery PredKind = "in_subquery"
 )
 
 // SkipReason says why a construct was not analysed.
@@ -754,7 +757,11 @@ func (p *parser) conjunct(sc *relScope, toks []token, level int) {
 	case op.kind == tOp && op.text == "~~", op.is("like"):
 		p.likeOperand(sc, left, after)
 	case op.is("in"):
-		p.emit(sc, left.qual, left.column, KindEq, "", false)
+		kind := KindEq
+		if len(after) > 1 && after[0].kind == tLParen && (after[1].is("select") || after[1].is("with")) {
+			kind = KindInSubquery
+		}
+		p.emit(sc, left.qual, left.column, kind, "", false)
 	case op.is("between"):
 		p.emit(sc, left.qual, left.column, KindRange, "", false)
 	case op.is("is"):
