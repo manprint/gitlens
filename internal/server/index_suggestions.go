@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/manprint/pglens/internal/i18n"
 	"github.com/manprint/pglens/internal/indexadvice"
 	"github.com/manprint/pglens/internal/wire"
 )
@@ -233,11 +234,12 @@ func (a *API) handleIndexSuggestions(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "instance not found", fmt.Sprintf("instance %s not found", idStr))
 		return
 	}
-	writeJSON(w, http.StatusOK, buildIndexSuggestions(id, window, limit, data, time.Now()))
+	writeJSON(w, http.StatusOK, buildIndexSuggestions(id, window, limit, data, time.Now(), requestLocale(r)))
 }
 
 // buildIndexSuggestions runs the analysis and shapes the response.
-func buildIndexSuggestions(id uuid.UUID, window time.Duration, limit int, data indexSuggestionData, now time.Time) indexSuggestionsJSON {
+// The notes are in locale ("" is English, as for scripts and other clients).
+func buildIndexSuggestions(id uuid.UUID, window time.Duration, limit int, data indexSuggestionData, now time.Time, locale string) indexSuggestionsJSON {
 	out := indexadvice.Suggest(indexadvice.Input{
 		Window: window, Statements: data.Statements, TotalExecMsRate: data.TotalExecMsRate,
 		Tables: data.Tables, Indexes: data.Indexes, IndexesComplete: data.IndexesComplete, InventoryTruncated: data.InventoryTruncated, InventoryMinRows: data.InventoryMinRows, Limit: limit,
@@ -249,16 +251,16 @@ func buildIndexSuggestions(id uuid.UUID, window time.Duration, limit int, data i
 	notes := []string{}
 	switch {
 	case out.Coverage.StatementsConsidered == 0:
-		notes = append(notes, "No statement data in the window: check that pg_stat_statements is installed and reported (see the readiness hint).")
+		notes = append(notes, i18n.T(locale, "index_suggestions.note.no_statements", nil))
 	case !data.ColumnFacts:
-		notes = append(notes, "The table_columns check has not reported: selectivity and sizes are unknown, so every suggestion has low confidence.")
+		notes = append(notes, i18n.T(locale, "index_suggestions.note.no_column_facts", nil))
 	}
 	if data.ColumnFacts && len(data.IndexesComplete) == 0 && out.Coverage.StatementsConsidered > 0 {
-		notes = append(notes, "The agent does not report every index definition: an index that already exists may be suggested again.")
+		notes = append(notes, i18n.T(locale, "index_suggestions.note.indexes_incomplete", nil))
 	}
 	for _, truncated := range data.InventoryTruncated {
 		if truncated && out.Coverage.StatementsConsidered > 0 {
-			notes = append(notes, "The table list of a database reached the agent's limit of "+strconv.Itoa(wire.TableInventoryLimit)+" tables: a table beyond it may be suggested an index it already has.")
+			notes = append(notes, i18n.T(locale, "index_suggestions.note.inventory_truncated", i18n.Args{"limit": wire.TableInventoryLimit}))
 			break
 		}
 	}

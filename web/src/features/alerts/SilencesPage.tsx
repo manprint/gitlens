@@ -285,7 +285,7 @@ export function SilencesPage() {
             emptyState={null}
             rowKey={(silence) => silence.silence_id}
             rows={sortedSilences}
-            scope="silences"
+            scope={t('shell.table.scope.silences')}
             tableId="silences"
             toolbar={toolbar}
           />

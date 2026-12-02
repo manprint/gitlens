@@ -355,7 +355,7 @@ function DatabaseInventory({ instance }: { instance: InstanceRow }) {
             title={t('settings.inventory.noDatabasesTitle')}
           />
         }
-        scope="databases"
+        scope={t('shell.table.scope.databases')}
         total={rows.length}
       />
     </Section>
@@ -520,7 +520,7 @@ function AgentInventory({ instances, alerts }: Pick<InventoryTablesProps, 'insta
             title={t('settings.inventory.emptyAgentsTitle')}
           />
         }
-        scope="agents"
+        scope={t('shell.table.scope.agents')}
         total={rows.length}
       />
     </Section>
@@ -602,7 +602,7 @@ export function InventoryTables({ alerts, clusters, instances, rules }: Inventor
                 title={t('settings.inventory.noInstancesTitle')}
               />
             }
-            scope="instances"
+            scope={t('shell.table.scope.instances')}
             total={instances.length}
           />
         </Section>

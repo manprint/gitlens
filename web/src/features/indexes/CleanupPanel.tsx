@@ -456,7 +456,7 @@ export function CleanupPanel({
           renderDetail={(candidate) => <Detail candidate={candidate} siblings={siblings} />}
           rowKey={(candidate) => candidate.row.key}
           rows={candidates}
-          scope="candidates"
+          scope={t('shell.table.scope.candidates')}
           tableId="cleanup"
           toolbar={toolbar}
         />

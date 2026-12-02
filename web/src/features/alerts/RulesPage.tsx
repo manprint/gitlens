@@ -256,7 +256,7 @@ export function RulesPage() {
             emptyState={null}
             rowKey={(rule) => rule.id}
             rows={rules}
-            scope="rules"
+            scope={t('shell.table.scope.rules')}
             tableId="alert-rules"
             toolbar={toolbar}
           />

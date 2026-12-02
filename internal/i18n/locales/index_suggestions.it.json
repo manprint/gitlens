@@ -1,0 +1,6 @@
+{
+  "index_suggestions.note.no_statements": "Nessun dato sugli statement nella finestra: verifica che pg_stat_statements sia installato e riportato (vedi il suggerimento di readiness).",
+  "index_suggestions.note.no_column_facts": "Il controllo table_columns non ha riportato dati: selettività e dimensioni sono ignote, quindi ogni suggerimento ha confidenza bassa.",
+  "index_suggestions.note.indexes_incomplete": "L’agente non riporta la definizione di ogni indice: un indice che esiste già può essere suggerito di nuovo.",
+  "index_suggestions.note.inventory_truncated": "L’elenco delle tabelle di un database ha raggiunto il limite di {limit} tabelle dell’agente: a una tabella oltre il limite può essere suggerito un indice che ha già."
+}

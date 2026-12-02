@@ -398,3 +398,18 @@ Deploy: `v0.1.0-alpha.12-1-gc52a298` (17:11 UTC), `v0.1.0-alpha.12-3-g76add01` (
 ### 26. `query.regression` critica su due esecuzioni a cache fredda (risolto)
 Finding critical alle 20:36 UTC: `SELECT account_move_line.id … unaccent(name) like unaccent($2)` (queryid 6796598968212437476), media 6.947,8 ms contro una baseline di 172,4 ms (40,3×). Nella finestra di 15 minuti le chiamate erano **2**: 12,47 s e 1,44 s, 8 minuti dopo un carico pesante. A caldo la stessa query impiega 0,18 s (`EXPLAIN ANALYZE`, 34.809 buffer tutti in cache); nella finestra `shared_blks_read` = 44.035 (344 MB riletti dal disco). Il piano non era cambiato: la rimedio proposto («confronta il piano con lo storico») portava fuori strada.
 Correzione: la regola chiede almeno `regressionMinCalls = 5` chiamate nella finestra; l'evidence riporta `calls` e `min_calls`. Il testo diceva «media di sette giorni» ma la baseline è la mediana (`loadBaseline`, `percentile_cont(0.5)`): corretto in en/it. Guida (`query-performance`, `findings`) aggiornata. Test: `TestRule_query_regression_QuietWithFewCalls` con i numeri reali.
+
+### 27. Testi inglesi nella console italiana (risolto)
+Scansione delle 73 rotte Full HD in italiano (`PGLENS_LANG=it`), righe con parole inglesi:
+- piè di tabella «1–20 di 270 missing indexes»: 22 tabelle passavano a `DataTable` un `scope` letterale inglese (`findings`, `rules`, `events`, …).
+  La regola ESLint `pglens/no-literal-string` esentava ogni `scope="…"` per non segnalare `<th scope="col">`. Ora esenta solo
+  `col`/`row`/`colgroup`/`rowgroup`; i nomi vanno da `shell.table.scope.*` (en/it). Test UI-I18N-007-02.
+- nota del server in Indici mancanti «The table list of a database reached the agent's limit of 1000 tables…»: le 4 note di
+  `buildIndexSuggestions` vengono ora dal catalogo `index_suggestions.{en,it}.json` nella lingua di `X-Pglens-Lang` (senza header: inglese,
+  come prima). Test IDXE010 anche in italiano.
+- Restano in inglese per scelta (piano 006, testo libero): errori di PostgreSQL e messaggi di rifiuto dell'agente nell'audit dei comandi
+  (`exec_explain.go`: «explaining a DELETE statement needs the privilege…», «EXPLAIN ANALYZE needs a value for each of its 2 parameters…»), log, SQL.
+
+Verificato anche, dopo il deploy di `12edaaf`: evidence `unindexed_total = 5256` sui 200 finding `index.fk_unindexed`, nota UI «Chiavi esterne di
+rizzola: elencate 200 di 5.256»; `query.regression` su 6796598968212437476 non più aperta (l'unica aperta, alle 21:40 UTC, è `UPDATE ir_cron`
+1683936819692535703 con 9 chiamate, 106 ms contro 0,05 ms di mediana: la riga di `ir_cron` contesa dai worker di Odoo durante il carico RC).

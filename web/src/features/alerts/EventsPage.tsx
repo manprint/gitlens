@@ -384,7 +384,7 @@ export function EventsPage() {
               }
               rowKey={(event) => String(event.event_id)}
               rows={sortedEvents}
-              scope="events"
+              scope={t('shell.table.scope.events')}
               tableId="events"
             />
           </Section>
@@ -406,7 +406,7 @@ export function EventsPage() {
               }
               rowKey={(alert) => alert.alert_key}
               rows={alerts}
-              scope="alerts"
+              scope={t('shell.table.scope.alerts')}
               tableId="alert-status"
             />
           </Section>

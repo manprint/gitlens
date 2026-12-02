@@ -620,7 +620,7 @@ export function MissingIndexesPanel({
           renderDetail={(row) => <Detail instanceId={instanceId} row={row} />}
           rowKey={(row) => row.key}
           rows={rows}
-          scope="missing indexes"
+          scope={t('shell.table.scope.missingIndexes')}
           tableId="missing"
           toolbar={toolbar}
         />

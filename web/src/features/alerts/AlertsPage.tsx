@@ -475,7 +475,7 @@ export function AlertsPage() {
               }
               rowKey={(alert) => alert.alert_key}
               rows={visibleAlerts}
-              scope="alerts"
+              scope={t('shell.table.scope.alerts')}
               tableId="alerts"
             />
           </Section>

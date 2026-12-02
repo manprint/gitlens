@@ -136,7 +136,7 @@ export function FindingsTable({ findings, q = '', names }: FindingsTableProps) {
       renderDetail={(finding) => <FindingCard finding={finding} names={names} />}
       rowKey={(finding) => finding.finding_id}
       rows={findings}
-      scope="findings"
+      scope={t('shell.table.scope.findings')}
       tableId="findings"
     />
   )

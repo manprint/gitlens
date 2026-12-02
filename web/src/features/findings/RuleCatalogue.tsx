@@ -293,7 +293,7 @@ export function RuleCatalogue({ rules, findings }: RuleCatalogueProps) {
           columns={columns}
           data={rows}
           emptyState={emptyState}
-          scope="rules"
+          scope={t('shell.table.scope.rules')}
           total={rules.length}
         />
       )}

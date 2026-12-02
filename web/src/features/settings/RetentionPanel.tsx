@@ -443,7 +443,7 @@ export function RetentionPanel() {
                 data={rawFamilies}
                 emptyState={<p>{t('settings.retention.empty')}</p>}
                 getRowId={(row) => row.family}
-                scope="families"
+                scope={t('shell.table.scope.families')}
               />
             </div>
             {rollupFamilies.length > 0 ? (
@@ -456,7 +456,7 @@ export function RetentionPanel() {
                   data={rollupFamilies}
                   emptyState={<p>{t('settings.retention.empty')}</p>}
                   getRowId={(row) => row.family}
-                  scope="families"
+                  scope={t('shell.table.scope.families')}
                 />
               </div>
             ) : null}

@@ -268,7 +268,7 @@ export function IndexTaxPanel({
           emptyState={null}
           rowKey={(tax) => tax.key}
           rows={taxes}
-          scope="tables"
+          scope={t('shell.table.scope.tables')}
           tableId="tax"
           toolbar={TAX_TOOLBAR}
         />

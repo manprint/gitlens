@@ -547,7 +547,7 @@ export function DeadRowsPanel({
           renderDetail={(row) => <Detail now={now} row={row} />}
           rowKey={(row) => row.key}
           rows={scoped}
-          scope="tables"
+          scope={t('shell.table.scope.tables')}
           tableId="dead-rows"
           toolbar={toolbar}
           focusKey={focusKey}

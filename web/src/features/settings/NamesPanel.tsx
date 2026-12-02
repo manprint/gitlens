@@ -186,7 +186,7 @@ export function NamesPanel({ clusters, instances }: NamesPanelProps) {
             title={t('settings.names.emptyTitle')}
           />
         }
-        scope="names"
+        scope={t('shell.table.scope.names')}
         tableId="names"
         toolbar={toolbar}
         total={rows.length}

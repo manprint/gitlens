@@ -224,7 +224,7 @@ function VisibleEdgeTable({
       emptyState={<p className="text-muted-foreground text-sm">{t('cluster.topology.noEdges')}</p>}
       rowKey={(row) => row.edge.id}
       rows={rows}
-      scope="edges"
+      scope={t('shell.table.scope.edges')}
       tableId="topology-edges"
       toolbar={toolbar}
     />

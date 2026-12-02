@@ -224,7 +224,7 @@ export function EventTimeline({ events }: EventTimelineProps) {
           emptyState={null}
           rowKey={(event) => String(event.event_id)}
           rows={visibleEvents}
-          scope="events"
+          scope={t('shell.table.scope.events')}
           tableId="cluster-events"
         />
       )}

@@ -287,7 +287,7 @@ function AdvisorRules() {
             data={rows}
             emptyState={<p>{t('settings.advisor.emptyRules')}</p>}
             getRowId={(row) => row.id}
-            scope="rules"
+            scope={t('shell.table.scope.rules')}
             tableId="advisor-rules"
             toolbar={toolbar}
             toolbarExtra={

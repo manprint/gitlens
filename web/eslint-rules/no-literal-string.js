@@ -28,6 +28,8 @@ const TEXT_ATTRIBUTES = new Set([
   'tooltip',
 ])
 
+const HTML_SCOPES = new Set(['col', 'row', 'colgroup', 'rowgroup'])
+
 const TEXT_PROPERTIES = new Set([
   'ariaLabel',
   'description',
@@ -142,8 +144,9 @@ export default {
       JSXAttribute(node) {
         const name = node.name.type === 'JSXIdentifier' ? node.name.name : null
         if (name === null || !TEXT_ATTRIBUTES.has(name) || node.value === null) return
-        // <th scope="col"> is HTML, not text.
-        if (name === 'scope' && node.value.type === 'Literal') return
+        // <th scope="col"> is HTML, not text; any other scope (a table's noun) is.
+        if (name === 'scope' && node.value.type === 'Literal' && HTML_SCOPES.has(node.value.value))
+          return
         if (node.value.type === 'Literal') report(node.value, String(node.value.value))
         else if (node.value.type === 'JSXExpressionContainer')
           reportExpression(node.value.expression)

@@ -215,7 +215,7 @@ export function SessionsTable({
           renderDetail={detail}
           rowKey={rowKey}
           rows={rows}
-          scope="sessions"
+          scope={t('shell.table.scope.sessions')}
           tableId={meta.tableId}
           toolbar={toolbar}
         />

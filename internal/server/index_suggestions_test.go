@@ -118,7 +118,7 @@ func TestIDXE004_GoldenJSON(t *testing.T) {
 	t.Parallel()
 	id := uuid.MustParse("00000000-0000-4000-8000-0000000000a1")
 	now := time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC)
-	body, err := json.MarshalIndent(buildIndexSuggestions(id, 24*time.Hour, 20, suggestionsFixture(), now), "", "  ")
+	body, err := json.MarshalIndent(buildIndexSuggestions(id, 24*time.Hour, 20, suggestionsFixture(), now, ""), "", "  ")
 	require.NoError(t, err)
 	const path = "testdata/index_suggestions_golden.json"
 	if *updateIndexSuggestionsGolden {
@@ -184,7 +184,7 @@ func TestIDXE008_NoTextAndMissingColumns(t *testing.T) {
 	data := suggestionsFixture()
 	data.NoText = 3
 	data.ColumnFacts = false
-	got := buildIndexSuggestions(uuid.New(), time.Hour, 20, data, time.Now())
+	got := buildIndexSuggestions(uuid.New(), time.Hour, 20, data, time.Now(), "")
 	require.Equal(t, 5, got.Coverage.StatementsConsidered)
 	require.Equal(t, 3, got.Coverage.Skipped[skipNoText])
 	require.Len(t, got.Notes, 1)
@@ -197,10 +197,10 @@ func TestIDXE009_PartialIndexListIsDisclosed(t *testing.T) {
 	t.Parallel()
 	data := suggestionsFixture()
 	data.IndexesComplete = nil
-	got := buildIndexSuggestions(uuid.New(), time.Hour, 20, data, time.Now())
+	got := buildIndexSuggestions(uuid.New(), time.Hour, 20, data, time.Now(), "")
 	require.Len(t, got.Notes, 1)
 	require.Contains(t, got.Notes[0], "every index definition")
-	got = buildIndexSuggestions(uuid.New(), time.Hour, 20, suggestionsFixture(), time.Now())
+	got = buildIndexSuggestions(uuid.New(), time.Hour, 20, suggestionsFixture(), time.Now(), "")
 	require.Empty(t, got.Notes, "a complete list needs no caveat")
 }
 
@@ -210,9 +210,12 @@ func TestIDXE010_TruncatedInventoryIsDisclosed(t *testing.T) {
 	t.Parallel()
 	data := suggestionsFixture()
 	data.InventoryTruncated = map[string]bool{"odoo": true}
-	got := buildIndexSuggestions(uuid.New(), time.Hour, 20, data, time.Now())
+	got := buildIndexSuggestions(uuid.New(), time.Hour, 20, data, time.Now(), "")
 	require.Len(t, got.Notes, 1)
 	require.Contains(t, got.Notes[0], "limit of 1000 tables")
+	got = buildIndexSuggestions(uuid.New(), time.Hour, 20, data, time.Now(), "it")
+	require.Len(t, got.Notes, 1)
+	require.Contains(t, got.Notes[0], "limite di 1000 tabelle", "the console's language (X-Pglens-Lang)")
 }
 
 // requireNoNulls fails on a null anywhere except the nullable fields of the

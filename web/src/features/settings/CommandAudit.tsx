@@ -254,7 +254,7 @@ function InstanceCommandAudit({ instance }: { instance: InstanceSummary }) {
         emptyState={null}
         rowKey={auditKey}
         rows={entries}
-        scope="entries"
+        scope={t('shell.table.scope.entries')}
         tableId={`command-audit-${instance.instance_id}`}
         toolbar={toolbar}
       />

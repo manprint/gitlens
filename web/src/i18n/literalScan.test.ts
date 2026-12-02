@@ -22,4 +22,22 @@ describe('untranslated literal scan', () => {
       expect([2, 'error'], file).toContain(level)
     }
   })
+
+  it('UI-I18N-007-02 a table noun in scope is text, an HTML scope is not', async () => {
+    const eslint = new ESLint({ cwd: WEB_ROOT })
+    // A file of the project, as the parser is type-aware; only the text below is linted.
+    const file = resolve(WEB_ROOT, 'src/features/findings/FindingsTable.tsx')
+    const lint = async (code: string) =>
+      (await eslint.lintText(code, { filePath: file }))[0]?.messages.filter(
+        (m) => m.ruleId === 'pglens/no-literal-string',
+      ) ?? []
+    const html = await lint('export function P() {\n  return <th scope="col">{null}</th>\n}\n')
+    expect(html).toEqual([])
+    const noun = await lint(
+      'declare function T(p: { scope: string }): null\nexport function P() {\n  return <T scope="findings" />\n}\n',
+    )
+    expect(noun.map((m) => m.message)).toEqual([
+      expect.stringContaining('"findings" is visible text'),
+    ])
+  })
 })
