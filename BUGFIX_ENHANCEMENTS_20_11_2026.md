@@ -74,8 +74,8 @@ Immagini dev costruite in locale (`Dockerfile.server`, `Dockerfile.agent`, `VERS
 
 | VM | Dir | Prima | Ora | Esito |
 |----|-----|-------|-----|-------|
-| server `172.31.20.35` | `/home/ubuntu/pglens` | `ghcr.io/manprint/pglens-server:v0.1.0-alpha.7` | `ghcr.io/manprint/pglens-server:dev-20261120` | healthy, `/healthz` e `/readyz` ok, nessun errore nei log |
-| agent `172.31.35.203` | `/home/ubuntu/pglens-client` | `ghcr.io/manprint/pglens-agent:v0.1.0-alpha.7` | `ghcr.io/manprint/pglens-agent:dev-20261120` | healthy, nessun errore nei log |
+| server `<ip-server>` | `/home/ubuntu/pglens` | `ghcr.io/manprint/pglens-server:v0.1.0-alpha.7` | `ghcr.io/manprint/pglens-server:dev-20261120` | healthy, `/healthz` e `/readyz` ok, nessun errore nei log |
+| agent `<ip-agent>` | `/home/ubuntu/pglens-client` | `ghcr.io/manprint/pglens-agent:v0.1.0-alpha.7` | `ghcr.io/manprint/pglens-agent:dev-20261120` | healthy, nessun errore nei log |
 
 - Nessuna migrazione DB tra alpha.7 e questa build, quindi nessun backup DB richiesto.
 - L'agent non ha modifiche di codice: è stato solo riallineato.
@@ -151,7 +151,7 @@ Solo il server: nessuna modifica Go, l'agent resta su `dev-20261120`.
 
 | VM | Prima | Ora | Esito |
 |----|-------|-----|-------|
-| server `172.31.20.35` | `ghcr.io/manprint/pglens-server:dev-20261120` | `ghcr.io/manprint/pglens-server:dev-20261120b` | healthy; `/healthz`, `/readyz`, `/help`, `/help/indexes` → 200; 0 errori nei log; Missing indexes mostra 149 righe sui dati reali |
+| server `<ip-server>` | `ghcr.io/manprint/pglens-server:dev-20261120` | `ghcr.io/manprint/pglens-server:dev-20261120b` | healthy; `/healthz`, `/readyz`, `/help`, `/help/indexes` → 200; 0 errori nei log; Missing indexes mostra 149 righe sui dati reali |
 
 - **Rollback:** `cd /home/ubuntu/pglens && cp compose.yml.bak-dev20261120-1435 compose.yml && docker compose up -d pglens-server`.
 
@@ -198,8 +198,8 @@ L'agent ha un nuovo watcher di sola lettura (`internal/watch`), collegato al cam
 
 | VM | Prima | Ora | Esito |
 |----|-------|-----|-------|
-| server `172.31.20.35` | `pglens-server:dev-20261120b` | `pglens-server:dev-20261120c`, `PGLENS_LANG=it` in `config/server.env` | healthy; `/healthz`, `/readyz`, `/help/events` → 200; log `notifications in "it"` |
-| agent `172.31.35.203` | `pglens-agent:dev-20261120` | `pglens-agent:dev-20261120c` | healthy |
+| server `<ip-server>` | `pglens-server:dev-20261120b` | `pglens-server:dev-20261120c`, `PGLENS_LANG=it` in `config/server.env` | healthy; `/healthz`, `/readyz`, `/help/events` → 200; log `notifications in "it"` |
+| agent `<ip-agent>` | `pglens-agent:dev-20261120` | `pglens-agent:dev-20261120c` | healthy |
 
 - **Rollback server:** `cd /home/ubuntu/pglens && cp compose.yml.bak-dev20261120c-1606 compose.yml && cp config/server.env.bak-dev20261120c-1606 config/server.env && docker compose up -d pglens-server`.
 - **Rollback agent:** `cd /home/ubuntu/pglens-client && cp compose.yml.bak-dev20261120c-1607 compose.yml && docker compose up -d`.
@@ -229,7 +229,7 @@ L'agent ha un nuovo watcher di sola lettura (`internal/watch`), collegato al cam
 | `table_stats` | 123k righe, ~35 MB, 1,1 s | 2857 righe, 306 kB, 0,6 s |
 | `stat_statements` (ogni minuto) | 1782 righe, 3,4 MB | 1785 righe, 135 kB, 143 ms (più i soli testi mancanti) |
 
-**Agent `172.31.35.203`** (`docker stats`):
+**Agent `<ip-agent>`** (`docker stats`):
 
 | | `dev-20261120c` | `dev-20261120d` |
 |---|---|---|
@@ -250,7 +250,7 @@ L'agent ha un nuovo watcher di sola lettura (`internal/watch`), collegato al cam
   - Rimosso `isUnderSampled`, codice morto con la semantica sbagliata.
 - **Filtro `db`.** Le voci della sidebar per il server corrente e le tab di `InstanceHeader` portano `db` alle altre viste: Overview, Query performance, Wait events, Locks. Cambiando server, `db` viene invece eliminato. L'help (query-performance, wait-events, EN/IT) è aggiornato.
 - **Test.** UI-SHELL-024, UI-INST-DB-001, UI-ASH-032 aggiornato, TestIntASH011/020.
-- **Deploy.** Server `172.31.20.35`: `pglens-server:dev-20261120c` → `dev-20261120d`. Healthy, `/healthz` e `/readyz` 200. Gate web: 1916 test, coverage gate e bundle budget passati.
+- **Deploy.** Server `<ip-server>`: `pglens-server:dev-20261120c` → `dev-20261120d`. Healthy, `/healthz` e `/readyz` 200. Gate web: 1916 test, coverage gate e bundle budget passati.
 - **Rollback server:** `cd /home/ubuntu/pglens && cp compose.yml.bak-dev20261120d-1657 compose.yml && docker compose up -d pglens-server`.
 
 ## 13. Deadlock: tabella e query nella notifica, analisi in console, fuso orario
@@ -296,8 +296,8 @@ Caso reale (16:02 UTC, 17:02 Europe/Rome): la notifica `db.deadlock_rate` non no
 
 | VM | prima | dopo | esito |
 |---|---|---|---|
-| server `172.31.20.35` | `pglens-server:dev-20261120d` | `pglens-server:dev-20261120e`, `PGLENS_TZ=Europe/Rome` in `config/server.env` | healthy; `/healthz`, `/readyz` 200; log `notifications in "it", times in Europe/Rome` |
-| agent `172.31.35.203` | `pglens-agent:dev-20261120d` | `pglens-agent:dev-20261120e` | healthy; DB cliente solo in lettura |
+| server `<ip-server>` | `pglens-server:dev-20261120d` | `pglens-server:dev-20261120e`, `PGLENS_TZ=Europe/Rome` in `config/server.env` | healthy; `/healthz`, `/readyz` 200; log `notifications in "it", times in Europe/Rome` |
+| agent `<ip-agent>` | `pglens-agent:dev-20261120d` | `pglens-agent:dev-20261120e` | healthy; DB cliente solo in lettura |
 
 - **Rollback server:** `cd /home/ubuntu/pglens && cp compose.yml.bak-dev20261120e-1732 compose.yml && cp config/server.env.bak-dev20261120e-1732 config/server.env && docker compose up -d pglens-server`.
 - **Rollback agent:** `cd /home/ubuntu/pglens-client && cp compose.yml.bak-dev20261120e-1732 compose.yml && docker compose up -d`.
