@@ -45,7 +45,9 @@ const sequenceAtRiskRatio = 0.75
 // one with the narrowest integer type is reported, as it overflows first.
 // readable says whether the role may read the sequence's value: without
 // SELECT or USAGE on it the value is hidden, and an unlogged sequence has no
-// value on a standby. Only the catalogs are read here.
+// value on a standby. Only the catalogs are read here. The pick and the count
+// are hash-joined, not correlated subqueries: a scan of cols per sequence made
+// the query quadratic (0.5-1 s on 1,400 sequences).
 const sequencesQuery = `WITH links AS (
     SELECT d.objid AS seqid, d.refobjid AS relid, d.refobjsubid AS attnum,
            CASE d.deptype WHEN 'i' THEN 1 ELSE 2 END AS rank
@@ -79,6 +81,15 @@ const sequencesQuery = `WITH links AS (
       JOIN pg_catalog.pg_namespace tn ON tn.oid = tc.relnamespace
       JOIN pg_catalog.pg_attribute a ON a.attrelid = l.relid AND a.attnum = l.attnum AND NOT a.attisdropped
       JOIN pg_catalog.pg_type t ON t.oid = a.atttypid
+  ), ranked AS (
+    SELECT x.*, pg_catalog.row_number() OVER (
+             PARTITION BY x.seqid
+             ORDER BY x.type_max NULLS LAST, x.relispartition, x.rank, x.nspname, x.relname, x.attname) AS pick
+      FROM cols x
+  ), fed AS (
+    SELECT x.seqid, pg_catalog.count(DISTINCT (x.relid, x.attnum)) AS columns
+      FROM cols x
+     GROUP BY x.seqid
   )
 SELECT pg_catalog.quote_ident(n.nspname) || '.' || pg_catalog.quote_ident(c.relname),
        c.oid, n.nspname, c.relname, pg_catalog.format_type(s.seqtypid, NULL),
@@ -87,16 +98,12 @@ SELECT pg_catalog.quote_ident(n.nspname) || '.' || pg_catalog.quote_ident(c.reln
          AND NOT (c.relpersistence = 'u' AND pg_catalog.pg_is_in_recovery()),
        COALESCE(col.nspname, ''), COALESCE(col.relname, ''), COALESCE(col.attname, ''),
        COALESCE(col.typname, ''), COALESCE(col.rank, 0), col.type_max, col.type_min,
-       (SELECT pg_catalog.count(DISTINCT (x.relid, x.attnum)) FROM cols x WHERE x.seqid = c.oid)
+       COALESCE(fed.columns, 0)
   FROM pg_catalog.pg_sequence s
   JOIN pg_catalog.pg_class c ON c.oid = s.seqrelid
   JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-  LEFT JOIN LATERAL (
-       SELECT x.*
-         FROM cols x
-        WHERE x.seqid = c.oid
-        ORDER BY x.type_max NULLS LAST, x.relispartition, x.rank, x.nspname, x.relname, x.attname
-        LIMIT 1) col ON true
+  LEFT JOIN ranked col ON col.seqid = c.oid AND col.pick = 1
+  LEFT JOIN fed ON fed.seqid = c.oid
  WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
    AND n.nspname !~ '^pg_(toast|temp_|toast_temp_)'
  ORDER BY CASE WHEN s.seqincrement > 0

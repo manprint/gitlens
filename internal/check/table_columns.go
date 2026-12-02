@@ -31,7 +31,8 @@ const tableColumnsFactLimit = wire.TableInventoryLimit
 // tableColumnsQuery lists the tables of a database with the columns of each as
 // a JSON array: name, attribute number, type, fixed length (-1 for a variable
 // length type, -2 for a C string), NOT NULL and, where the role may read
-// pg_stats, the planner's n_distinct, null_frac and avg_width. At the
+// pg_stats, the planner's n_distinct, null_frac, avg_width and top_freq (the
+// frequency of the most common value, absent without an MCV list). At the
 // read-only tier pg_stats has no row for a table the role cannot select from,
 // so the statistics are left out and the inventory still reports every
 // column; the server then says the selectivity is unknown. The size of a table
@@ -39,13 +40,22 @@ const tableColumnsFactLimit = wire.TableInventoryLimit
 // are read, no relation is measured or locked. The last column is the JSON
 // array of the table's valid index definitions (pg_get_indexdef). A view or a foreign table has
 // no index to size, so only ordinary, partitioned and materialized tables are
-// listed.
+// listed. The statistics are folded into one JSON object per table and
+// hash-joined: a correlated join on the CTE rescanned it once per column,
+// quadratic in the columns of the database (19 s on 13,000 columns).
 const tableColumnsQuery = `WITH st AS MATERIALIZED (
   SELECT DISTINCT ON (schemaname, tablename, attname)
-         schemaname, tablename, attname, n_distinct, null_frac, avg_width
+         schemaname, tablename, attname, n_distinct, null_frac, avg_width,
+         most_common_freqs[1] AS top_freq
     FROM pg_catalog.pg_stats
    WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
-   ORDER BY schemaname, tablename, attname, inherited)
+   ORDER BY schemaname, tablename, attname, inherited),
+stt AS MATERIALIZED (
+  SELECT schemaname, tablename,
+         pg_catalog.jsonb_object_agg(attname, pg_catalog.jsonb_build_object(
+           'n_distinct', n_distinct, 'null_frac', null_frac, 'avg_width', avg_width, 'top_freq', top_freq)) AS cols
+    FROM st
+   GROUP BY schemaname, tablename)
 SELECT pg_catalog.quote_ident(n.nspname) || '.' || pg_catalog.quote_ident(c.relname),
        n.nspname, c.relname, c.relkind::pg_catalog.text,
        c.reltuples::pg_catalog.float8, c.relpages::pg_catalog.int8,
@@ -53,17 +63,19 @@ SELECT pg_catalog.quote_ident(n.nspname) || '.' || pg_catalog.quote_ident(c.reln
                          'name', a.attname, 'attnum', a.attnum,
                          'type', pg_catalog.format_type(a.atttypid, a.atttypmod),
                          'typlen', t.typlen, 'notnull', a.attnotnull,
-                         'n_distinct', st.n_distinct, 'null_frac', st.null_frac,
-                         'avg_width', st.avg_width) ORDER BY a.attnum))::pg_catalog.text
+                         'n_distinct', stt.cols -> a.attname -> 'n_distinct',
+                         'null_frac', stt.cols -> a.attname -> 'null_frac',
+                         'avg_width', stt.cols -> a.attname -> 'avg_width',
+                         'top_freq', stt.cols -> a.attname -> 'top_freq') ORDER BY a.attnum))::pg_catalog.text
                    FROM pg_catalog.pg_attribute a
                    JOIN pg_catalog.pg_type t ON t.oid = a.atttypid
-                   LEFT JOIN st ON st.schemaname = n.nspname AND st.tablename = c.relname AND st.attname = a.attname
                   WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped), '[]'),
        COALESCE((SELECT pg_catalog.jsonb_agg(pg_catalog.pg_get_indexdef(i.indexrelid) ORDER BY i.indexrelid)::pg_catalog.text
                    FROM pg_catalog.pg_index i
                   WHERE i.indrelid = c.oid AND i.indisvalid), '[]')
   FROM pg_catalog.pg_class c
   JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+  LEFT JOIN stt ON stt.schemaname = n.nspname AND stt.tablename = c.relname
  WHERE c.relkind IN ('r', 'p', 'm')
    AND n.nspname NOT IN ('pg_catalog', 'information_schema')
    AND n.nspname !~ '^pg_(toast|temp_|toast_temp_)'
