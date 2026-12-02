@@ -26,7 +26,7 @@
   "advisor.txn.prepared_orphan.detail": "{metric} is {observed}, above {threshold}",
   "advisor.txn.prepared_orphan.remediation": "Resolve the prepared transaction so vacuum can proceed",
   "advisor.txn.high_rollback_ratio.title": "High rollback ratio",
-  "advisor.txn.high_rollback_ratio.detail": "{rollback_pct}% of the transactions of database {database_quoted} rolled back since its statistics were reset, above {threshold_pct}%",
+  "advisor.txn.high_rollback_ratio.detail": "{rollback_pct}% of the transactions of database {database_quoted} rolled back {window, select, day {in the last 24 hours} other {since its statistics were reset}}, above {threshold_pct}%",
   "advisor.txn.high_rollback_ratio.remediation": "Investigate transaction failures and retry behavior",
   "advisor.txn.wraparound_risk.title": "Transaction ID wraparound risk",
   "advisor.txn.wraparound_risk.detail": "{metric} is {observed}, above {threshold}",

@@ -24,7 +24,7 @@ func scrapeFKIndexesForTest(t *testing.T, rows [][]any) Result {
 }
 
 func fkRow(constraint string, bytes int64) []any {
-	return []any{"public.orders." + constraint, "public", "orders", constraint, "public.customers", "customer_id", "customer_id", bytes}
+	return []any{"public.orders." + constraint, "public", "orders", constraint, "public.customers", "customer_id", "customer_id", bytes, int64(7), int64(5256)}
 }
 
 func TestFKIndexes_Requirements(t *testing.T) {
@@ -43,9 +43,11 @@ func TestFKIndexes_ReportsUnindexedForeignKeys(t *testing.T) {
 		Labels: map[string]string{
 			"schemaname": "public", "relname": "orders", "constraint": "orders_customer_fkey",
 			"referenced": "public.customers", "columns_sql": "customer_id", "table_bytes": "81920",
+			"referenced_deletes": "7",
 		},
 	}}, r.Facts)
-	require.Equal(t, []pgtype.Metric{{Name: "pg_fk_unindexed", Value: 1, Kind: pgtype.KindGauge}}, r.Metrics)
+	// The gauge counts every unindexed foreign key, not only those reported.
+	require.Equal(t, []pgtype.Metric{{Name: "pg_fk_unindexed", Value: 5256, Kind: pgtype.KindGauge}}, r.Metrics)
 }
 
 // No unindexed foreign key is a complete answer: the gauge says zero and

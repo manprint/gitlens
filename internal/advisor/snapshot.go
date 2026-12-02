@@ -31,6 +31,7 @@ const (
 	bloatEstimateWindow = 13 * time.Hour
 	pgstattupleWindow   = 7 * 24 * time.Hour
 	checkpointWindow    = 24 * time.Hour
+	rollbackWindow      = 24 * time.Hour
 	replicationWindow   = 5 * time.Minute
 	baselineWindow      = 8 * 24 * time.Hour
 	siblingActiveWindow = time.Hour
@@ -187,16 +188,19 @@ type Snapshot struct {
 	PGVersion  pgtype.PGVersion
 	PermTier   pgtype.PermTier
 	// FirstSeen is when monitoring of the instance began; zero if unknown.
-	FirstSeen   time.Time
-	Metrics     map[string]map[string]float64
-	Facts       map[string]map[string]Fact
-	Tables      []TableStat
-	Indexes     []IndexStat
-	Bloat       []BloatStat
-	Statements  []StatementStat
-	Host        HostInfo
-	Siblings    []SiblingInfo
-	Replication *ReplicationInfo
+	FirstSeen time.Time
+	// RollbackWindow is the window pg_xact_rollback_ratio covers; zero when
+	// it is the cumulative ratio since the statistics reset.
+	RollbackWindow time.Duration
+	Metrics        map[string]map[string]float64
+	Facts          map[string]map[string]Fact
+	Tables         []TableStat
+	Indexes        []IndexStat
+	Bloat          []BloatStat
+	Statements     []StatementStat
+	Host           HostInfo
+	Siblings       []SiblingInfo
+	Replication    *ReplicationInfo
 	// LockTree is the latest lock sample; nil when the lock tree could not be
 	// read, and empty (zero SampledAt) when no sample was ever stored.
 	LockTree      *LockTreeSample
@@ -263,6 +267,9 @@ func LoadSnapshot(ctx context.Context, pool snapshotDB, instanceID uuid.UUID, no
 		return nil, err
 	}
 	if err := loadCheckpointRatio(ctx, pool, s, now); err != nil && !isOptionalSnapshotError(err) {
+		return nil, err
+	}
+	if err := loadRollbackRatio(ctx, pool, s, now); err != nil && !isOptionalSnapshotError(err) {
 		return nil, err
 	}
 	if err := loadFacts(ctx, pool, s); err != nil && !isOptionalSnapshotError(err) {
@@ -487,6 +494,48 @@ func loadCheckpointRatio(ctx context.Context, pool snapshotDB, s *Snapshot, now 
 		ratio = requested / (requested + timed)
 	}
 	s.Metrics["pg_checkpoints_requested_ratio"] = map[string]float64{"": ratio}
+	return nil
+}
+
+// loadRollbackRatio replaces the rollback ratio database_stats reports, which
+// is cumulative since the statistics reset (months of history hide a recent
+// change, and a reset makes it jump), with the ratio over the last day from
+// the commit and rollback counters (stored as rates, as the checkpoint ones).
+// A database without transactions in the window has no ratio; without any
+// counter sample yet the reported ratio stays.
+func loadRollbackRatio(ctx context.Context, pool snapshotDB, s *Snapshot, now time.Time) error {
+	rows, err := pool.Query(ctx, `SELECT COALESCE(labels->>'database', ''),
+		COALESCE(SUM(value) FILTER (WHERE metric='pg_xact_rollback_total'), 0)::float8,
+		COALESCE(SUM(value) FILTER (WHERE metric='pg_xact_commit_total'), 0)::float8
+		FROM metrics
+		WHERE tenant_id='default' AND instance_id=$1 AND ts >= $2
+			AND metric IN ('pg_xact_commit_total', 'pg_xact_rollback_total')
+		GROUP BY 1`, s.InstanceID, now.Add(-rollbackWindow))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	ratios := map[string]float64{}
+	sampled := false
+	for rows.Next() {
+		var db string
+		var rollbacks, commits float64
+		if err := rows.Scan(&db, &rollbacks, &commits); err != nil {
+			return err
+		}
+		sampled = true
+		if db == "" || rollbacks+commits <= 0 {
+			continue
+		}
+		ratios[pgtype.CanonicalLabels(map[string]string{"database": db})] = rollbacks / (rollbacks + commits)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if sampled {
+		s.Metrics["pg_xact_rollback_ratio"] = ratios
+		s.RollbackWindow = rollbackWindow
+	}
 	return nil
 }
 

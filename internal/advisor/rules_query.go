@@ -210,9 +210,13 @@ func init() {
 					continue
 				}
 				db := canonicalLabel(labels, "database")
+				window := "reset"
+				if s.RollbackWindow > 0 {
+					window = "day"
+				}
 				out = append(out, Finding{RuleID: "txn.high_rollback_ratio", Severity: SeverityInfo, State: StateOpen, Scope: ScopeDatabase, Datname: db,
-					Evidence: map[string]any{"metric": "pg_xact_rollback_ratio", "database": db, "observed": v, "threshold": rollbackShare},
-				}.say("txn.high_rollback_ratio", i18n.Args{"rollback_pct": i18n.Fixed{V: v * 100, Digits: 1}, "database_quoted": strconv.Quote(db), "threshold_pct": fmt.Sprintf("%.0f", rollbackShare*100)}))
+					Evidence: map[string]any{"metric": "pg_xact_rollback_ratio", "database": db, "observed": v, "threshold": rollbackShare, "window_seconds": s.RollbackWindow.Seconds()},
+				}.say("txn.high_rollback_ratio", i18n.Args{"rollback_pct": i18n.Fixed{V: v * 100, Digits: 1}, "database_quoted": strconv.Quote(db), "threshold_pct": fmt.Sprintf("%.0f", rollbackShare*100), "window": window}))
 			}
 			return out
 		}},

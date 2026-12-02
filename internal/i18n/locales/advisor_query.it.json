@@ -26,7 +26,7 @@
   "advisor.txn.prepared_orphan.detail": "{metric} è {observed}, sopra {threshold}",
   "advisor.txn.prepared_orphan.remediation": "Risolvi la transazione preparata, così il vacuum può proseguire",
   "advisor.txn.high_rollback_ratio.title": "Alto tasso di rollback",
-  "advisor.txn.high_rollback_ratio.detail": "il {rollback_pct}% delle transazioni del database {database_quoted} è andato in rollback dall’ultimo azzeramento delle statistiche, sopra il {threshold_pct}%",
+  "advisor.txn.high_rollback_ratio.detail": "il {rollback_pct}% delle transazioni del database {database_quoted} è andato in rollback {window, select, day {nelle ultime 24 ore} other {dall’ultimo azzeramento delle statistiche}}, sopra il {threshold_pct}%",
   "advisor.txn.high_rollback_ratio.remediation": "Indaga i fallimenti delle transazioni e come vengono riprovate",
   "advisor.txn.wraparound_risk.title": "Rischio di wraparound dell’ID di transazione",
   "advisor.txn.wraparound_risk.detail": "{metric} è {observed}, sopra {threshold}",

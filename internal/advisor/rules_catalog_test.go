@@ -147,6 +147,18 @@ func TestFKUnindexedRule(t *testing.T) {
 	require.Equal(t, SeverityInfo, got[1].Severity)
 	require.Contains(t, got[1].Detail, "(8.0 KiB)")
 
+	// A large table whose referenced table had no delete since the reset
+	// stays at info, and says why; with deletes it is a warning.
+	lookup := fkFact("app", "Orders", "orders_customer_fkey", "52428800", now)
+	lookup.Labels["referenced_deletes"] = "0"
+	got = rule.Evaluate(catalogSnapshot(now, "fk_unindexed", lookup))
+	require.Equal(t, SeverityInfo, got[0].Severity)
+	require.Contains(t, got[0].Detail, "No row of public.customers was deleted since the statistics reset")
+	lookup.Labels["referenced_deletes"] = "12"
+	got = rule.Evaluate(catalogSnapshot(now, "fk_unindexed", lookup))
+	require.Equal(t, SeverityWarning, got[0].Severity)
+	require.Contains(t, got[0].Detail, "12 rows of public.customers were deleted")
+
 	s.SkippedChecks["fk_indexes"] = "permission denied"
 	findings, _ := (&Engine{}).evaluateRule(rule, s)
 	require.Len(t, findings, 1)

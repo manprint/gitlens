@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/manprint/pglens/internal/pgtype"
 	"github.com/pashagolub/pgxmock/v5"
 	"github.com/stretchr/testify/require"
 )
@@ -58,6 +59,8 @@ func TestLoadSnapshot_PopulatesBoundedSections(t *testing.T) {
 			AddRow("pg_setting_seconds", []byte(`{"name":"statement_timeout"}`), 30.0, now))
 	mock.ExpectQuery(regexp.QuoteMeta("COALESCE(SUM(value) FILTER (WHERE metric='pg_checkpoints_requested_total'), 0)")).WithArgs(instanceID, now.Add(-24*time.Hour)).
 		WillReturnRows(pgxmock.NewRows([]string{"requested", "timed", "count"}).AddRow(1.0, 3.0, int64(10)))
+	mock.ExpectQuery(regexp.QuoteMeta("SUM(value) FILTER (WHERE metric='pg_xact_rollback_total')")).WithArgs(instanceID, now.Add(-24*time.Hour)).
+		WillReturnRows(pgxmock.NewRows([]string{"database", "rollbacks", "commits"}).AddRow("app", 1.0, 9.0).AddRow("idle", 0.0, 0.0))
 	mock.ExpectQuery(regexp.QuoteMeta("SELECT kind, key, labels")).WithArgs(instanceID).
 		WillReturnRows(pgxmock.NewRows([]string{"kind", "key", "labels", "value_text", "last_seen", "datname", "value_json"}).
 			AddRow("setting", "max_connections", []byte(`{"context":"postmaster"}`), "100", now, "", nil).
@@ -125,6 +128,8 @@ func TestLoadSnapshot_PopulatesBoundedSections(t *testing.T) {
 	require.NotContains(t, s.Settings, "reset_to_default", "a setting the latest scrape did not ship is stale")
 	require.Equal(t, 0.75, s.Metrics["pg_connections_idle_share"][""], "only the latest activity scrape counts")
 	require.Equal(t, 0.25, s.Metrics["pg_checkpoints_requested_ratio"][""])
+	require.Equal(t, map[string]float64{pgtype.CanonicalLabels(map[string]string{"database": "app"}): 0.1}, s.Metrics["pg_xact_rollback_ratio"],
+		"the rollback ratio is the day's, and a database without transactions has none")
 	require.Equal(t, backupAt, s.Facts["backup"]["basebackup_running"].ObservedAt)
 	require.Equal(t, "hash-new", s.Facts["index_def"][indexHashKey("app", "public.orders_customer_idx")].Labels["def_hash"])
 	// The same object name in two databases stays two facts.

@@ -214,7 +214,16 @@ func init() {
 	Register(memoryRule("config.shared_buffers_low", SeverityWarning, func(mem float64, s *Snapshot) []Finding {
 		v, ok := settingFloat(s, "shared_buffers_bytes")
 		if ok && v < .15*mem {
-			return []Finding{configMessage("config.shared_buffers_low", SeverityWarning, nil, nil)}
+			// Without a memory limit the reference is the whole host, which
+			// other services may share: the instance's own budget is unknown,
+			// so the finding only informs.
+			sev, limit := SeverityWarning, "cgroup"
+			if s.Host.CgroupLimitBytes <= 0 {
+				sev, limit = SeverityInfo, "host"
+			}
+			return []Finding{configMessage("config.shared_buffers_low", sev,
+				i18n.Args{"limit": limit, "value_gib": i18n.Fixed{V: v / (1 << 30), Digits: 1}, "memory_gib": i18n.Fixed{V: mem / (1 << 30), Digits: 1}},
+				map[string]any{"shared_buffers_bytes": v, "memory_bytes": mem, "memory_source": limit})}
 		}
 		return nil
 	}))

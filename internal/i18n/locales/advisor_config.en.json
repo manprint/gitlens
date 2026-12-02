@@ -6,7 +6,7 @@
   "advisor.config.work_mem_low.detail": "work_mem is below 4 MiB while temporary writes are high",
   "advisor.config.work_mem_low.remediation": "Review work_mem with concurrent memory usage",
   "advisor.config.shared_buffers_low.title": "shared_buffers is low",
-  "advisor.config.shared_buffers_low.detail": "shared_buffers is below 15% of usable memory",
+  "advisor.config.shared_buffers_low.detail": "{limit, select, cgroup {shared_buffers ({value_gib} GiB) is below 15% of the memory limit of the instance ({memory_gib} GiB)} other {shared_buffers ({value_gib} GiB) is below 15% of the memory of the host ({memory_gib} GiB). The instance has no memory limit, so its own share of that memory is unknown: on a host shared with other services a lower value may be intended}}",
   "advisor.config.shared_buffers_low.remediation": "Review shared_buffers for the workload",
   "advisor.config.shared_buffers_high.title": "shared_buffers is high",
   "advisor.config.shared_buffers_high.detail": "shared_buffers exceeds 40% of usable memory",

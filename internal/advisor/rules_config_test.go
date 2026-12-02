@@ -297,3 +297,20 @@ func TestRule_config_work_mem_low_EvidenceCarriesTempFiles(t *testing.T) {
 	require.Len(t, got, 1)
 	require.NotContains(t, got[0].Evidence, "pg_temp_files_total")
 }
+
+// Without a memory limit the reference is the host's memory, which other
+// services may share: shared_buffers_low then only informs and says so.
+func TestRule_SharedBuffersLowSeverityFollowsMemoryLimit(t *testing.T) {
+	s := configBase()
+	s.Settings["shared_buffers_bytes"] = "1073741824"
+	f := ruleByID(t, "config.shared_buffers_low").Evaluate(s)
+	require.Len(t, f, 1)
+	require.Equal(t, SeverityInfo, f[0].Severity)
+	require.Contains(t, f[0].Detail, "no memory limit")
+	require.Equal(t, "host", f[0].Evidence["memory_source"])
+	s.Host.CgroupLimitBytes = s.Host.TotalBytes
+	f = ruleByID(t, "config.shared_buffers_low").Evaluate(s)
+	require.Len(t, f, 1)
+	require.Equal(t, SeverityWarning, f[0].Severity)
+	require.Contains(t, f[0].Detail, "memory limit of the instance (16.0 GiB)")
+}

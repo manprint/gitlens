@@ -6,7 +6,7 @@
   "advisor.config.work_mem_low.detail": "work_mem è sotto 4 MiB mentre le scritture temporanee sono elevate",
   "advisor.config.work_mem_low.remediation": "Rivedi work_mem in base all’uso concorrente della memoria",
   "advisor.config.shared_buffers_low.title": "shared_buffers è basso",
-  "advisor.config.shared_buffers_low.detail": "shared_buffers è sotto il 15% della memoria utilizzabile",
+  "advisor.config.shared_buffers_low.detail": "{limit, select, cgroup {shared_buffers ({value_gib} GiB) è sotto il 15% del limite di memoria dell’istanza ({memory_gib} GiB)} other {shared_buffers ({value_gib} GiB) è sotto il 15% della memoria dell’host ({memory_gib} GiB). L’istanza non ha un limite di memoria, quindi la sua quota non è nota: su un host condiviso con altri servizi un valore più basso può essere voluto}}",
   "advisor.config.shared_buffers_low.remediation": "Rivedi shared_buffers in base al carico di lavoro",
   "advisor.config.shared_buffers_high.title": "shared_buffers è alto",
   "advisor.config.shared_buffers_high.detail": "shared_buffers supera il 40% della memoria utilizzabile",

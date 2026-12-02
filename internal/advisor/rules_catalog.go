@@ -132,7 +132,9 @@ func init() {
 const fkUnindexedFactKind = "fk_unindexed"
 
 // fkUnindexedWarnBytes is the referencing-table size from which an unindexed
-// foreign key is a warning: below it a scan per referenced row stays cheap.
+// foreign key is a warning: below it a scan per referenced row stays cheap. A
+// referenced table with no delete since the statistics reset (a lookup table:
+// users, companies, currencies) keeps it at info: its check has not scanned.
 const fkUnindexedWarnBytes = 10 << 20
 
 func init() {
@@ -143,17 +145,30 @@ func init() {
 			table, tableSQL := catalogTable(f)
 			constraint := f.Labels["constraint"]
 			bytes, _ := strconv.ParseInt(f.Labels["table_bytes"], 10, 64)
+			// An agent before the label, or a table without statistics, reads
+			// as deletes unknown (-1).
+			deletes := int64(-1)
+			if v, err := strconv.ParseInt(f.Labels["referenced_deletes"], 10, 64); err == nil {
+				deletes = v
+			}
 			severity := SeverityInfo
-			if bytes >= fkUnindexedWarnBytes {
+			if bytes >= fkUnindexedWarnBytes && deletes != 0 {
 				severity = SeverityWarning
+			}
+			deleted := "unknown"
+			switch {
+			case deletes == 0:
+				deleted = "none"
+			case deletes > 0:
+				deleted = "some"
 			}
 			columnsSQL := f.Labels["columns_sql"]
 			if columnsSQL == "" {
 				columnsSQL = f.ValueText
 			}
 			out = append(out, relationFinding(id, severity, f.Datname, table+"."+constraint, "", "", "",
-				map[string]any{"table": table, "constraint": constraint, "columns": f.ValueText, "referenced": f.Labels["referenced"], "table_bytes": bytes}).
-				say(id, i18n.Args{"constraint": constraint, "table": table, "datname": f.Datname, "columns": f.ValueText, "referenced": f.Labels["referenced"], "size": formatCatalogBytes(bytes), "tableSQL": tableSQL, "columnsSQL": columnsSQL}))
+				map[string]any{"table": table, "constraint": constraint, "columns": f.ValueText, "referenced": f.Labels["referenced"], "table_bytes": bytes, "referenced_deletes": deletes}).
+				say(id, i18n.Args{"constraint": constraint, "table": table, "datname": f.Datname, "columns": f.ValueText, "referenced": f.Labels["referenced"], "size": formatCatalogBytes(bytes), "tableSQL": tableSQL, "columnsSQL": columnsSQL, "deleted": deleted, "deletes": deletes}))
 		}
 		return out
 	}})

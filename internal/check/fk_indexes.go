@@ -16,8 +16,9 @@ func init() { Register(&fkIndexesCheck{}) }
 // was dropped, stops being reported.
 const fkUnindexedFactKind = "fk_unindexed"
 
-// fkUnindexedFactLimit bounds the facts of one database, largest
-// referencing tables first.
+// fkUnindexedFactLimit bounds the facts of one database: first the foreign
+// keys whose referenced table had deletes since the statistics reset (the
+// only ones whose check scans today), then the largest referencing tables.
 const fkUnindexedFactLimit = 200
 
 // fkUnindexedQuery lists the foreign keys no index serves. Deleting or
@@ -32,8 +33,11 @@ const fkUnindexedFactLimit = 200
 // is the sum of its leaf partitions, estimated from relpages (as of the last
 // VACUUM or ANALYZE) and found through pg_inherits: pg_relation_size and
 // pg_partition_tree lock every table they measure, so one table held by
-// ALTER TABLE would make the check wait out lock_timeout and fail. Only the
-// catalogs are read.
+// ALTER TABLE would make the check wait out lock_timeout and fail. The deletes
+// of the referenced table since the statistics reset (pg_stat_all_tables) tell
+// a lookup table nobody deletes from, where the scan never happens, from a
+// live one. The last column counts every unindexed foreign key, past the
+// limit too. Only the catalogs and the statistics views are read.
 const fkUnindexedQuery = `SELECT pg_catalog.quote_ident(n.nspname) || '.' || pg_catalog.quote_ident(c.relname) || '.' || pg_catalog.quote_ident(con.conname),
        n.nspname, c.relname, con.conname,
        pn.nspname || '.' || pc.relname,
@@ -51,12 +55,15 @@ const fkUnindexedQuery = `SELECT pg_catalog.quote_ident(n.nspname) || '.' || pg_
                            SELECT pg_catalog.sum(pc.relpages::pg_catalog.int8)
                              FROM tree JOIN pg_catalog.pg_class pc ON pc.oid = tree.relid
                             WHERE pc.relkind <> 'p'), 0)
-            ELSE c.relpages END::pg_catalog.int8 * pg_catalog.current_setting('block_size')::pg_catalog.int8 AS bytes
+            ELSE c.relpages END::pg_catalog.int8 * pg_catalog.current_setting('block_size')::pg_catalog.int8 AS bytes,
+       COALESCE(st.n_tup_del, -1)::pg_catalog.int8 AS deletes,
+       pg_catalog.count(*) OVER ()
   FROM pg_catalog.pg_constraint con
   JOIN pg_catalog.pg_class c ON c.oid = con.conrelid
   JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
   JOIN pg_catalog.pg_class pc ON pc.oid = con.confrelid
   JOIN pg_catalog.pg_namespace pn ON pn.oid = pc.relnamespace
+  LEFT JOIN pg_catalog.pg_stat_all_tables st ON st.relid = con.confrelid
  WHERE con.contype = 'f'
    AND con.conparentid = 0
    AND n.nspname NOT IN ('pg_catalog', 'information_schema')
@@ -73,7 +80,7 @@ const fkUnindexedQuery = `SELECT pg_catalog.quote_ident(n.nspname) || '.' || pg_
           AND pg_catalog.cardinality(con.conkey) <= i.indnkeyatts
           AND (pg_catalog.string_to_array(i.indkey::pg_catalog.text, ' ')::pg_catalog.int2[])[1:pg_catalog.cardinality(con.conkey)] @> con.conkey
           AND (pg_catalog.string_to_array(i.indkey::pg_catalog.text, ' ')::pg_catalog.int2[])[1:pg_catalog.cardinality(con.conkey)] <@ con.conkey)
- ORDER BY bytes DESC, 1
+ ORDER BY COALESCE(st.n_tup_del, -1) <> 0 DESC, bytes DESC, 1
  LIMIT $1`
 
 // fkIndexesCheck reports the foreign keys of each database that no index
@@ -102,10 +109,11 @@ func (c *fkIndexesCheck) Scrape(ctx context.Context, t Target) (Result, error) {
 	}
 	defer rows.Close()
 	var result Result
+	var total int64
 	for rows.Next() {
 		var key, schema, table, constraint, referenced, columns, columnsSQL string
-		var bytes int64
-		if err := rows.Scan(&key, &schema, &table, &constraint, &referenced, &columns, &columnsSQL, &bytes); err != nil {
+		var bytes, deletes int64
+		if err := rows.Scan(&key, &schema, &table, &constraint, &referenced, &columns, &columnsSQL, &bytes, &deletes, &total); err != nil {
 			return Result{}, err
 		}
 		if len(result.Facts) == fkUnindexedFactLimit {
@@ -118,15 +126,17 @@ func (c *fkIndexesCheck) Scrape(ctx context.Context, t Target) (Result, error) {
 				"schemaname": schema, "relname": table, "constraint": constraint,
 				"referenced": referenced, "columns_sql": columnsSQL,
 				"table_bytes": strconv.FormatInt(bytes, 10),
+				// -1 when the referenced table has no statistics row.
+				"referenced_deletes": strconv.FormatInt(deletes, 10),
 			},
 		})
 	}
 	if err := rows.Err(); err != nil {
 		return Result{}, err
 	}
-	// The count is a lower bound when the list was truncated.
+	// Every unindexed foreign key, also those past the fact limit.
 	result.Metrics = append(result.Metrics, pgtype.Metric{
-		Name: "pg_fk_unindexed", Value: float64(len(result.Facts)), Kind: pgtype.KindGauge,
+		Name: "pg_fk_unindexed", Value: float64(max(total, int64(len(result.Facts)))), Kind: pgtype.KindGauge,
 	})
 	return result, nil
 }

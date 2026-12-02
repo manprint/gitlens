@@ -3,6 +3,7 @@ package advisor
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/manprint/pglens/internal/pgtype"
 	"github.com/stretchr/testify/require"
@@ -198,4 +199,18 @@ func TestMXW004_MultixactFindingTextInEveryLocale(t *testing.T) {
 		require.Contains(t, digits, "1234567890", lang+": "+detail)
 		require.NotContains(t, title+detail+remediation, "{", lang)
 	}
+}
+
+// The ratio over the last day says so; the cumulative fallback says it runs
+// since the statistics reset.
+func TestRule_HighRollbackRatioNamesItsWindow(t *testing.T) {
+	labels := pgtype.CanonicalLabels(map[string]string{"database": "app"})
+	s := &Snapshot{Metrics: map[string]map[string]float64{"pg_xact_rollback_ratio": {labels: 0.3}}}
+	f := ruleByID(t, "txn.high_rollback_ratio").Evaluate(s)
+	require.Len(t, f, 1)
+	require.Contains(t, f[0].Detail, "since its statistics were reset")
+	s.RollbackWindow = 24 * time.Hour
+	f = ruleByID(t, "txn.high_rollback_ratio").Evaluate(s)
+	require.Len(t, f, 1)
+	require.Contains(t, f[0].Detail, "in the last 24 hours")
 }
