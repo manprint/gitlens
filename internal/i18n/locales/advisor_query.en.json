@@ -6,7 +6,7 @@
   "advisor.query.total_time_share.detail": "this statement takes {share_pct}% of the instance's execution time ({calls} calls, mean {mean_ms} ms)",
   "advisor.query.total_time_share.remediation": "Lower its cost or its call rate: read its plan, and check whether the application runs it more often than needed",
   "advisor.query.regression.title": "Query regression",
-  "advisor.query.regression.detail": "mean execution time rose to {mean_ms} ms, {ratio}x its seven-day mean of {base_ms} ms",
+  "advisor.query.regression.detail": "mean execution time rose to {mean_ms} ms, {ratio}x its seven-day median of {base_ms} ms",
   "advisor.query.regression.remediation": "Compare its current plan with the plan history: new statistics, a dropped index, data growth or different parameters usually explain a plan change; ANALYZE the tables it reads if their statistics are stale",
   "advisor.query.regression.unavailable.title": "Query regression unavailable",
   "advisor.query.regression.unavailable.detail": "seven-day query baseline is unavailable",

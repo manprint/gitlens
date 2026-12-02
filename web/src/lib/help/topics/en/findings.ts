@@ -653,7 +653,7 @@ export const findingsTopic: HelpTopic = {
                 {
                   term: '`query.regression`',
                   meaning:
-                    'A statement is slower than its own baseline. Threshold: mean time at least three times the baseline, and at least 100 ms. Severity: Critical.',
+                    'A statement is slower than its own baseline. Threshold: mean time at least three times the baseline, and at least 100 ms, over at least 5 calls in the last 15 minutes. Severity: Critical.',
                   action:
                     'Investigate the query plan regression. See [Query performance](/help/query-performance).',
                 },

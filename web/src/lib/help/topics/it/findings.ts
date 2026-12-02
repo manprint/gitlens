@@ -664,7 +664,7 @@ export const findingsTopic: HelpTopic = {
                 {
                   term: '`query.regression`',
                   meaning:
-                    'Una statement è più lenta della sua baseline. Soglia: tempo medio almeno tre volte la baseline, e almeno 100 ms. Severity: Critical.',
+                    'Una statement è più lenta della sua baseline. Soglia: tempo medio almeno tre volte la baseline, e almeno 100 ms, su almeno 5 chiamate negli ultimi 15 minuti. Severity: Critical.',
                   action:
                     'Verifica la regressione del piano della query. Vedi [Query performance](/help/query-performance).',
                 },

@@ -50,14 +50,26 @@ func TestRule_query_total_time_share_QuietWhenBelow(t *testing.T) {
 	require.Empty(t, ruleByID(t, "query.total_time_share").Evaluate(s))
 }
 func TestRule_query_regression_FiresWhenAboveThreshold(t *testing.T) {
-	s := statementSnapshot(StatementStat{QueryID: 1, MeanExecTimeMs: 301})
+	s := statementSnapshot(StatementStat{QueryID: 1, Calls: 5, MeanExecTimeMs: 301})
 	s.Baseline = &Baseline{MeanExecTimeByQueryID: map[int64]float64{1: 100}}
 	assertRuleContract(t, ruleByID(t, "query.regression"), s)
 }
 func TestRule_query_regression_QuietWhenBelow(t *testing.T) {
-	s := statementSnapshot(StatementStat{QueryID: 1, MeanExecTimeMs: 299})
+	s := statementSnapshot(StatementStat{QueryID: 1, Calls: 5, MeanExecTimeMs: 299})
 	s.Baseline = &Baseline{MeanExecTimeByQueryID: map[int64]float64{1: 100}}
 	require.Empty(t, ruleByID(t, "query.regression").Evaluate(s))
+}
+
+// Two executions after a load peak, the table read back from disk: 12.5 s
+// and 1.4 s against a 172 ms median. Not a plan regression.
+func TestRule_query_regression_QuietWithFewCalls(t *testing.T) {
+	s := statementSnapshot(StatementStat{QueryID: 1, Calls: 2, MeanExecTimeMs: 6947.8})
+	s.Baseline = &Baseline{MeanExecTimeByQueryID: map[int64]float64{1: 172.4}}
+	require.Empty(t, ruleByID(t, "query.regression").Evaluate(s))
+	s.Statements[0].Calls = 5
+	f := ruleByID(t, "query.regression").Evaluate(s)
+	require.Len(t, f, 1)
+	require.Equal(t, float64(5), f[0].Evidence["calls"])
 }
 func TestRule_query_regression_DegradesWithoutBaseline(t *testing.T) {
 	f := ruleByID(t, "query.regression").Evaluate(statementSnapshot(StatementStat{QueryID: 1}))

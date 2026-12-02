@@ -698,7 +698,7 @@ export const queryPerformanceTopic: HelpTopic = {
             'Se servono tempi misurati, clicca {{ui:queries.explain.planAnalyze}}, leggi la finestra e conferma solo se l’impatto è accettabile.',
             'Confronta con lo storico dei piani: seleziona un piano più vecchio e quello nuovo, poi imposta il filtro {{ui:queries.planHistory.difference}} su {{ui:queries.planHistory.differs}}. Un tipo di nodo o un costo cambiato indica la modifica che ha rallentato lo statement.',
             'Verifica le tabelle che legge in [{{ui:shell.nav.indexAnalysis}}](/help/indexes). Applica il correttivo tu, prima su una copia di test.',
-            'Verifica i finding in [{{ui:shell.nav.findings}}](/help/findings): la regola dell’advisor `query.regression` è critica quando il tempo medio di uno statement è almeno 3 volte la sua baseline e almeno 100 ms.',
+            'Verifica i finding in [{{ui:shell.nav.findings}}](/help/findings): la regola dell’advisor `query.regression` è critica quando il tempo medio di uno statement è almeno 3 volte la sua baseline e almeno 100 ms, su almeno 5 chiamate negli ultimi 15 minuti.',
           ],
         },
         {
@@ -735,7 +735,7 @@ export const queryPerformanceTopic: HelpTopic = {
                 {
                   term: 'Query regression',
                   meaning:
-                    'Regola `query.regression`, severità critical: il tempo medio è almeno 3 volte la baseline dello statement e almeno 100 ms. La baseline è la mediana del suo tempo medio nello storico precedente, circa otto giorni, escludendo l’ultima ora. Senza baseline il finding è degraded, con il motivo insufficient query history.',
+                    'Regola `query.regression`, severità critical: il tempo medio è almeno 3 volte la baseline dello statement e almeno 100 ms, su almeno 5 chiamate negli ultimi 15 minuti: una o due esecuzioni lente di uno statement raro, come la prima dopo un picco di carico che rilegge la tabella dal disco, non sono una regressione. La baseline è la mediana del suo tempo medio nello storico precedente, circa otto giorni, escludendo l’ultima ora. Senza baseline il finding è degraded, con il motivo insufficient query history.',
                   action: 'Confronta i piani nello storico, prima e dopo il cambio di tempo medio.',
                 },
                 {

@@ -6,7 +6,7 @@
   "advisor.query.total_time_share.detail": "questo statement assorbe il {share_pct}% del tempo di esecuzione dell’istanza ({calls} chiamate, media {mean_ms} ms)",
   "advisor.query.total_time_share.remediation": "Riduci il suo costo o la frequenza delle chiamate: leggi il suo piano e verifica se l’applicazione lo esegue più spesso del necessario",
   "advisor.query.regression.title": "Regressione della query",
-  "advisor.query.regression.detail": "il tempo medio di esecuzione è salito a {mean_ms} ms, {ratio} volte la sua media di sette giorni di {base_ms} ms",
+  "advisor.query.regression.detail": "il tempo medio di esecuzione è salito a {mean_ms} ms, {ratio} volte la sua mediana di sette giorni di {base_ms} ms",
   "advisor.query.regression.remediation": "Confronta il suo piano attuale con lo storico dei piani: nuove statistiche, un indice eliminato, la crescita dei dati o parametri diversi spiegano di solito un cambio di piano; esegui ANALYZE sulle tabelle che legge se le loro statistiche sono vecchie",
   "advisor.query.regression.unavailable.title": "Regressione delle query non disponibile",
   "advisor.query.regression.unavailable.detail": "la baseline delle query di sette giorni non è disponibile",

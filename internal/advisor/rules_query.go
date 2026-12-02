@@ -21,6 +21,11 @@ const (
 	totalShareMinBusy = 0.05
 	// regressionFactor requires a threefold increase over the seven-day median.
 	regressionFactor = 3
+	// regressionMinCalls is the number of executions in the recent window a
+	// regression needs: one or two runs of a rare statement after a load
+	// peak read the table back from disk (12.5 s against 0.2 s warm) and
+	// were reported as a critical plan regression.
+	regressionMinCalls = 5
 	// defaultWorkMemBytes is PostgreSQL's default work_mem, used when the
 	// instance's own value is unknown.
 	defaultWorkMemBytes = 4 * 1024 * 1024
@@ -152,10 +157,10 @@ func init() {
 			var out []Finding
 			for _, q := range s.Statements {
 				base := s.Baseline.MeanExecTimeByQueryID[q.QueryID]
-				if base > 0 && q.MeanExecTimeMs >= regressionFactor*base && q.MeanExecTimeMs >= 100 {
+				if base > 0 && q.Calls >= regressionMinCalls && q.MeanExecTimeMs >= regressionFactor*base && q.MeanExecTimeMs >= 100 {
 					out = append(out, queryFinding("query.regression", SeverityCritical, q,
 						i18n.Args{"mean_ms": i18n.Fixed{V: q.MeanExecTimeMs, Digits: 1}, "ratio": i18n.Fixed{V: q.MeanExecTimeMs / base, Digits: 1}, "base_ms": i18n.Fixed{V: base, Digits: 1}},
-						map[string]any{"queryid": q.QueryID, "baseline_ms": base, "observed_ms": q.MeanExecTimeMs}))
+						map[string]any{"queryid": q.QueryID, "baseline_ms": base, "observed_ms": q.MeanExecTimeMs, "calls": q.Calls, "min_calls": regressionMinCalls}))
 				}
 			}
 			return out

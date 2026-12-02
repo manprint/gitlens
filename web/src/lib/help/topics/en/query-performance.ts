@@ -694,7 +694,7 @@ export const queryPerformanceTopic: HelpTopic = {
             'If you need measured times, click {{ui:queries.explain.planAnalyze}}, read the dialog, and confirm only when the impact is acceptable.',
             'Compare with the plan history: select an older plan and the new one, then set {{ui:queries.planHistory.difference}} to {{ui:queries.planHistory.differs}}. A changed node type or cost points to the change that slowed the statement.',
             'Review the tables it reads in [{{ui:shell.nav.indexAnalysis}}](/help/indexes). Apply the fix yourself, on a test copy first.',
-            'Check the findings in [{{ui:shell.nav.findings}}](/help/findings): the advisor rule `query.regression` is critical when a statement’s mean time is at least 3 times its own baseline and at least 100 ms.',
+            'Check the findings in [{{ui:shell.nav.findings}}](/help/findings): the advisor rule `query.regression` is critical when a statement’s mean time is at least 3 times its own baseline and at least 100 ms, over at least 5 calls in the last 15 minutes.',
           ],
         },
         {
@@ -731,7 +731,7 @@ export const queryPerformanceTopic: HelpTopic = {
                 {
                   term: 'Query regression',
                   meaning:
-                    'Rule `query.regression`, severity critical: the mean time is at least 3 times the statement’s own baseline and at least 100 ms. The baseline is the median of its mean time over the earlier history, about eight days, excluding the last hour. Without a baseline the finding is degraded, with the reason insufficient query history.',
+                    'Rule `query.regression`, severity critical: the mean time is at least 3 times the statement’s own baseline and at least 100 ms, over at least 5 calls in the last 15 minutes: one or two slow runs of a rare statement, such as the first one after a load peak that reads its table back from disk, are not a regression. The baseline is the median of its mean time over the earlier history, about eight days, excluding the last hour. Without a baseline the finding is degraded, with the reason insufficient query history.',
                   action:
                     'Compare the plans in the plan history from before and after the change in mean time.',
                 },

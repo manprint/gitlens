@@ -281,7 +281,7 @@ system.
   |-----------|----------|-------|------------|
   | `query.slow_mean` | warning | `Statements` | a statement's mean execution time exceeds 500 ms and it ran at least 10 times in the window |
   | `query.total_time_share` | warning | `Statements` | one `queryid` accounts for more than 30 % of total execution time across the window |
-  | `query.regression` | critical | `Statements`, `Baseline` | mean execution time is at least 3× the seven-day median and at least 100 ms; degraded when `Baseline` is nil |
+  | `query.regression` | critical | `Statements`, `Baseline` | mean execution time is at least 3× the seven-day median and at least 100 ms, over at least 5 calls in the recent window; degraded when `Baseline` is nil |
   | `query.temp_bytes_high` | warning | `Statements` | average temporary bytes written per call exceeds `work_mem`; the remediation names the current `work_mem` |
   | `query.cache_miss_high` | info | `Statements` | shared block read ratio above 30 % for a statement with more than 1 000 calls |
   | `txn.long_running` | warning | `pg_max_xact_age_seconds` | a transaction has been open for more than 15 minutes |
