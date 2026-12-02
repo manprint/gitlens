@@ -94,13 +94,22 @@ func TestIndexStats_LastScanLabelsOnPG16Plus(t *testing.T) {
 	require.Contains(t, labels["public.unused"], "last_idx_scan")
 }
 
-// Before PostgreSQL 16 the server cannot read last_idx_scan, so the labels are
-// absent: an absent label is not the same as a label that is empty.
+// Before PostgreSQL 16 the server cannot read last_idx_scan: a scanned index
+// has no label (an absent label is not the same as an empty one), while an
+// index with no scan since the reset (cumulative idx_scan 0) gets the empty
+// label PostgreSQL 16 would give it, with the database's reset.
 func TestIndexStats_NoLastScanLabelsBeforePG16(t *testing.T) {
-	result := indexStatsResult([]cardinality.Candidate{{Key: "public.i"}}, map[string]indexStatsRow{"public.i": {Schema: "public", Relation: "t", Index: "i", Definition: "CREATE INDEX i ON public.t (a)"}})
-	require.Len(t, result.Facts, 1)
+	reset := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
+	result := indexStatsResult([]cardinality.Candidate{{Key: "public.i"}, {Key: "public.z"}}, map[string]indexStatsRow{
+		"public.i": {Schema: "public", Relation: "t", Index: "i", Definition: "CREATE INDEX i ON public.t (a)", IdxScan: 3, Reset: &reset},
+		"public.z": {Schema: "public", Relation: "t", Index: "z", Definition: "CREATE INDEX z ON public.t (b)", Reset: &reset},
+	})
+	require.Len(t, result.Facts, 2)
 	require.NotContains(t, result.Facts[0].Labels, "last_idx_scan")
 	require.NotContains(t, result.Facts[0].Labels, "stats_reset")
+	require.Contains(t, result.Facts[1].Labels, "last_idx_scan")
+	require.Equal(t, "", result.Facts[1].Labels["last_idx_scan"])
+	require.Equal(t, "2026-10-01T00:00:00Z", result.Facts[1].Labels["stats_reset"])
 }
 
 func TestIndexStats_LatestTimeKeepsTheLaterSetTime(t *testing.T) {

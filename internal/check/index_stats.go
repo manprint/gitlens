@@ -192,12 +192,17 @@ func indexStatsResult(selected []cardinality.Candidate, rows map[string]indexSta
 		add("is_primary", boolFloat(r.Primary), pgtype.KindGauge)
 		add("is_valid", boolFloat(r.Valid), pgtype.KindGauge)
 		factLabels := map[string]string{"schemaname": r.Schema, "relname": r.Relation, "indexrelname": r.Index, "def_hash": definitionHash(r.Definition)}
-		// last_idx_scan is absent on PostgreSQL 15, where the server cannot tell
-		// an unscanned index from one it does not know about. On 16 and later it
-		// is empty when the index was never scanned since stats_reset, which is
-		// empty when no reset is known.
-		if r.ScanTracked {
+		// On 16 and later last_idx_scan is empty when the index was never
+		// scanned since stats_reset, which is empty when no reset is known.
+		// Before 16 there is no last scan time, but a cumulative idx_scan of
+		// zero is the same fact: never scanned since the reset. A scanned index
+		// there has no label, as the time of its last scan is unknown.
+		switch {
+		case r.ScanTracked:
 			factLabels["last_idx_scan"] = formatScanTime(r.LastScan)
+			factLabels["stats_reset"] = formatScanTime(r.Reset)
+		case r.IdxScan == 0:
+			factLabels["last_idx_scan"] = ""
 			factLabels["stats_reset"] = formatScanTime(r.Reset)
 		}
 		result.Facts = append(result.Facts, Fact{Kind: "index_def", Key: r.Schema + "." + r.Index, Labels: factLabels, ValueText: r.Definition})

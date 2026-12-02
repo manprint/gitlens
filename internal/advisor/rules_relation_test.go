@@ -76,6 +76,30 @@ func TestRule_IndexDuplicateStaysWithinDatabaseAndMethod(t *testing.T) {
 	require.Equal(t, []string{"public.a", "public.b"}, f[0].Evidence["indexes"])
 }
 
+// TestRule_IndexDuplicateKeepsPartialAndInclude: the definition hash stops at
+// the last parenthesis, so a bare boolean predicate shares it with the full
+// index. A partial index, or different INCLUDE columns, is not a duplicate; a
+// unique twin of a plain index still is.
+func TestRule_IndexDuplicateKeepsPartialAndInclude(t *testing.T) {
+	idx := func(name, def string) IndexStat {
+		return IndexStat{Datname: "db", Name: "public." + name, TableName: "public.t", DefHash: "x", IndexDef: def}
+	}
+	for _, pair := range [][2]string{
+		{"CREATE UNIQUE INDEX p ON public.t USING btree (c) WHERE is_default", "CREATE INDEX f ON public.t USING btree (c)"},
+		{"CREATE INDEX p ON public.t USING btree (c) WHERE (b > 0)", "CREATE INDEX f ON public.t USING btree (c)"},
+		{"CREATE INDEX p ON public.t USING btree (c) INCLUDE (d)", "CREATE INDEX f ON public.t USING btree (c)"},
+	} {
+		s := &Snapshot{Indexes: []IndexStat{idx("p", pair[0]), idx("f", pair[1])}}
+		require.Empty(t, relationRuleByID(t, "index.duplicate").Evaluate(s), pair[0])
+	}
+	s := &Snapshot{Indexes: []IndexStat{
+		idx("u", "CREATE UNIQUE INDEX u ON public.t USING btree (c) WHERE   IS_DEFAULT"),
+		idx("p", "CREATE INDEX p ON public.t USING btree (c) WHERE is_default"),
+	}}
+	require.Len(t, relationRuleByID(t, "index.duplicate").Evaluate(s), 1)
+	require.Equal(t, "where is_default", indexSuffix("CREATE INDEX p ON public.t USING btree (lower((\"A)b\")::text)) WHERE is_default"))
+}
+
 // TestRule_RedundantPrefixNeedsBtreeAndSamePredicate: a partial index or a
 // non-btree index is not made redundant by a longer one.
 func TestRule_RedundantPrefixNeedsBtreeAndSamePredicate(t *testing.T) {

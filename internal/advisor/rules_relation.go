@@ -62,6 +62,42 @@ func indexMethod(def string) string {
 	return strings.ToLower(strings.TrimSuffix(fields[0], "("))
 }
 
+// indexSuffix is what follows the key column list of an index definition
+// (INCLUDE, NULLS NOT DISTINCT, WITH, WHERE), lower-cased with its whitespace
+// collapsed. The definition hash stops at the last closing parenthesis, so it
+// misses a predicate pg_get_indexdef prints without one ("WHERE is_default").
+func indexSuffix(def string) string {
+	i := strings.Index(strings.ToLower(def), " using ")
+	if i < 0 {
+		return ""
+	}
+	start := strings.Index(def[i:], "(")
+	if start < 0 {
+		return ""
+	}
+	start += i
+	depth, quote := 0, byte(0)
+	for j := start; j < len(def); j++ {
+		c := def[j]
+		switch {
+		case quote != 0:
+			if c == quote {
+				quote = 0
+			}
+		case c == '\'' || c == '"':
+			quote = c
+		case c == '(':
+			depth++
+		case c == ')':
+			depth--
+			if depth == 0 {
+				return strings.Join(strings.Fields(strings.ToLower(def[j+1:])), " ")
+			}
+		}
+	}
+	return ""
+}
+
 // indexPredicate is the WHERE clause of a partial index definition.
 func indexPredicate(def string) string {
 	if i := strings.LastIndex(strings.ToLower(def), " where "); i >= 0 {
@@ -301,14 +337,16 @@ func init() {
 	Register(relationRule{id: "index.duplicate", severity: SeverityWarning, needs: []string{"Indexes"}, eval: func(s *Snapshot) []Finding {
 		// Grouped within one database and one access method: tables of the
 		// same name in two databases, or a btree and a GIN index on the
-		// same column, are not duplicates.
+		// same column, are not duplicates. Nor are a partial index and a
+		// full one, or two with different INCLUDE columns: the suffix after
+		// the key columns is part of the group.
 		groups := map[string][]IndexStat{}
 		var keys []string
 		for _, i := range s.Indexes {
 			if i.DefHash == "" {
 				continue
 			}
-			key := i.Datname + "\x00" + i.TableName + "\x00" + indexMethod(i.IndexDef) + "\x00" + i.DefHash
+			key := i.Datname + "\x00" + i.TableName + "\x00" + indexMethod(i.IndexDef) + "\x00" + i.DefHash + "\x00" + indexSuffix(i.IndexDef)
 			if _, seen := groups[key]; !seen {
 				keys = append(keys, key)
 			}

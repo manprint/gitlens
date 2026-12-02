@@ -2,6 +2,9 @@ package check
 
 import (
 	"context"
+	"os"
+	"regexp"
+	"slices"
 	"sort"
 	"testing"
 
@@ -11,6 +14,19 @@ import (
 
 func TestSettings_AllowlistIsSorted(t *testing.T) {
 	require.True(t, sort.StringsAreSorted(settingsAllowlist))
+}
+
+// The console's dead-rows view reads the autovacuum trigger from these
+// settings; one missing from the allowlist is never reported at its default,
+// and the view then shows the PostgreSQL defaults for ever.
+func TestSettings_AllowlistCoversDeadRowsView(t *testing.T) {
+	src, err := os.ReadFile("../../web/src/lib/deadRows.ts")
+	require.NoError(t, err)
+	keys := regexp.MustCompile(`value\('([a-z_]+)'\)`).FindAllStringSubmatch(string(src), -1)
+	require.NotEmpty(t, keys)
+	for _, k := range keys {
+		require.True(t, slices.Contains(settingsAllowlist, k[1]), "%s read by deadRows.ts is not allowlisted", k[1])
+	}
 }
 
 func TestSettings_EmitsNonDefaultOutsideAllowlist(t *testing.T) {

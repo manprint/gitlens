@@ -14,9 +14,12 @@ import (
 
 var settingsAllowlist = []string{
 	"archive_command", "archive_mode", "archive_timeout", "autovacuum",
-	"autovacuum_analyze_scale_factor", "autovacuum_max_workers",
+	"autovacuum_analyze_scale_factor", "autovacuum_analyze_threshold",
+	"autovacuum_freeze_max_age", "autovacuum_max_workers",
 	"autovacuum_naptime", "autovacuum_vacuum_cost_delay",
-	"autovacuum_vacuum_cost_limit", "autovacuum_vacuum_scale_factor",
+	"autovacuum_vacuum_cost_limit", "autovacuum_vacuum_insert_scale_factor",
+	"autovacuum_vacuum_insert_threshold", "autovacuum_vacuum_scale_factor",
+	"autovacuum_vacuum_threshold",
 	"autovacuum_work_mem", "checkpoint_completion_target", "checkpoint_timeout",
 	"default_statistics_target", "effective_cache_size", "effective_io_concurrency",
 	"fsync", "full_page_writes", "hot_standby", "hot_standby_feedback", "huge_pages",
