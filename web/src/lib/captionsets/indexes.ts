@@ -210,7 +210,7 @@ export const indexesCaptions = {
       'verdictFor (internal/indexadvice/verdict.go): the call rate of the statements that use the key divided by the index writes per second of the table.',
     window: 'The window picked on the tab.',
     howToRead:
-      'A table with no index writes is never write-heavy. A first key column with 20 distinct values or fewer lowers the verdict one step.',
+      'A table with no index writes is never write-heavy. A first key column with 20 distinct values or fewer (NULLs excluded) lowers the verdict one step.',
     thresholds: 'Ratio of 10 or more is strong, 1 or more moderate, below 1 write-heavy.',
   },
 } as const satisfies Record<string, CaptionEntry>

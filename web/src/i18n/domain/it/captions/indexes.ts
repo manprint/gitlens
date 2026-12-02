@@ -214,7 +214,7 @@ export const indexes: Readonly<Record<keyof typeof english, CaptionEntry>> = {
       'verdictFor (internal/indexadvice/verdict.go): la frequenza di chiamata degli statement che usano la chiave divisa per le scritture di indice al secondo della tabella.',
     window: 'L’intervallo scelto nella scheda.',
     howToRead:
-      'Una tabella senza scritture di indice non è mai ad alta scrittura. Una prima colonna chiave con 20 valori distinti o meno abbassa il verdetto di un gradino.',
+      'Una tabella senza scritture di indice non è mai ad alta scrittura. Una prima colonna chiave con 20 valori distinti o meno (NULL esclusi) abbassa il verdetto di un gradino.',
     thresholds: 'Rapporto di 10 o più è forte, 1 o più moderato, sotto 1 ad alta scrittura.',
   },
 }

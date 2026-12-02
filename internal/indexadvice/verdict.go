@@ -57,7 +57,10 @@ func verdictFor(ratio float64, lowSelectivity bool) string {
 // statistics. A low column whose values are unevenly spread is skewed: the
 // values other than the most common one average under half the uniform share,
 // so some are rare and an equality on them is selective (a status column where
-// the cron looks for the one rare status).
+// the cron looks for the one rare status). An equality never matches NULL: the
+// values share the non-null rows only, so a mostly-NULL column counts as many
+// distinct values as would give each the same share of the whole table (one
+// value on 0.1% of the rows is not a low-selectivity key).
 func selectivityOf(meta TableMeta, hasMeta bool, column string) Selectivity {
 	sel := Selectivity{Column: column, Label: "unknown"}
 	if !hasMeta {
@@ -77,12 +80,19 @@ func selectivityOf(meta TableMeta, hasMeta bool, column string) Selectivity {
 		}
 		distinct = -nd * rows
 	}
+	nonNull := 1.0
+	if col.NullFrac != nil && *col.NullFrac > 0 && *col.NullFrac < 1 {
+		nonNull = 1 - *col.NullFrac
+	}
+	equiv := distinct / nonNull
 	switch {
-	case nd <= -0.1 || (nd > 0 && nd >= 1000) || (nd < 0 && distinct >= 1000):
+	case nd <= -0.1 || (nd > 0 && equiv >= 1000) || (nd < 0 && equiv >= 1000):
 		sel.Label = "high"
-	case distinct <= 20 && (nd > 0 || meta.RelTuples > 0 || meta.LiveTuples > 0):
+	case equiv <= 20 && (nd > 0 || meta.RelTuples > 0 || meta.LiveTuples > 0):
 		sel.Label = "low"
-		if col.TopFreq != nil && distinct >= 2 && (1-*col.TopFreq)*2*distinct < distinct-1 {
+		// Skewed: the values other than the most common one average under half
+		// the uniform share of the non-null rows.
+		if col.TopFreq != nil && distinct >= 2 && (nonNull-*col.TopFreq)*2*distinct < nonNull*(distinct-1) {
 			sel.Label = "skewed"
 		}
 	default:

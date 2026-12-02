@@ -375,7 +375,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.missing.verdict}} e affidabilità',
                   meaning:
-                    '{{ui:indexes.missing.verdict}} confronta le chiamate al secondo con le scritture di indice al secondo della tabella: 10 o più strong, 1 o più moderate, sotto 1 write-heavy. Una prima colonna con 20 valori distinti o meno lo abbassa di un livello. {{ui:indexes.missing.confidence}} è bassa quando mancano statistiche o dimensioni delle colonne.',
+                    '{{ui:indexes.missing.verdict}} confronta le chiamate al secondo con le scritture di indice al secondo della tabella: 10 o più strong, 1 o più moderate, sotto 1 write-heavy. Una prima colonna con 20 valori distinti o meno lo abbassa di un livello; un confronto di uguaglianza non trova mai NULL, quindi una colonna quasi tutta NULL è selettiva per i suoi valori (un valore sullo 0,1% delle righe non è bassa selettività). {{ui:indexes.missing.confidence}} è bassa quando mancano statistiche o dimensioni delle colonne.',
                 },
                 {
                   term: '{{ui:indexes.missing.analysisWindow}}',

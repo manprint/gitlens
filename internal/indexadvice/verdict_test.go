@@ -46,6 +46,23 @@ func TestIDXS015_SelectivityLabels(t *testing.T) {
 	require.Equal(t, "unknown", selectivityOf(meta, false, "hi").Label)
 }
 
+// An equality never matches NULL: Odoo's account_move_line.display_type is NULL
+// on 99.9% of the rows and has one value, which is a selective key.
+func TestIDXS015_NullsExcludedFromSelectivity(t *testing.T) {
+	meta := TableMeta{RelTuples: 1_000_000, Columns: map[string]Column{
+		"display_type": {NDistinct: nd(1), NullFrac: nd(0.9989), TopFreq: nd(0.0011)},
+		"half_null":    {NDistinct: nd(5), NullFrac: nd(0.5)},
+		"no_null":      {NDistinct: nd(5), NullFrac: nd(0)},
+		"rare_null":    {NDistinct: nd(3), NullFrac: nd(0.4), TopFreq: nd(0.55)},
+		"even_null":    {NDistinct: nd(3), NullFrac: nd(0.4), TopFreq: nd(0.2)},
+		"sparse":       {NDistinct: nd(100), NullFrac: nd(0.95)},
+	}}
+	want := map[string]string{"display_type": "medium", "half_null": "low", "no_null": "low", "rare_null": "skewed", "even_null": "low", "sparse": "high"}
+	for column, label := range want {
+		require.Equal(t, label, selectivityOf(meta, true, column).Label, column)
+	}
+}
+
 func TestIDXS016_QuoteIdent(t *testing.T) {
 	cases := map[string]string{
 		"res_partner": "res_partner", "Order": `"Order"`, `a"b`: `"a""b"`, "order": `"order"`, "user": `"user"`,

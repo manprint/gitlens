@@ -373,7 +373,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.missing.verdict}} and confidence',
                   meaning:
-                    '{{ui:indexes.missing.verdict}} compares calls per second with index writes per second of the table: 10 or more strong, 1 or more moderate, below 1 write-heavy. A first column with 20 distinct values or fewer lowers it one step. {{ui:indexes.missing.confidence}} is low when column statistics or sizes are missing.',
+                    '{{ui:indexes.missing.verdict}} compares calls per second with index writes per second of the table: 10 or more strong, 1 or more moderate, below 1 write-heavy. A first column with 20 distinct values or fewer lowers it one step; an equality never matches NULL, so a mostly-NULL column counts as selective for its values (one value on 0.1% of the rows is not low selectivity). {{ui:indexes.missing.confidence}} is low when column statistics or sizes are missing.',
                 },
                 {
                   term: '{{ui:indexes.missing.analysisWindow}}',
