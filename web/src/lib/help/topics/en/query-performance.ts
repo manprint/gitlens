@@ -196,7 +196,7 @@ export const queryPerformanceTopic: HelpTopic = {
                   meaning:
                     'The statement’s {{ui:queries.common.totalTime}} divided by the total time of all statements listed in the table, in percent. Statements not listed are not counted.',
                   action:
-                    'A large share means the statement dominates the listed workload. The advisor rule `query.total_time_share` raises a warning when one statement takes more than 30% of the total execution time the advisor loads.',
+                    'A large share means the statement dominates the listed workload. The advisor rule `query.total_time_share` raises a warning when one statement takes more than 30% of the total execution time the advisor loads, and at least 45 s of its 15-minute window.',
                 },
                 {
                   term: '{{ui:queries.common.rows}}',
@@ -725,7 +725,7 @@ export const queryPerformanceTopic: HelpTopic = {
                 {
                   term: 'Dominant query',
                   meaning:
-                    'Rule `query.total_time_share`, severity warning: one statement takes more than 30% of the total execution time the advisor loads.',
+                    'Rule `query.total_time_share`, severity warning: one statement takes more than 30% of the total execution time the advisor loads, and at least 45 s in its 15-minute window.',
                   action: 'Start with this statement: it dominates the workload.',
                 },
                 {

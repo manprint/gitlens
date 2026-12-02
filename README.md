@@ -1338,7 +1338,7 @@ How the rules read the collected data:
 | Rule ID | Severity | Meaning |
 |---|---|---|
 | `query.slow_mean` | warning | A frequently executed query has a high mean execution time. |
-| `query.total_time_share` | warning | One query consumes a disproportionate share of execution time. |
+| `query.total_time_share` | warning | One query consumes more than 30% of execution time, and at least 45 s of the 15-minute window. |
 | `query.regression` | critical | A query is materially slower than its seven-day baseline. |
 | `query.temp_bytes_high` | warning | A query writes unusually large temporary volumes per call. |
 | `query.cache_miss_high` | info | A high-volume query has an excessive shared-buffer read ratio. |

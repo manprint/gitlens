@@ -15,6 +15,10 @@ const (
 	slowMeanMS = 500
 	// totalShare identifies one statement consuming a disproportionate budget.
 	totalShare = 0.30
+	// totalShareMinBusy is the share of one backend's time over the recent
+	// window a statement must take before its share of the total counts: on
+	// an idle instance any statement dominates (36 calls, 7.5 s in 15 min).
+	totalShareMinBusy = 0.05
 	// regressionFactor requires a threefold increase over the seven-day median.
 	regressionFactor = 3
 	// defaultWorkMemBytes is PostgreSQL's default work_mem, used when the
@@ -126,12 +130,13 @@ func init() {
 				total += q.TotalExecTimeMs
 			}
 			var out []Finding
+			minBusyMs := totalShareMinBusy * float64(recentWindow.Milliseconds())
 			for _, q := range s.Statements {
 				share := 0.0
 				if total > 0 {
 					share = q.TotalExecTimeMs / total
 				}
-				if share > totalShare {
+				if share > totalShare && q.TotalExecTimeMs >= minBusyMs {
 					out = append(out, queryFinding("query.total_time_share", SeverityWarning, q,
 						i18n.Args{"share_pct": i18n.Fixed{V: share * 100, Digits: 1}, "calls": fmt.Sprintf("%.0f", q.Calls), "mean_ms": i18n.Fixed{V: q.MeanExecTimeMs, Digits: 1}},
 						map[string]any{"queryid": q.QueryID, "share": share, "threshold": totalShare}))

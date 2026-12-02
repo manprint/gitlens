@@ -196,7 +196,7 @@ export const queryPerformanceTopic: HelpTopic = {
                   meaning:
                     '{{ui:queries.common.totalTime}} dello statement diviso per il tempo totale di tutti gli statement elencati nella tabella, in percentuale. Gli statement non elencati non vengono contati.',
                   action:
-                    'Una quota alta significa che lo statement domina il carico elencato. La regola dell’advisor `query.total_time_share` segnala quando uno statement supera il 30% del tempo di esecuzione totale caricato dall’advisor.',
+                    'Una quota alta significa che lo statement domina il carico elencato. La regola dell’advisor `query.total_time_share` segnala quando uno statement supera il 30% del tempo di esecuzione totale caricato dall’advisor, e almeno 45 s della sua finestra di 15 minuti.',
                 },
                 {
                   term: '{{ui:queries.common.rows}}',
@@ -729,7 +729,7 @@ export const queryPerformanceTopic: HelpTopic = {
                 {
                   term: 'Dominant query',
                   meaning:
-                    'Regola `query.total_time_share`, severità warning: uno statement assorbe più del 30% del tempo di esecuzione totale caricato dall’advisor.',
+                    'Regola `query.total_time_share`, severità warning: uno statement assorbe più del 30% del tempo di esecuzione totale caricato dall’advisor, e almeno 45 s nella sua finestra di 15 minuti.',
                   action: 'Parti da questo statement: domina il carico.',
                 },
                 {

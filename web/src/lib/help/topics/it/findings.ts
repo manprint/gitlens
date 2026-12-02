@@ -684,7 +684,7 @@ export const findingsTopic: HelpTopic = {
                 {
                   term: '`query.total_time_share`',
                   meaning:
-                    'Una statement occupa una quota grande del tempo totale di esecuzione. Soglia: più del 30% del totale. Severity: Warning.',
+                    'Una statement occupa una quota grande del tempo totale di esecuzione. Soglia: più del 30% del totale e almeno 45 s di esecuzione nella finestra di 15 minuti (su un’istanza ferma qualunque statement domina). Severity: Warning.',
                   action:
                     'Ottimizza la query dominante. Vedi [Slowest queries](/help/slowest-queries).',
                 },

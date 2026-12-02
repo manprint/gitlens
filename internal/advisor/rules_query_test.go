@@ -31,8 +31,19 @@ func TestRule_query_slow_mean_QuietWhenBelow(t *testing.T) {
 	require.Empty(t, ruleByID(t, "query.slow_mean").Evaluate(statementSnapshot(StatementStat{Calls: 10, MeanExecTimeMs: 500})))
 }
 func TestRule_query_total_time_share_FiresWhenAboveThreshold(t *testing.T) {
-	s := &Snapshot{Statements: []StatementStat{{QueryID: 1, TotalExecTimeMs: 31}, {QueryID: 2, TotalExecTimeMs: 69}}}
+	s := &Snapshot{Statements: []StatementStat{{QueryID: 1, TotalExecTimeMs: 46000}, {QueryID: 2, TotalExecTimeMs: 54000}}}
 	assertRuleContract(t, ruleByID(t, "query.total_time_share"), s)
+}
+
+// An idle instance: 36 calls of 208 ms are 30.5% of the total, but 7.5 s of a
+// 15-minute window is not a budget worth a warning.
+func TestRule_query_total_time_share_QuietWhenIdle(t *testing.T) {
+	s := &Snapshot{Statements: []StatementStat{{QueryID: 1, Calls: 36, TotalExecTimeMs: 7500}, {QueryID: 2, TotalExecTimeMs: 17100}}}
+	require.Empty(t, ruleByID(t, "query.total_time_share").Evaluate(s))
+	s.Statements[0].TotalExecTimeMs = 45000
+	s.Statements[1].TotalExecTimeMs = 100000
+	// Both statements now take at least 45 s and more than 30% of the total.
+	require.Len(t, ruleByID(t, "query.total_time_share").Evaluate(s), 2)
 }
 func TestRule_query_total_time_share_QuietWhenBelow(t *testing.T) {
 	s := &Snapshot{Statements: []StatementStat{{TotalExecTimeMs: 25}, {TotalExecTimeMs: 25}, {TotalExecTimeMs: 25}, {TotalExecTimeMs: 25}}}

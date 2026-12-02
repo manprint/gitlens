@@ -26,7 +26,7 @@ func TestINTADV007_SeededRulePackHasExactSet(t *testing.T) {
 		now := time.Now().UTC()
 		id := uuid.New()
 		s := advisorIntegrationSnapshot(id, now, 0)
-		s.Statements = []StatementStat{{QueryID: 17, MeanExecTimeMs: 700, Calls: 20, TotalExecTimeMs: 14000}}
+		s.Statements = []StatementStat{{QueryID: 17, MeanExecTimeMs: 700, Calls: 100, TotalExecTimeMs: 70000}}
 		s.Baseline = &Baseline{MeanExecTimeByQueryID: map[int64]float64{17: 100}}
 		s.Tables = []TableStat{
 			{Name: "public.advisor_dead", NLiveTup: 10000, NDeadTup: 15000, NModSinceAnalyze: 0},

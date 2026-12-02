@@ -672,7 +672,7 @@ export const findingsTopic: HelpTopic = {
                 {
                   term: '`query.total_time_share`',
                   meaning:
-                    'One statement takes a large share of the total execution time. Threshold: more than 30% of the total. Severity: Warning.',
+                    'One statement takes a large share of the total execution time. Threshold: more than 30% of the total, and at least 45 s of execution in the 15-minute window (on an idle instance any statement dominates). Severity: Warning.',
                   action:
                     'Optimize the dominant query. See [Slowest queries](/help/slowest-queries).',
                 },
