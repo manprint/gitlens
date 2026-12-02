@@ -43,7 +43,7 @@ func TestFKIndexes_ReportsUnindexedForeignKeys(t *testing.T) {
 		Labels: map[string]string{
 			"schemaname": "public", "relname": "orders", "constraint": "orders_customer_fkey",
 			"referenced": "public.customers", "columns_sql": "customer_id", "table_bytes": "81920",
-			"referenced_deletes": "7",
+			"referenced_deletes": "7", "unindexed_total": "5256",
 		},
 	}}, r.Facts)
 	// The gauge counts every unindexed foreign key, not only those reported.

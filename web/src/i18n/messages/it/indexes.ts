@@ -180,6 +180,9 @@ export const indexes: Translation<typeof english> = {
   'indexes.missing.estimatedSize': 'Dimensione stimata',
   'indexes.missing.findColumnsHint': 'Trova prima le colonne: espandi la riga per i passaggi.',
   'indexes.missing.findingDetail': ': {detail}',
+  'indexes.missing.foreignKeyLimit': 'Chiavi esterne di {datname}: elencate {listed} di {total}',
+  'indexes.missing.foreignKeyLimitHint':
+    'Chiavi esterne di {datname}: elencate {listed} delle {total} senza indice. L’agente ne riporta al massimo 200 per database: prima quelle con cancellazioni sulla tabella padre, poi le tabelle più grandi.',
   'indexes.missing.foundBy': 'Trovato da',
   'indexes.missing.hideDetails': 'Nascondi dettagli di {table} ({columns})',
   'indexes.missing.hotUpdates': 'Aggiornamenti HOT',

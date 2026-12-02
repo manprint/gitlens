@@ -406,4 +406,21 @@ describe('MissingIndexesPanel', () => {
       '/help/indexes#missing',
     )
   })
+
+  it('MISS-UI-020 says when the foreign keys listed are the first of many', async () => {
+    render(base, '/indexes?tab=missing', { findings: [fkFinding({ unindexed_total: 5256 })] })
+    await flushNetwork(30)
+
+    expect(screen.getByText('Foreign keys of odoo: 1 of 5,256 listed')).toHaveAttribute(
+      'title',
+      expect.stringContaining('at most 200 per database'),
+    )
+  })
+
+  it('MISS-UI-021 adds no note when every foreign key is listed', async () => {
+    render(base, '/indexes?tab=missing', { findings: [fkFinding({ unindexed_total: 1 })] })
+    await flushNetwork(30)
+
+    expect(screen.queryByText(/Foreign keys of odoo/)).not.toBeInTheDocument()
+  })
 })

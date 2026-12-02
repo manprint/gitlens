@@ -5,6 +5,7 @@ import type { Schemas } from '@/api/types'
 import {
   buildIndexRows,
   foreignKeyGaps,
+  foreignKeyListLimits,
   groupByTable,
   matchesFilter,
   matchesSearch,
@@ -210,6 +211,26 @@ describe('foreignKeyGaps', () => {
       columns: 'customer_id',
       referenced: 'public.customers',
     })
+  })
+})
+
+describe('foreignKeyListLimits', () => {
+  const fk = (datname: string, object: string, total?: number) =>
+    finding('index.fk_unindexed', object, {
+      datname,
+      evidence: { table: object, ...(total === undefined ? {} : { unindexed_total: total }) },
+    })
+
+  it('IDX-AN-010 names each database with more foreign keys than listed', () => {
+    const findings = [
+      fk('odoo', 'a', 5256),
+      fk('odoo', 'b', 5256),
+      fk('app', 'c', 1),
+      fk('old', 'd'),
+    ]
+    expect(foreignKeyListLimits(findings)).toEqual([{ datname: 'odoo', listed: 2, total: 5256 }])
+    expect(foreignKeyListLimits(findings, 'app')).toEqual([])
+    expect(foreignKeyListLimits([{ ...fk('odoo', 'a', 9), state: 'degraded' }])).toEqual([])
   })
 })
 

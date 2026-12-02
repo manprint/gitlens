@@ -176,6 +176,9 @@ export const indexes = {
   'indexes.missing.estimatedSize': 'Estimated size',
   'indexes.missing.findColumnsHint': 'Find the columns first: expand the row for the steps.',
   'indexes.missing.findingDetail': ': {detail}',
+  'indexes.missing.foreignKeyLimit': 'Foreign keys of {datname}: {listed} of {total} listed',
+  'indexes.missing.foreignKeyLimitHint':
+    'Foreign keys of {datname}: {listed} of the {total} without an index are listed. The agent reports at most 200 per database: first those whose parent table had deletes, then the largest tables.',
   'indexes.missing.foundBy': 'Found by',
   'indexes.missing.hideDetails': 'Hide details of {table} ({columns})',
   'indexes.missing.hotUpdates': 'HOT updates',

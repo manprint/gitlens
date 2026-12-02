@@ -436,6 +436,10 @@ export const indexesTopic: HelpTopic = {
               kind: 'text',
               text: '{{ui:indexes.missing.recommendation}}: {{ui:indexes.lib.missing.label.create}} quando le righe padre vengono cancellate adesso e la tabella figlia è di 10 MiB o più; {{ui:indexes.lib.missing.label.test}} quando vengono cancellate e la tabella è più piccola; {{ui:indexes.lib.missing.label.check}} quando non si vedono delete. L’indice velocizza anche le join su quelle colonne.',
             },
+            {
+              kind: 'text',
+              text: 'L’agente riporta al massimo 200 foreign key per database: prima quelle la cui tabella padre ha avuto cancellazioni dall’ultimo reset delle statistiche, poi le tabelle figlie più grandi. Quando un database ne ha di più, una nota sopra la tabella dice quante ne sono elencate (un database Odoo ne ha migliaia, quasi tutte create_uid e write_uid).',
+            },
           ],
         },
         {

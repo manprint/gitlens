@@ -307,6 +307,36 @@ export function foreignKeyGaps(findings: readonly Finding[]): ForeignKeyGap[] {
     })
 }
 
+/** A database whose unindexed foreign keys are more than the listed ones. */
+export interface ForeignKeyListLimit {
+  datname: string
+  listed: number
+  total: number
+}
+
+/**
+ * The databases whose foreign keys without an index are more than the open
+ * findings list: the agent reports at most 200 per database and sends the
+ * total in each finding's evidence (unindexed_total).
+ */
+export function foreignKeyListLimits(
+  findings: readonly Finding[],
+  database = '',
+): ForeignKeyListLimit[] {
+  const byDatabase = new Map<string, ForeignKeyListLimit>()
+  for (const gap of foreignKeyGaps(findings)) {
+    if (database !== '' && gap.datname !== database) continue
+    const total = gap.finding.evidence?.unindexed_total
+    const entry = byDatabase.get(gap.datname) ?? { datname: gap.datname, listed: 0, total: 0 }
+    entry.listed += 1
+    if (typeof total === 'number' && total > entry.total) entry.total = total
+    byDatabase.set(gap.datname, entry)
+  }
+  return [...byDatabase.values()]
+    .filter((entry) => entry.total > entry.listed)
+    .sort((a, b) => a.datname.localeCompare(b.datname))
+}
+
 export type RowFilter =
   'all' | 'attention' | 'unused' | 'duplicate' | 'partial' | 'unique' | 'invalid'
 

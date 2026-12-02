@@ -13,6 +13,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import type { TableToolbarSpec } from '@/hooks/useFilteredRows'
 import { useT, type Translate } from '@/i18n/react'
 import { formatBytes, formatCount, formatDecimal, formatRate } from '@/lib/format'
+import { foreignKeyListLimits } from '@/lib/indexAnalysis'
 import {
   costText,
   coverageText,
@@ -491,6 +492,7 @@ export function MissingIndexesPanel({
   const coverageTitle = coverageText(response.coverage)
   const statementsMissing = statisticsMissing(response)
   const tablesFailed = bySize.error !== null || byScans.error !== null
+  const foreignKeyLimits = foreignKeyListLimits(findings, database)
   const script = missingIndexScript(rows, serverLabel)
 
   const actions: ReactNode = (
@@ -532,6 +534,18 @@ export function MissingIndexesPanel({
               {noteLabel(note)}
             </PanelNote>
           ))}
+          {foreignKeyLimits.map((limit) => {
+            const args = {
+              datname: limit.datname,
+              listed: formatCount(limit.listed),
+              total: formatCount(limit.total),
+            }
+            return (
+              <PanelNote key={limit.datname} title={t('indexes.missing.foreignKeyLimitHint', args)}>
+                {t('indexes.missing.foreignKeyLimit', args)}
+              </PanelNote>
+            )
+          })}
           {tablesFailed ? (
             <PanelNote title={t('indexes.missing.tableStatsFailedHint')} tone="warning">
               {t('indexes.missing.tableStatsFailed')}

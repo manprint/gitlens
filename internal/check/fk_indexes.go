@@ -128,6 +128,9 @@ func (c *fkIndexesCheck) Scrape(ctx context.Context, t Target) (Result, error) {
 				"table_bytes": strconv.FormatInt(bytes, 10),
 				// -1 when the referenced table has no statistics row.
 				"referenced_deletes": strconv.FormatInt(deletes, 10),
+				// Every unindexed foreign key of the database, past the limit
+				// too: the interface says how many of them are listed.
+				"unindexed_total": strconv.FormatInt(total, 10),
 			},
 		})
 	}

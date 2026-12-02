@@ -166,8 +166,13 @@ func init() {
 			if columnsSQL == "" {
 				columnsSQL = f.ValueText
 			}
-			out = append(out, relationFinding(id, severity, f.Datname, table+"."+constraint, "", "", "",
-				map[string]any{"table": table, "constraint": constraint, "columns": f.ValueText, "referenced": f.Labels["referenced"], "table_bytes": bytes, "referenced_deletes": deletes}).
+			evidence := map[string]any{"table": table, "constraint": constraint, "columns": f.ValueText, "referenced": f.Labels["referenced"], "table_bytes": bytes, "referenced_deletes": deletes}
+			// The agent reports at most 200 foreign keys per database; the
+			// total lets the interface say the list is the first of many.
+			if total, err := strconv.ParseInt(f.Labels["unindexed_total"], 10, 64); err == nil {
+				evidence["unindexed_total"] = total
+			}
+			out = append(out, relationFinding(id, severity, f.Datname, table+"."+constraint, "", "", "", evidence).
 				say(id, i18n.Args{"constraint": constraint, "table": table, "datname": f.Datname, "columns": f.ValueText, "referenced": f.Labels["referenced"], "size": formatCatalogBytes(bytes), "tableSQL": tableSQL, "columnsSQL": columnsSQL, "deleted": deleted, "deletes": deletes}))
 		}
 		return out

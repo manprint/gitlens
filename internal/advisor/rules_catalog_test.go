@@ -146,6 +146,14 @@ func TestFKUnindexedRule(t *testing.T) {
 	require.Contains(t, got[0].Remediation, `CREATE INDEX CONCURRENTLY ON "public"."Orders" (customer_id, "Region")`)
 	require.Equal(t, SeverityInfo, got[1].Severity)
 	require.Contains(t, got[1].Detail, "(8.0 KiB)")
+	_, hasTotal := got[0].Evidence["unindexed_total"]
+	require.False(t, hasTotal, "an agent before the label sends no total")
+
+	// The total of the database, past the agent's limit, reaches the evidence.
+	counted := fkFact("app", "Orders", "orders_customer_fkey", "52428800", now)
+	counted.Labels["unindexed_total"] = "5256"
+	got = rule.Evaluate(catalogSnapshot(now, "fk_unindexed", counted))
+	require.Equal(t, int64(5256), got[0].Evidence["unindexed_total"])
 
 	// A large table whose referenced table had no delete since the reset
 	// stays at info, and says why; with deletes it is a warning.

@@ -434,6 +434,10 @@ export const indexesTopic: HelpTopic = {
               kind: 'text',
               text: '{{ui:indexes.missing.recommendation}}: {{ui:indexes.lib.missing.label.create}} when parent rows are being deleted now and the child table is 10 MiB or larger; {{ui:indexes.lib.missing.label.test}} when they are deleted and the table is smaller; {{ui:indexes.lib.missing.label.check}} when no delete is seen. The index also speeds up joins on those columns.',
             },
+            {
+              kind: 'text',
+              text: 'The agent reports at most 200 foreign keys per database: first those whose parent table had deletes since the statistics reset, then the largest child tables. When a database has more, a note above the table says how many of them are listed (an Odoo database has thousands, mostly create_uid and write_uid).',
+            },
           ],
         },
         {
