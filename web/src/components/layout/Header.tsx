@@ -93,8 +93,9 @@ export function ConnectionIndicator({
             healthy ? 'bg-success animate-pulse' : 'bg-current',
           )}
         />
-        {/* Names the pglens server, so it is not read as the instance's own reachability. */}
-        <span className="opacity-70">{t('shell.header.server')}</span>
+        {/* Names the pglens server, so it is not read as the instance's own reachability.
+            Lighter weight, not opacity: at 70% the light theme fell to 3.9:1 (axe color-contrast). */}
+        <span className="font-normal">{t('shell.header.server')}</span>
         {status}
       </Badge>
       <span className="text-muted-foreground hidden text-xs 2xl:inline">{detail}</span>

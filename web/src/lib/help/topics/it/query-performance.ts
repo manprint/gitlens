@@ -401,7 +401,7 @@ export const queryPerformanceTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'Il pulsante {{ui:queries.explain.planOnly}} (nome accessibile Run plan only) chiede un piano al planner e non esegue nulla: costi e righe sono stime. Richiede il livello di permesso T1. Sotto T1 il pulsante resta disabilitato e il pannello mostra Requires T1 permission; current tier is T0.',
+              text: 'Il pulsante {{ui:queries.explain.planOnly}} (nome accessibile {{ui:queries.explain.runPlanOnly}}) chiede un piano al planner e non esegue nulla: costi e righe sono stime. Richiede il livello di permesso T1. Sotto T1 il pulsante resta disabilitato e il pannello mostra Requires T1 permission; current tier is T0.',
             },
           ],
         },

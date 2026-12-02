@@ -399,7 +399,7 @@ export const queryPerformanceTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The button {{ui:queries.explain.planOnly}} (its accessible name is Run plan only) asks the planner for a plan and runs nothing: costs and rows are estimates. It needs the permission tier T1. Below T1 the button stays disabled, and the panel shows Requires T1 permission; current tier is T0.',
+              text: 'The button {{ui:queries.explain.planOnly}} (its accessible name is {{ui:queries.explain.runPlanOnly}}) asks the planner for a plan and runs nothing: costs and rows are estimates. It needs the permission tier T1. Below T1 the button stays disabled, and the panel shows Requires T1 permission; current tier is T0.',
             },
           ],
         },

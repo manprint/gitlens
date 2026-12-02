@@ -8,7 +8,7 @@ export const queries: Translation<typeof english> = {
   'queries.explain.paramPlaceholder': 'valore',
   'queries.explain.nullPlaceholder': 'NULL',
   'queries.explain.paramIsNull': '${index} è NULL',
-  'queries.explain.runPlanOnly': 'Esegui solo il piano',
+  'queries.explain.runPlanOnly': 'Esegui solo piano',
   'queries.explain.planOnly': 'Solo piano',
   'queries.explain.planAnalyze': 'Piano con ANALYZE',
   'queries.explain.title': 'Piano di esecuzione',

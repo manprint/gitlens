@@ -521,9 +521,11 @@ func selectivityRank(meta TableMeta, name string) float64 {
 }
 
 // coverage reports whether an existing index serves the candidate, and the
-// names of the indexes that share its first key column without covering it.
-// A btree index covers when the candidate's key is a prefix of its columns; a
-// single-column hash index covers a single-column equality candidate. A
+// names of the indexes that lead with one of its leading key columns without
+// covering it. A btree index covers when the candidate's key is a prefix of its
+// columns, the leading equality columns in any order (WHERE a = $1 AND b = $2
+// is served by (b, a) as well as by (a, b)); a single-column hash index covers
+// a single-column equality candidate. A
 // partial index covers only when its predicate holds for the statement: the
 // text contains it, or it is "col IS NOT NULL" and the statement compares col
 // with a strict operator (the planner proves non-null from it).
@@ -534,8 +536,9 @@ func coverage(c *candidate, defs []IndexDef, text string) (bool, []string) {
 			return true, nil
 		}
 	}
+	lead := c.eqLeadSet()
 	for _, def := range defs {
-		if len(def.Columns) == 0 || def.Columns[0].Expr || def.Columns[0].Name != c.cols[0].Name {
+		if len(def.Columns) == 0 || def.Columns[0].Expr || (def.Columns[0].Name != c.cols[0].Name && !lead[def.Columns[0].Name]) {
 			continue
 		}
 		isHash := strings.EqualFold(def.Method, "hash")
@@ -546,12 +549,7 @@ func coverage(c *candidate, defs []IndexDef, text string) (bool, []string) {
 		if served && isHash {
 			served = len(def.Columns) == 1 && len(c.cols) == 1 && c.eqLead == 1
 		} else if served {
-			served = len(def.Columns) >= len(c.cols)
-			for i := 0; served && i < len(c.cols); i++ {
-				if def.Columns[i].Expr || def.Columns[i].Name != c.cols[i].Name {
-					served = false
-				}
-			}
+			served = btreeCovers(def.Columns, c, lead)
 		}
 		if served {
 			return true, nil
@@ -560,6 +558,38 @@ func coverage(c *candidate, defs []IndexDef, text string) (bool, []string) {
 	}
 	sort.Strings(overlap)
 	return false, overlap
+}
+
+// eqLeadSet is the set of the candidate's leading equality key columns.
+func (c *candidate) eqLeadSet() map[string]bool {
+	set := map[string]bool{}
+	for _, col := range c.cols[:min(c.eqLead, len(c.cols))] {
+		set[col.Name] = true
+	}
+	return set
+}
+
+// btreeCovers reports whether a btree key serves the candidate: its first
+// columns are the candidate's leading equality columns in any order, then the
+// rest of the candidate's key in order.
+func btreeCovers(cols []IndexColumn, c *candidate, lead map[string]bool) bool {
+	if len(cols) < len(c.cols) {
+		return false
+	}
+	n := min(c.eqLead, len(c.cols))
+	seen := map[string]bool{}
+	for i := 0; i < n; i++ {
+		if cols[i].Expr || !lead[cols[i].Name] || seen[cols[i].Name] {
+			return false
+		}
+		seen[cols[i].Name] = true
+	}
+	for i := n; i < len(c.cols); i++ {
+		if cols[i].Expr || cols[i].Name != c.cols[i].Name {
+			return false
+		}
+	}
+	return true
 }
 
 // uniqueServes reports whether a unique btree index already resolves the
@@ -578,25 +608,28 @@ func uniqueServes(def IndexDef, c *candidate, text string) bool {
 	return partialHolds(def.Where, c, text)
 }
 
-// leadServed reports whether an existing btree index already leads with an
-// equality column of the key that has few rows per value: the index finds
-// those rows, and the wider key would only filter them.
+// leadServed reports whether an existing btree index already leads with
+// equality columns of the key, in any order, one of which has few rows per
+// value: the index finds those rows (the rows per key of several columns are
+// at most those of the most selective one), and the wider key would only
+// filter them.
 func leadServed(c *candidate, meta TableMeta, defs []IndexDef, text string) bool {
-	for _, col := range c.cols[:min(c.eqLead, len(c.cols))] {
-		perKey, ok := rowsPerValue(meta, col.Name)
-		if !ok || perKey > servedRowsPerKey {
+	lead := c.eqLeadSet()
+	for _, def := range defs {
+		if def.Method != "" && !strings.EqualFold(def.Method, "btree") {
 			continue
 		}
-		for _, def := range defs {
-			if len(def.Columns) == 0 || def.Columns[0].Expr || def.Columns[0].Name != col.Name {
-				continue
+		best := math.Inf(1)
+		for _, dc := range def.Columns {
+			if dc.Expr || !lead[dc.Name] {
+				break
 			}
-			if def.Method != "" && !strings.EqualFold(def.Method, "btree") {
-				continue
+			if perKey, ok := rowsPerValue(meta, dc.Name); ok {
+				best = math.Min(best, perKey)
 			}
-			if partialHolds(def.Where, c, text) {
-				return true
-			}
+		}
+		if best <= servedRowsPerKey && partialHolds(def.Where, c, text) {
+			return true
 		}
 	}
 	return false

@@ -528,7 +528,7 @@ export const findingsTopic: HelpTopic = {
                 {
                   term: '`table.autoanalyze_stale`',
                   meaning:
-                    'More than 20% of the rows of a table changed since it was last analyzed. Severity: Info.',
+                    'More than 20% of the rows of a table, and more than autovacuum_analyze_threshold rows (50 by default), changed since it was last analyzed. Severity: Info.',
                   action: 'Analyze the table and review the autoanalyze settings.',
                 },
                 {

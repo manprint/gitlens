@@ -12,14 +12,16 @@ import (
 )
 
 const (
-	unusedIndexBytes      = 10 * 1024 * 1024
-	indexBloatBytes       = 50 * 1024 * 1024
-	tableBloatBytes       = 100 * 1024 * 1024
-	deadTupleLimit        = 10000
-	deadTupleRatio        = .2
-	autoAnalyzeRatio      = .2
-	largeTableRows        = 100000
-	wraparoundRelationAge = 1_000_000_000
+	unusedIndexBytes = 10 * 1024 * 1024
+	indexBloatBytes  = 50 * 1024 * 1024
+	tableBloatBytes  = 100 * 1024 * 1024
+	deadTupleLimit   = 10000
+	deadTupleRatio   = .2
+	autoAnalyzeRatio = .2
+	// defaultAnalyzeThreshold is PostgreSQL's autovacuum_analyze_threshold default.
+	defaultAnalyzeThreshold = 50
+	largeTableRows          = 100000
+	wraparoundRelationAge   = 1_000_000_000
 )
 
 type relationRule struct {
@@ -468,9 +470,16 @@ func init() {
 		return out
 	}})
 	Register(relationRule{id: "table.autoanalyze_stale", severity: SeverityInfo, needs: []string{"Tables"}, eval: func(s *Snapshot) []Finding {
+		// Below autovacuum_analyze_threshold modifications (50 by default)
+		// PostgreSQL never analyzes a table: a small lookup table with a few
+		// changed rows is not stale (seen on Odoo: 4 changes on 2 rows).
+		floor, ok := settingFloat(s, "autovacuum_analyze_threshold")
+		if !ok {
+			floor = defaultAnalyzeThreshold
+		}
 		var out []Finding
 		for _, t := range s.Tables {
-			if t.NLiveTup > 0 && t.NModSinceAnalyze/t.NLiveTup > autoAnalyzeRatio {
+			if t.NLiveTup > 0 && t.NModSinceAnalyze > floor && t.NModSinceAnalyze/t.NLiveTup > autoAnalyzeRatio {
 				out = append(out, relationFinding("table.autoanalyze_stale", SeverityInfo, t.Datname, t.Name, "", "", "", map[string]any{"ratio": t.NModSinceAnalyze / t.NLiveTup}).say("table.autoanalyze_stale", i18n.Args{}))
 			}
 		}

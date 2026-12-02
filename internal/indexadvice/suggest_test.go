@@ -106,6 +106,42 @@ func TestIDXS004b_LeadColumnWithFewRowsPerValueServes(t *testing.T) {
 	require.Len(t, Suggest(in).Suggestions, 1, "name has 33 rows per value")
 }
 
+// The leading equality columns may come in any order: (company_id, name) serves
+// WHERE name = $1 AND company_id = $2 although the candidate is (name,
+// company_id); the trailing range column must still follow them. An index
+// leading with an equality column that is not first in the candidate overlaps
+// it. Found on Odoo: ir_model_data (model, res_id) and a suggested
+// (res_id, model).
+func TestIDXS004c_EqualityColumnsInAnyOrder(t *testing.T) {
+	in := input(`SELECT id FROM res_partner WHERE name = $1 AND company_id = $2`)
+	in.Indexes[partner] = []IndexDef{{Name: "p_company_name", Method: "btree", Columns: []IndexColumn{{Name: "company_id"}, {Name: "name"}}}}
+	require.Empty(t, Suggest(in).Suggestions)
+
+	in = input(`SELECT id FROM res_partner WHERE name = $1 AND company_id = $2 AND write_date > $3`)
+	in.Indexes[partner] = []IndexDef{{Name: "p_company_name_wd", Method: "btree", Columns: []IndexColumn{{Name: "company_id"}, {Name: "name"}, {Name: "write_date"}}}}
+	require.Empty(t, Suggest(in).Suggestions)
+	in.Indexes[partner] = []IndexDef{{Name: "p_company_wd_name", Method: "btree", Columns: []IndexColumn{{Name: "company_id"}, {Name: "write_date"}, {Name: "name"}}}}
+	out := Suggest(in)
+	require.Len(t, out.Suggestions, 1, "the range column must follow the equality columns")
+	require.Equal(t, []string{"p_company_wd_name"}, out.Suggestions[0].OverlappingIndexes)
+
+	in = input(`SELECT id FROM res_partner WHERE name = $1 AND company_id = $2 AND a = $3`)
+	in.Indexes[partner] = []IndexDef{{Name: "p_company_name", Method: "btree", Columns: []IndexColumn{{Name: "company_id"}, {Name: "name"}}}}
+	out = Suggest(in)
+	require.Len(t, out.Suggestions, 1, "name has 33 rows per value, company_id 10000")
+	require.Equal(t, []string{"p_company_name"}, out.Suggestions[0].OverlappingIndexes)
+}
+
+// An index whose leading columns are equality columns of the key, in any
+// order, finds few rows when one of them has few rows per value.
+func TestIDXS004d_LeadEqualityColumnsInAnyOrderServe(t *testing.T) {
+	in := input(`SELECT id FROM res_partner WHERE ref = $1 AND company_id = $2 AND name = $3`)
+	in.Indexes[partner] = []IndexDef{{Name: "p_company_ref", Method: "btree", Columns: []IndexColumn{{Name: "company_id"}, {Name: "ref"}}}}
+	require.Empty(t, Suggest(in).Suggestions, "ref has 1.25 rows per value")
+	in.Indexes[partner] = []IndexDef{{Name: "p_company_a_ref", Method: "btree", Columns: []IndexColumn{{Name: "company_id"}, {Name: "a"}, {Name: "ref"}}}}
+	require.Len(t, Suggest(in).Suggestions, 1, "a is not an equality column of the statement")
+}
+
 func TestIDXS005_EqualityBySelectivity(t *testing.T) {
 	out := Suggest(input(`SELECT id FROM res_partner WHERE company_id = $1 AND name = $2 AND ref = $3`))
 	require.Equal(t, "ref,name,company_id", names(out.Suggestions[0]))
