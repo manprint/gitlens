@@ -114,6 +114,10 @@ type statementRow struct {
 // the statement, and whenever a different row won the next scrape the counter
 // appeared to go backwards, which the server's delta engine reads as a reset.
 //
+// The agent's own statements (rows of current_user) are left out: they are
+// monitoring overhead, and counted with the workload they topped the rankings
+// and the advisor's dominant-query rule on a quiet database.
+//
 // The view is referenced once: every reference re-reads the whole external
 // query-text file. %[1]s selects the database whose rows are read, %[2]d is
 // the per-ranking pre-filter and %[3]s is the view's schema-qualified name.
@@ -135,6 +139,7 @@ WITH agg AS (
            min(query)                     AS query
       FROM %[3]s
      WHERE dbid = (SELECT oid FROM pg_database WHERE datname = %[1]s)
+       AND userid <> (SELECT oid FROM pg_roles WHERE rolname = current_user)
        AND queryid IS NOT NULL
      GROUP BY queryid
 ),
@@ -159,6 +164,7 @@ SELECT queryid, CASE WHEN octet_length(q) <= %[3]d THEN q END
   FROM (SELECT queryid, min(query) AS q
           FROM %[2]s
          WHERE dbid = (SELECT oid FROM pg_database WHERE datname = %[1]s)
+           AND userid <> (SELECT oid FROM pg_roles WHERE rolname = current_user)
            AND queryid = ANY (%[4]s::bigint[])
          GROUP BY queryid) t`
 
