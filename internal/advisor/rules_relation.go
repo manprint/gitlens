@@ -18,10 +18,12 @@ const (
 	deadTupleLimit   = 10000
 	deadTupleRatio   = .2
 	autoAnalyzeRatio = .2
-	// defaultAnalyzeThreshold is PostgreSQL's autovacuum_analyze_threshold default.
-	defaultAnalyzeThreshold = 50
-	largeTableRows          = 100000
-	wraparoundRelationAge   = 1_000_000_000
+	// defaultAnalyzeThreshold and defaultAnalyzeScaleFactor are PostgreSQL's
+	// autovacuum_analyze_threshold and autovacuum_analyze_scale_factor defaults.
+	defaultAnalyzeThreshold   = 50
+	defaultAnalyzeScaleFactor = .1
+	largeTableRows            = 100000
+	wraparoundRelationAge     = 1_000_000_000
 )
 
 type relationRule struct {
@@ -470,16 +472,22 @@ func init() {
 		return out
 	}})
 	Register(relationRule{id: "table.autoanalyze_stale", severity: SeverityInfo, needs: []string{"Tables"}, eval: func(s *Snapshot) []Finding {
-		// Below autovacuum_analyze_threshold modifications (50 by default)
-		// PostgreSQL never analyzes a table: a small lookup table with a few
-		// changed rows is not stale (seen on Odoo: 4 changes on 2 rows).
-		floor, ok := settingFloat(s, "autovacuum_analyze_threshold")
+		// Autovacuum analyzes a table once its changes exceed
+		// autovacuum_analyze_threshold + autovacuum_analyze_scale_factor × rows
+		// (50 + 10% by default): below that a small table is not stale, only not
+		// yet due (seen on Odoo: 4 changes on 2 rows, 72 changes on 269 rows due
+		// at 77). Per-table storage parameters are not read.
+		threshold, ok := settingFloat(s, "autovacuum_analyze_threshold")
 		if !ok {
-			floor = defaultAnalyzeThreshold
+			threshold = defaultAnalyzeThreshold
+		}
+		scale, ok := settingFloat(s, "autovacuum_analyze_scale_factor")
+		if !ok {
+			scale = defaultAnalyzeScaleFactor
 		}
 		var out []Finding
 		for _, t := range s.Tables {
-			if t.NLiveTup > 0 && t.NModSinceAnalyze > floor && t.NModSinceAnalyze/t.NLiveTup > autoAnalyzeRatio {
+			if t.NLiveTup > 0 && t.NModSinceAnalyze > threshold+scale*t.NLiveTup && t.NModSinceAnalyze/t.NLiveTup > autoAnalyzeRatio {
 				out = append(out, relationFinding("table.autoanalyze_stale", SeverityInfo, t.Datname, t.Name, "", "", "", map[string]any{"ratio": t.NModSinceAnalyze / t.NLiveTup}).say("table.autoanalyze_stale", i18n.Args{}))
 			}
 		}

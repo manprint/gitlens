@@ -1350,7 +1350,7 @@ How the rules read the collected data:
 | `index.divergence` | warning | An index definition is absent from a sibling cluster member. |
 | `table.dead_tuples_high` | warning | Dead tuples exceed the ratio and count thresholds. |
 | `table.never_autovacuumed` | warning | A large table has no recorded vacuum or autovacuum. |
-| `table.autoanalyze_stale` | info | Table modifications since the last analyze exceed 20% of the rows and `autovacuum_analyze_threshold` (50 by default). |
+| `table.autoanalyze_stale` | info | Table modifications since the last analyze exceed 20% of the rows and the autovacuum trigger `autovacuum_analyze_threshold` + `autovacuum_analyze_scale_factor` × rows (50 + 10% by default; per-table storage parameters are not read). |
 | `table.wraparound_risk` | critical | A relation's frozen transaction ID age is dangerously high. |
 | `table.bloat_high` | warning | A table exceeds the configured bloat ratio and size thresholds. |
 | `table.seq_scan_heavy` | info | A large table is dominated by sequential scans and may need review. |

@@ -534,7 +534,7 @@ export const findingsTopic: HelpTopic = {
                 {
                   term: '`table.autoanalyze_stale`',
                   meaning:
-                    'Più del 20% delle righe di una tabella, e più di autovacuum_analyze_threshold righe (50 di default), è cambiato dall’ultima analisi. Severity: Info.',
+                    'Più del 20% delle righe di una tabella è cambiato dall’ultima analisi, e più di quanto autovacuum attende: autovacuum_analyze_threshold + autovacuum_analyze_scale_factor × righe (50 + 10% di default). Severity: Info.',
                   action: 'Analizza la tabella e verifica le impostazioni di autoanalyze.',
                 },
                 {
