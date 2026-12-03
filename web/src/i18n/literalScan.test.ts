@@ -39,5 +39,6 @@ describe('untranslated literal scan', () => {
     expect(noun.map((m) => m.message)).toEqual([
       expect.stringContaining('"findings" is visible text'),
     ])
-  })
+    // Type-aware linting builds the TypeScript program on the first call: 6–7 s on CI.
+  }, 30000)
 })
