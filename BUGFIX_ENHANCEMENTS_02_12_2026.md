@@ -342,9 +342,10 @@ Commit: `fc03704` (1, 2), `2e3de9c` (3), `fdf4d26` (4, 12, 13), `a9780c5` (15, 1
 
 Residui:
 - 8: `IS NULL` e il gruppo `OR` di Odoo (`col IS NULL OR col = false`) non entrano ancora in un predicato parziale. La proposta `muk_dms_file (data_consolidamento)` resta: l'indice parziale `tune_muk_dms_file_invio_email` ha `document_state = 'VALIDATA'`, che pglens non può provare dal testo normalizzato (`$2`).
-- 15: niente raggruppamento per tabella referenziata e niente «200 di 5.256» nella UI (il gauge però conta tutte le FK).
+- 15: niente raggruppamento per tabella referenziata e niente «200 di 5.256» nella UI (il gauge però conta tutte le FK). Aggiornamento 03/12: la nota «elencate 200 di 5.256» c'è dal punto 25; resta solo il raggruppamento per tabella referenziata.
 - 5: nessun cambio al fallback senza inventario; con il punto 1 l'inventario arriva al primo giro (0,5 s invece di 19 s).
-- 11 e 14: non fatti (richiedono API nuove: raggruppamento per statement, ora dell'ultimo giro dell'advisor).
+- 11 e 14: non fatti (richiedono API nuove: raggruppamento per statement, ora dell'ultimo giro dell'advisor). Aggiornamento 03/12: fatti in `7f82ee3`.
+- 8 (03/12): pglens non propone indici parziali in nessun caso (`Suggestion` non ha un predicato `WHERE`): `IS NULL` e il gruppo `OR` di Odoo servono solo con una proposta parziale, quindi il residuo è una funzione nuova (campo API, DDL, verifica HypoPG con `WHERE`, UI), non una correzione.
 - `table.autoanalyze_stale` 2 → 1 e `query.total_time_share` sul cron C1 sono variazioni del carico, non dei fix.
 
 ---
