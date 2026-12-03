@@ -5,6 +5,8 @@ package scenario
 import (
 	"context"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -198,20 +200,40 @@ func init() {
 			// only ScopeDatabase check; per-check `interval:` config is
 			// still dead for it, same as every check but ash — STATE.md
 			// §6/V001-F09), so this takes a while.
+			// A hundred calls put the statement at the top of the calls
+			// ranking: the stat_statements selector reports the top_n (50) by
+			// time and by calls, and the init scripts leave about ninety
+			// statements of up to two dozen calls ahead of a single call.
 			if _, err := e.Exec("pg", "psql", "-U", "postgres", "-d", "postgres", "-c",
-				"SELECT count(*) FROM generate_series(1,1000)"); err != nil {
+				strings.Repeat("SELECT count(*) FROM generate_series(1,1000);", 100)); err != nil {
 				return fmt.Errorf("generate statement activity: %w", err)
+			}
+			// A reset shows only on a series the server read before it and
+			// reads again after it, so the wait is for this statement's own
+			// rate row, which needs two scrapes of it. Any row would do while
+			// the agent's own statements were reported: they ran on every
+			// scrape. Since they are left out, the rows of the init scripts
+			// can land before any scrape reads this statement, and a reset
+			// then leaves no series to compare.
+			out, err := e.Exec("pg", "psql", "-U", "postgres", "-d", "postgres", "-Atc",
+				"SELECT queryid FROM pg_stat_statements WHERE query LIKE 'SELECT count(*) FROM generate_series%' LIMIT 1")
+			if err != nil {
+				return fmt.Errorf("read workload queryid: %w: %s", err, out)
+			}
+			queryID, err := lastInt64Line(out)
+			if err != nil {
+				return fmt.Errorf("parse workload queryid: %w", err)
 			}
 			baselineCtx, cancel1 := context.WithTimeout(ctx, 200*time.Second)
 			defer cancel1()
 			if err := poll(baselineCtx, 3*time.Second, func(ctx context.Context) (bool, error) {
 				var n int
 				err := e.DB.QueryRow(ctx,
-					`SELECT count(*) FROM metrics_statements WHERE instance_id=$1::uuid`,
-					instanceID).Scan(&n)
+					`SELECT count(*) FROM metrics_statements WHERE instance_id=$1::uuid AND queryid=$2`,
+					instanceID, queryID).Scan(&n)
 				return err == nil && n > 0, err
 			}); err != nil {
-				return fmt.Errorf("no pre-reset metrics_statements row ever appeared: %w", err)
+				return fmt.Errorf("no pre-reset metrics_statements row of the workload statement ever appeared: %w", err)
 			}
 			resetTS := time.Now().UTC()
 
@@ -261,4 +283,16 @@ func init() {
 			return nil
 		},
 	})
+}
+
+// lastInt64Line returns the last line of a command's output that is an
+// integer: docker compose exec mixes its own messages into the output.
+func lastInt64Line(out string) (int64, error) {
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		if v, err := strconv.ParseInt(strings.TrimSpace(lines[i]), 10, 64); err == nil {
+			return v, nil
+		}
+	}
+	return 0, fmt.Errorf("no integer in %q", out)
 }
