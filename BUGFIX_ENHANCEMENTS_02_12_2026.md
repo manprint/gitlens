@@ -1,6 +1,6 @@
 # Bugfix & enhancement — 02/12/2026
 
-Revisione di pglens su un'istanza reale: `10-10-22-59-5432 · 59-dev-synclinic-rizzola`.
+Revisione di pglens su un'istanza reale: `<ip-server>-5432 · 59-dev-synclinic-rizzola`.
 - PostgreSQL 13.23, DB `rizzola` (Odoo 14): 1.782 tabelle, ~1.900 indici, 18 GB.
 - Codice al commit `cab51a6`.
 
@@ -8,8 +8,9 @@ Ogni punto è stato verificato confrontando cosa mostra pglens (UI `/indexes`, `
 con lo stato reale del DB: catalogo, `pg_stats`, `pg_stat_statements`, EXPLAIN ANALYZE e A/B in transazione con ROLLBACK.
 Le evidenze lato DB sono sull'host in `/home/ubuntu/docker/docker/docker_odoo/postgres/evidence/` (`ab_pglens*`).
 
-Stato: ✅ 15 punti chiusi o mitigati in `v0.1.0-alpha.12` (tag locale, non pushato), deployata su 10.10.22.59 il 02/12/2026 14:02 UTC; ⏳ aperti 11 e 14. Verifica in fondo.
+Stato: ✅ 15 punti chiusi o mitigati in `v0.1.0-alpha.12`, deployata sul 59 il 02/12/2026 14:02 UTC; ⏳ aperti 11 e 14. Verifica in fondo.
 Secondo giro (sera, dopo l'ottimizzazione di Postgres sul 59): punti 18–24, `v0.1.0-alpha.12-6-ge44aa22` deployata alle 18:21 UTC; ⏳ aperti 11, 14 e 22 (22 richiede una scelta tra D20 e D26).
+Terzo giro (03/12): punti 11 e 14 chiusi (`7f82ee3`, deployata sul 59 alle 00:33 UTC), 25–27 chiusi, 8 rimandato, 15 parziale, 22 aperto. Rilascio `v0.1.0-alpha.13`.
 
 ## Riepilogo
 
