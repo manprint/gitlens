@@ -527,6 +527,9 @@ func (e *Engine) runInstance(ctx context.Context, id uuid.UUID, now time.Time, d
 	if err := e.store.ResolveAbsent(ctx, s.InstanceID, ran, seen, now); err != nil {
 		errs = append(errs, err)
 	}
+	if err := e.store.MarkEvaluated(ctx, s.InstanceID, now); err != nil {
+		errs = append(errs, fmt.Errorf("mark advisor pass %s: %w", s.InstanceID, err))
+	}
 	return errors.Join(errs...)
 }
 

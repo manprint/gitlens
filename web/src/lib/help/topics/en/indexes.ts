@@ -368,7 +368,8 @@ export const indexesTopic: HelpTopic = {
                 },
                 {
                   term: '{{ui:indexes.missing.weight}}',
-                  meaning: 'The same time as a share of all the statement time of the database.',
+                  meaning:
+                    'The same time as a share of all the statement time of the database. A statement that backs several suggestions (a subquery on another table) counts whole in each, so the weights do not add up; the details name the other suggestions.',
                 },
                 {
                   term: '{{ui:indexes.missing.verdict}} and confidence',

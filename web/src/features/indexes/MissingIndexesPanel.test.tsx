@@ -220,6 +220,25 @@ describe('MissingIndexesPanel', () => {
     expect(analysis.getByText('0.5 inserts/s · 1 updates/s · 0.1 deletes/s')).toBeInTheDocument()
   })
 
+  it('MISS-UI-022 names the suggestions that share its statements and says the weights overlap', async () => {
+    render({
+      ...base,
+      suggestions: [
+        suggestion('orders', {
+          shared_with: ['public.customers (name)'],
+          notes: ['shared_statements'],
+        }),
+      ],
+    })
+    await flushNetwork(30)
+    fireEvent.click(screen.getByRole('button', { name: /Show details of orders/ }))
+
+    const analysis = within(screen.getByRole('region', { name: 'Statement analysis' }))
+    expect(analysis.getByText('Same statements as:')).toBeInTheDocument()
+    expect(analysis.getByText('public.customers (name)')).toBeInTheDocument()
+    expect(analysis.getByText(/the weights overlap and do not add up/)).toBeInTheDocument()
+  })
+
   it('MISS-UI-007 copies the create statement and announces Copied', async () => {
     const writeText = vi.fn(() => Promise.resolve())
     stubClipboard(writeText)

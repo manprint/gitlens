@@ -32,6 +32,7 @@
         }
       ],
       "overlapping_indexes": [],
+      "shared_with": [],
       "selectivity": {
         "column": "ref",
         "n_distinct": -0.8,

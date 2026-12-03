@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/manprint/pglens/internal/advisor"
 	"github.com/manprint/pglens/internal/pgtype"
 	"github.com/manprint/pglens/internal/store"
 	"github.com/stretchr/testify/require"
@@ -252,6 +253,17 @@ func TestAPI_Instance_WithDB(t *testing.T) {
 	require.Equal(t, 1, resp.DatabasesNotMonitored)
 	require.Len(t, resp.Databases, 2)
 	require.True(t, resp.Up)
+	// BUGFIX 02/12 point 14: null until the advisor's first pass, then its time.
+	require.Nil(t, resp.AdvisorRanAt)
+	ranAt := time.Date(2026, 12, 3, 1, 0, 0, 0, time.UTC)
+	require.NoError(t, advisor.NewPgStore(pool).MarkEvaluated(contextBackground(), iid, ranAt))
+	w = httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/instances/"+iid.String(), http.NoBody))
+	require.Equal(t, http.StatusOK, w.Code)
+	resp = instanceDetailResp{}
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+	require.NotNil(t, resp.AdvisorRanAt)
+	require.True(t, ranAt.Equal(*resp.AdvisorRanAt))
 	// test fallback URL param without chi (direct handler)
 	req2 := httptest.NewRequest(http.MethodGet, "/api/v1/instances/"+iid.String(), http.NoBody)
 	w2 := httptest.NewRecorder()

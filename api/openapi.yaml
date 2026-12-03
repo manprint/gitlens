@@ -279,11 +279,18 @@ components:
       allOf:
         - $ref: '#/components/schemas/InstanceSummary'
         - type: object
-          required: [cluster_id, databases, databases_not_monitored]
+          required: [cluster_id, databases, databases_not_monitored, advisor_ran_at]
           properties:
             cluster_id: { $ref: '#/components/schemas/ClusterId' }
             databases: { type: array, items: { $ref: '#/components/schemas/Database' } }
             databases_not_monitored: { type: integer, format: int32 }
+            advisor_ran_at:
+              type: [string, 'null']
+              format: date-time
+              description: >-
+                When the advisor last evaluated the instance; null until its
+                first pass. An instance not evaluated yet has no findings, which
+                does not mean that nothing was found.
     MetricPoint:
       $ref: '#/components/schemas/SeriesPoint'
     MetricsResponse:
@@ -1511,7 +1518,7 @@ components:
           additionalProperties: { type: integer, format: int32 }
     IndexSuggestion:
       type: object
-      required: [id, database, schema, table, columns, create_statement, weight_pct, read_cost_ms_per_s, calls_rate, statements, overlapping_indexes, selectivity, est_size_bytes, write, read_write_ratio, verdict, confidence, notes, validation]
+      required: [id, database, schema, table, columns, create_statement, weight_pct, read_cost_ms_per_s, calls_rate, statements, overlapping_indexes, shared_with, selectivity, est_size_bytes, write, read_write_ratio, verdict, confidence, notes, validation]
       properties:
         id: { type: string, description: Stable identifier of the key (database, table, columns). }
         database: { type: string }
@@ -1526,7 +1533,7 @@ components:
               name: { type: string }
               desc: { type: boolean }
         create_statement: { type: string, description: CREATE INDEX CONCURRENTLY text to review; never executed by pglens. }
-        weight_pct: { type: number, format: double, description: Share of the database's statement execution time involving the key. }
+        weight_pct: { type: number, format: double, description: 'Share of the database''s statement execution time involving the key. A statement that backs several suggestions (shared_with) counts whole in each, so the weights overlap and do not add up.' }
         read_cost_ms_per_s: { type: number, format: double }
         calls_rate: { type: number, format: double }
         statements:
@@ -1541,6 +1548,13 @@ components:
         overlapping_indexes:
           type: array
           items: { type: string }
+        shared_with:
+          type: array
+          items: { type: string }
+          description: >-
+            The other suggestions, as schema.table (columns), backed by at least
+            one of the same statements (a subquery on another table, another key
+            on the same table); note shared_statements. Empty when none.
         selectivity:
           type: object
           required: [column, n_distinct, label]
@@ -2830,6 +2844,7 @@ paths:
                     databases:
                       - { datname: app, monitored: true, skip_reason: null }
                     databases_not_monitored: 0
+                    advisor_ran_at: '2026-08-27T01:45:00Z'
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
     patch:
@@ -3695,6 +3710,7 @@ paths:
                         calls_rate: 12
                         statements: [{ queryid: '11', share_pct: 100, query_text: 'SELECT id FROM res_partner WHERE ref = $1' }]
                         overlapping_indexes: []
+                        shared_with: []
                         selectivity: { column: ref, n_distinct: -0.8, label: high }
                         est_size_bytes: 1380000
                         write: { insert_rate: 0.5, update_rate: 1, delete_rate: 0.1, hot_update_ratio: 0.5 }

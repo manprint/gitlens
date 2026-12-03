@@ -61,7 +61,7 @@ const advisorIntegrationSchema = `
 DROP TABLE IF EXISTS findings, instances, clusters, agents CASCADE;
 CREATE TABLE agents (agent_id uuid PRIMARY KEY);
 CREATE TABLE clusters (cluster_id bigint PRIMARY KEY);
-CREATE TABLE instances (instance_id uuid PRIMARY KEY, tenant_id text NOT NULL DEFAULT 'default', cluster_id bigint NOT NULL, addr text NOT NULL, port int NOT NULL, pg_version int NOT NULL, role text NOT NULL, perm_tier text NOT NULL, last_seen timestamptz NOT NULL);
+CREATE TABLE instances (instance_id uuid PRIMARY KEY, tenant_id text NOT NULL DEFAULT 'default', cluster_id bigint NOT NULL, addr text NOT NULL, port int NOT NULL, pg_version int NOT NULL, role text NOT NULL, perm_tier text NOT NULL, last_seen timestamptz NOT NULL, advisor_ran_at timestamptz);
 CREATE TABLE findings (finding_id text NOT NULL, tenant_id text NOT NULL DEFAULT 'default', rule_id text NOT NULL, severity text NOT NULL, state text NOT NULL, scope text NOT NULL, cluster_id bigint, instance_id uuid, datname text NOT NULL DEFAULT '', object_name text NOT NULL DEFAULT '', title text NOT NULL, detail text NOT NULL, remediation text NOT NULL DEFAULT '', evidence jsonb NOT NULL DEFAULT '{}'::jsonb, degraded_reason text, first_seen timestamptz NOT NULL, last_seen timestamptz NOT NULL, resolved_at timestamptz, muted_until timestamptz, mute_reason text, message jsonb, PRIMARY KEY (tenant_id, finding_id));`
 
 func TestINTADV004_EngineResolvesFixedFindings(t *testing.T) {
@@ -83,10 +83,16 @@ func TestINTADV004_EngineResolvesFixedFindings(t *testing.T) {
 			}
 			return advisorIntegrationSnapshot(id, now, age), nil
 		}
+		var ranAt *time.Time
+		require.NoError(t, pool.QueryRow(ctx, `SELECT advisor_ran_at FROM instances WHERE instance_id=$1`, id).Scan(&ranAt))
+		require.Nil(t, ranAt, "not evaluated before the first pass")
 		require.NoError(t, e.Run(ctx))
 		var open int
 		require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM findings WHERE instance_id=$1 AND rule_id='txn.long_running' AND state='open'`, id).Scan(&open))
 		require.Equal(t, 1, open)
+		// BUGFIX 02/12 point 14: the pass is recorded on the instance.
+		require.NoError(t, pool.QueryRow(ctx, `SELECT advisor_ran_at FROM instances WHERE instance_id=$1`, id).Scan(&ranAt))
+		require.NotNil(t, ranAt)
 		problem = false
 		require.NoError(t, e.Run(ctx))
 		var resolved int

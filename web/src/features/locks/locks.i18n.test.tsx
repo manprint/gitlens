@@ -27,6 +27,7 @@ describe('locks i18n (plan 006 F3)', () => {
         cluster_id: CLUSTER_ID,
         databases: [],
         databases_not_monitored: 0,
+        advisor_ran_at: null,
       }),
       ok('getLocks', locksResponse),
       ok('getInstanceActivity', {

@@ -1,6 +1,11 @@
 // Plan 006 F3: the indexes pages. Keys stay stable: the other languages and the help use them.
 export const indexes = {
   'indexes.cleanup.allClean': 'No index is invalid, duplicated, redundant or unused.',
+  'indexes.cleanup.awaitingAdvisor': 'Advisor waiting for its first pass',
+  'indexes.cleanup.awaitingAdvisorDetail':
+    'Duplicate, redundant and unused indexes come from the advisor, which has not evaluated this instance yet. Check again after its first pass.',
+  'indexes.cleanup.awaitingAdvisorNote':
+    'The advisor has not evaluated this instance yet: duplicate, redundant and unused indexes appear after its first pass.',
   'indexes.cleanup.basis': 'Basis',
   'indexes.cleanup.basisAdvisor': 'Advisor finding',
   'indexes.cleanup.basisStatistics': 'Raw counters',
@@ -214,6 +219,7 @@ export const indexes = {
   'indexes.missing.searchMissing': 'Search missing indexes',
   'indexes.missing.seeSteps': 'See steps',
   'indexes.missing.selectivity': 'Selectivity',
+  'indexes.missing.sharedWith': 'Same statements as:',
   'indexes.missing.shareOfKeyCost': "% of this key's read cost",
   'indexes.missing.showDetails': 'Show details of {table} ({columns})',
   'indexes.missing.statCheckWorkload': 'Check workload',
@@ -512,6 +518,8 @@ export const indexes = {
     'The first key column has few values, unevenly spread: the index helps when the statement looks for a rare one, not for the common one.',
   'indexes.lib.suggestions.note.lowImpact':
     'The statements take under 1% of the database time or 0.01 ms/s: the index would save little, so the verdict is at most moderate.',
+  'indexes.lib.suggestions.note.sharedStatements':
+    'Some statements also back other suggestions (a subquery on another table, another key on the same table). Each weight counts their whole time: the weights overlap and do not add up, and indexing one table does not save the time spent on the other.',
   'indexes.lib.suggestions.verdict.strong': 'Strong',
   'indexes.lib.suggestions.verdict.moderate': 'Moderate',
   'indexes.lib.suggestions.verdict.writeHeavy': 'Write-heavy',

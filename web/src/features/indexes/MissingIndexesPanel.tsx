@@ -302,6 +302,18 @@ function SuggestionEvidence({ row, instanceId }: { row: IndexSuggestion; instanc
         </p>
       ) : null}
 
+      {row.shared_with.length > 0 ? (
+        <p className="text-sm">
+          {t('indexes.missing.sharedWith')}{' '}
+          {row.shared_with.map((name, index) => (
+            <span key={name}>
+              {index > 0 ? ', ' : ''}
+              <code className="font-mono text-xs">{name}</code>
+            </span>
+          ))}
+        </p>
+      ) : null}
+
       {row.notes.length > 0 ? (
         <ul className="space-y-1 text-sm">
           {row.notes.map((note) => (

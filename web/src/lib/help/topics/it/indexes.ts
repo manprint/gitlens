@@ -370,7 +370,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.missing.weight}}',
                   meaning:
-                    'Lo stesso tempo, come quota di tutto il tempo degli statement del database.',
+                    'Lo stesso tempo, come quota di tutto il tempo degli statement del database. Uno statement che sostiene più suggerimenti (una subquery su un’altra tabella) conta intero in ciascuno, quindi i pesi non si sommano; il dettaglio elenca gli altri suggerimenti.',
                 },
                 {
                   term: '{{ui:indexes.missing.verdict}} e affidabilità',

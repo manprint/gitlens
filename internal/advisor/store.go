@@ -24,6 +24,7 @@ type Store interface {
 	ResolveAbsent(context.Context, uuid.UUID, []string, []string, time.Time) error
 	ResolveUnseen(context.Context, time.Time, time.Time) error
 	PurgeResolved(context.Context, time.Time) error
+	MarkEvaluated(context.Context, uuid.UUID, time.Time) error
 }
 
 type PgStore struct{ db findingDB }
@@ -77,6 +78,13 @@ func (s *PgStore) ResolveAbsent(ctx context.Context, instanceID uuid.UUID, ranRu
 	// mute only silences it while the condition holds, and nothing else would
 	// ever close the row.
 	_, err := s.db.Exec(ctx, `UPDATE findings SET state='resolved',resolved_at=$1 WHERE tenant_id='default' AND instance_id=$2 AND state IN ('open','degraded','muted') AND rule_id = ANY($3) AND NOT (finding_id = ANY($4))`, now, instanceID, ranRules, seen)
+	return err
+}
+
+// MarkEvaluated records when the advisor last evaluated the instance, so the
+// console tells an instance not evaluated yet from one with nothing found.
+func (s *PgStore) MarkEvaluated(ctx context.Context, instanceID uuid.UUID, now time.Time) error {
+	_, err := s.db.Exec(ctx, `UPDATE instances SET advisor_ran_at=$1 WHERE tenant_id='default' AND instance_id=$2`, now, instanceID)
 	return err
 }
 

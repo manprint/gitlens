@@ -22,6 +22,7 @@ type engineTestStore struct {
 	unseenBefore                               time.Time
 	unseenCalls                                int
 	purged                                     bool
+	evaluated                                  []uuid.UUID
 	activeErr, upsertErr, resolveErr, purgeErr error
 }
 
@@ -38,6 +39,10 @@ func (s *engineTestStore) ResolveAbsent(_ context.Context, _ uuid.UUID, rules, s
 }
 func (s *engineTestStore) ResolveUnseen(_ context.Context, before, _ time.Time) error {
 	s.unseenBefore, s.unseenCalls = before, s.unseenCalls+1
+	return nil
+}
+func (s *engineTestStore) MarkEvaluated(_ context.Context, id uuid.UUID, _ time.Time) error {
+	s.evaluated = append(s.evaluated, id)
 	return nil
 }
 func (s *engineTestStore) PurgeResolved(context.Context, time.Time) error {
@@ -125,6 +130,8 @@ func TestRun_ResolvesOnlyRulesThatRanForThisInstance(t *testing.T) {
 	require.Equal(t, []string{"ok"}, store.ranRules)
 	require.Empty(t, store.seen)
 	require.True(t, store.purged)
+	// BUGFIX 02/12 point 14: the pass is recorded even when it finds nothing.
+	require.Equal(t, store.ids, store.evaluated)
 }
 
 // TestRun_DegradedRuleKeepsItsOpenFindings — a pass in which a rule's input is
@@ -178,6 +185,7 @@ func TestRun_LoadErrorStopsPass(t *testing.T) {
 	}
 	require.Error(t, e.Run(context.Background()))
 	require.Empty(t, store.findings)
+	require.Empty(t, store.evaluated, "an instance whose snapshot failed was not evaluated")
 }
 
 func TestRun_PropagatesStoreErrors(t *testing.T) {

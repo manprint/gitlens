@@ -36,6 +36,7 @@ const NOTE_KEYS = new Map<string, MessageKey>([
   ['dominant_value', 'indexes.lib.suggestions.note.dominantValue'],
   ['value_dependent', 'indexes.lib.suggestions.note.valueDependent'],
   ['low_impact', 'indexes.lib.suggestions.note.lowImpact'],
+  ['shared_statements', 'indexes.lib.suggestions.note.sharedStatements'],
 ])
 
 /** The sentence for a note code; a code this build does not know is shown as it is. */

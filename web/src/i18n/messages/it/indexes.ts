@@ -3,6 +3,11 @@ import type { Translation } from '../../types'
 
 export const indexes: Translation<typeof english> = {
   'indexes.cleanup.allClean': 'Nessun indice è non valido, duplicato, ridondante o inutilizzato.',
+  'indexes.cleanup.awaitingAdvisor': 'Advisor in attesa del primo giro',
+  'indexes.cleanup.awaitingAdvisorDetail':
+    'Gli indici duplicati, ridondanti e inutilizzati arrivano dall’advisor, che non ha ancora valutato questa istanza. Ricontrolla dopo il suo primo giro.',
+  'indexes.cleanup.awaitingAdvisorNote':
+    'L’advisor non ha ancora valutato questa istanza: gli indici duplicati, ridondanti e inutilizzati compaiono dopo il suo primo giro.',
   'indexes.cleanup.basis': 'Base',
   'indexes.cleanup.basisAdvisor': 'Segnalazione dell’advisor',
   'indexes.cleanup.basisStatistics': 'Contatori grezzi',
@@ -219,6 +224,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.missing.searchMissing': 'Cerca indici mancanti',
   'indexes.missing.seeSteps': 'Vedi passaggi',
   'indexes.missing.selectivity': 'Selettività',
+  'indexes.missing.sharedWith': 'Stesse query di:',
   'indexes.missing.shareOfKeyCost': '% del costo di lettura di questa chiave',
   'indexes.missing.showDetails': 'Mostra dettagli di {table} ({columns})',
   'indexes.missing.statCheckWorkload': 'Verifica carico di lavoro',
@@ -518,6 +524,8 @@ export const indexes: Translation<typeof english> = {
     'La prima colonna della chiave ha pochi valori distribuiti in modo sbilanciato: l’indice aiuta quando la query cerca un valore raro, non quello comune.',
   'indexes.lib.suggestions.note.lowImpact':
     'Le query pesano meno dell’1% del tempo del database o di 0,01 ms/s: l’indice farebbe risparmiare poco, quindi il verdetto è al massimo moderato.',
+  'indexes.lib.suggestions.note.sharedStatements':
+    'Alcune query sostengono anche altri suggerimenti (una subquery su un’altra tabella, un’altra chiave sulla stessa tabella). Ogni peso conta il loro tempo intero: i pesi si sovrappongono e non si sommano, e indicizzare una tabella non fa risparmiare il tempo speso sull’altra.',
   'indexes.lib.suggestions.verdict.strong': 'Forte',
   'indexes.lib.suggestions.verdict.moderate': 'Moderato',
   'indexes.lib.suggestions.verdict.writeHeavy': 'Più scritture',

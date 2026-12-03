@@ -820,6 +820,7 @@ type instanceDetailResp struct {
 	Up                    bool                   `json:"up"`
 	Databases             []instanceDatabaseResp `json:"databases"`
 	DatabasesNotMonitored int                    `json:"databases_not_monitored"`
+	AdvisorRanAt          *time.Time             `json:"advisor_ran_at"`
 }
 
 func (a *API) handleInstance(w http.ResponseWriter, r *http.Request) {
@@ -851,10 +852,11 @@ func (a *API) handleInstance(w http.ResponseWriter, r *http.Request) {
 		permTier  string
 		lastSeen  time.Time
 		display   *string
+		ranAt     *time.Time
 	)
 	qErr := a.pool.QueryRow(ctx,
-		`SELECT instance_id, cluster_id, addr, port, role, pg_version, perm_tier, last_seen, display_name FROM instances WHERE instance_id=$1`,
-		iid).Scan(&dbIID, &clusterDB, &addr, &port, &role, &pgVersion, &permTier, &lastSeen, &display)
+		`SELECT instance_id, cluster_id, addr, port, role, pg_version, perm_tier, last_seen, display_name, advisor_ran_at FROM instances WHERE instance_id=$1`,
+		iid).Scan(&dbIID, &clusterDB, &addr, &port, &role, &pgVersion, &permTier, &lastSeen, &display, &ranAt)
 	if qErr != nil {
 		if errors.Is(qErr, pgx.ErrNoRows) {
 			writeError(w, http.StatusNotFound, "instance not found", fmt.Sprintf("instance %s not found", idStr))
@@ -916,6 +918,7 @@ func (a *API) handleInstance(w http.ResponseWriter, r *http.Request) {
 		Up:                    isUp(lastSeen, now),
 		Databases:             dbs,
 		DatabasesNotMonitored: notMonitored,
+		AdvisorRanAt:          ranAt,
 	}
 	writeJSON(w, http.StatusOK, resp)
 }

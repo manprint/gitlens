@@ -25,10 +25,10 @@ Secondo giro (sera, dopo l'ottimizzazione di Postgres sul 59): punti 18–24, `v
 | 8 | Colonne non selettive in chiave; ignorati `IS NULL` / `OR` (indici parziali) | qualità suggerimenti | media | ⚠️ parziale |
 | 9 | «Bassa selettività» calcolata solo da `n_distinct` (ignora la distribuzione) | qualità suggerimenti | media | ✅ |
 | 10 | Indice esistente sulla prima colonna già selettivo non considerato; verdetto «strong» a costo zero | qualità suggerimenti | media | ✅ |
-| 11 | Tabella di una subquery con lo stesso peso dello statement | UI/metriche | bassa | ⏳ |
+| 11 | Tabella di una subquery con lo stesso peso dello statement | UI/metriche | bassa | ✅ |
 | 12 | «Indici mai scansionati: 0» su PostgreSQL < 16 | UI | media | ✅ |
 | 13 | Righe morte: `autovacuum_vacuum_threshold` mai raccolto, banner perenne | bug | media | ✅ |
-| 14 | Prima del primo giro dell'advisor la UI dice «Niente da pulire» | UI | bassa | ⏳ |
+| 14 | Prima del primo giro dell'advisor la UI dice «Niente da pulire» | UI | bassa | ✅ |
 | 15 | `index.fk_unindexed`: 200 su 5.256, tutti warning, rumore su anagrafiche | qualità finding | bassa | ⚠️ parziale |
 | 16 | `txn.high_rollback_ratio` su contatori cumulativi | qualità finding | bassa | ✅ |
 | 17 | `config.shared_buffers_low` sulla RAM totale di un host condiviso | qualità finding | bassa | ✅ |
@@ -259,6 +259,8 @@ Inoltre `verdictFor` usa solo il rapporto letture/scritture: una tabella senza s
 
 **Fix.** Raggruppare i candidati dello stesso statement («stesso statement di …») e mostrare il peso una sola volta, oppure ripartirlo.
 
+**Risolto (03/12).** Il peso resta un limite superiore e non viene ripartito: quanto un indice sulla tabella della subquery fa risparmiare non si ricava da `pg_stat_statements`. Ogni suggerimento ha ora `shared_with`, l'elenco degli altri suggerimenti (`schema.tabella (colonne)`, calcolato su tutti prima del `limit`) sostenuti da almeno uno degli stessi statement, e la nota `shared_statements`: «i pesi si sovrappongono e non si sommano». Il dettaglio della riga mostra «Stesse query di: …»; l'help del peso lo spiega. Sul 59 (finestra 24 h) 3 queryid sostengono più suggerimenti (`account_move`/`account_move_line`/`product_pricelist_item`/`sync_compensi_compenso`, `sale_order_line`/`sync_accesso_amb`). Test: `TestIDXS044_SharedStatementsAreNamed`, `MISS-UI-022`, golden `IDXE-004`.
+
 ## 12. «Indici mai scansionati: 0» su PostgreSQL < 16
 
 **Problema.** `internal/server/api_relations.go`, `indexLastScan`: lo stato `never_since_reset` deriva solo da `last_idx_scan`, che esiste da PG16. Su PG13 è sempre `not_available`, quindi la card «INDICI MAI SCANSIONATI» mostra **0**.
@@ -289,6 +291,8 @@ Valutare anche i `reloptions` per tabella (oggi dichiarati non raccolti).
 **Problema.** Con l'agent appena avviato, i finding hanno `first_seen` 13:06:11 e la pagina era delle 13:02. La tab Pulizia mostrava «Niente da pulire — Nessun indice è non valido, duplicato, ridondante o inutilizzato» e `/findings` era vuoto. Quattro minuti dopo i candidati erano 17 (95 MiB). Lo stato «non ancora valutato» non si distingue da «tutto pulito».
 
 **Fix.** Esporre l'ora dell'ultimo giro dell'advisor per istanza. Senza un giro, mostrare «Advisor in attesa del primo giro».
+
+**Risolto (03/12).** Migrazione `0044_advisor_ran_at.sql` (`instances.advisor_ran_at`); l'engine la scrive a fine giro di ogni istanza (`Store.MarkEvaluated`, anche quando il giro non trova nulla; non se lo snapshot fallisce). `GET /api/v1/instances/{id}` espone `advisor_ran_at` (null fino al primo giro). La tab Pulizia, senza candidati e con indici riportati, mostra «Advisor in attesa del primo giro» invece di «Niente da pulire»; con candidati (es. indici non validi) aggiunge la nota che duplicati, ridondanti e inutilizzati arrivano dopo il primo giro. Test: `TestRun_ResolvesOnlyRulesThatRanForThisInstance`, `TestRun_LoadErrorStopsPass`, `TestINTADV004`, `TestAPI_Instance_WithDB`, `TestAPI_MockPool_Instance_Found`, `CLEAN-UI-014`, `CLEAN-UI-015`.
 
 ## 15. `index.fk_unindexed`: 200 su 5.256, tutti warning
 

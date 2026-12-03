@@ -30,6 +30,7 @@ export const base = {
         { queryid: '11', share_pct: 100, query_text: 'SELECT id FROM res_partner WHERE ref = $1' },
       ],
       overlapping_indexes: [] as string[],
+      shared_with: [] as string[],
       selectivity: { column: 'ref', n_distinct: -0.8, label: 'high' },
       est_size_bytes: 1380000,
       write: { insert_rate: 0.5, update_rate: 1, delete_rate: 0.1, hot_update_ratio: 0.5 },

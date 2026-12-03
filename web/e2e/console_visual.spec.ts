@@ -752,7 +752,9 @@ test('TBL-E2E-004 the Dead rows and Cleanup tabs page their tables', async ({
 
   await page.goto(`/indexes?instance=${instanceId}&tab=cleanup`)
   const cleanup = page.getByRole('table', { name: 'Cleanup candidates' })
-  const nothing = page.getByRole('heading', { name: 'Nothing to clean up' })
+  const nothing = page
+    .getByRole('heading', { name: 'Nothing to clean up' })
+    .or(page.getByRole('heading', { name: 'Advisor waiting for its first pass' }))
   await expect(cleanup.or(nothing)).toBeVisible({ timeout: 30_000 })
   if (await cleanup.isVisible()) {
     expect(await cleanup.locator('tbody tr').count()).toBeLessThanOrEqual(20)

@@ -7,6 +7,7 @@ import { expectNoA11yViolations } from '@/test/a11y'
 import { INSTANCE_ID } from '@/test/fixture-helpers'
 import { custom as advisorWindows } from '@/test/fixtures/getAdvisorWindows'
 import { base as clusters } from '@/test/fixtures/getClusters'
+import { makeGetInstance } from '@/test/fixtures/getInstance'
 import { CAPTIONS } from '@/lib/captions'
 import { formatRate } from '@/lib/format'
 import { ok } from '@/test/msw/handlers'
@@ -104,9 +105,17 @@ function render({
   tables = TABLES,
   cluster = clusters,
   windows = advisorWindows,
-}: { items?: unknown[]; tables?: unknown[]; cluster?: unknown; windows?: unknown } = {}) {
+  advisorRanAt = '2026-08-27T01:45:00Z',
+}: {
+  items?: unknown[]
+  tables?: unknown[]
+  cluster?: unknown
+  windows?: unknown
+  advisorRanAt?: string | null
+} = {}) {
   server.use(
     ok('getAdvisorWindows', windows),
+    ok('getInstance', makeGetInstance({ advisor_ran_at: advisorRanAt })),
     ok('getClusters', cluster),
     ok('getInstanceIndexes', {
       instance_id: INSTANCE_ID,
@@ -247,6 +256,26 @@ describe('CleanupPanel', () => {
 
     expect(screen.getByText('Nothing to clean up')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Copy cleanup script' })).not.toBeInTheDocument()
+  })
+
+  it('CLEAN-UI-014 before the advisor first pass it says so, not that there is nothing to clean up', async () => {
+    render({ items: [index('orders_busy_idx')], advisorRanAt: null })
+    await flushNetwork(30)
+
+    expect(screen.getByText('Advisor waiting for its first pass')).toBeInTheDocument()
+    expect(screen.queryByText('Nothing to clean up')).not.toBeInTheDocument()
+  })
+
+  it('CLEAN-UI-015 before the advisor first pass the candidates it can list carry a note', async () => {
+    render({ advisorRanAt: null })
+    await flushNetwork(30)
+
+    expect(screen.getByRole('table', { name: 'Cleanup candidates' })).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'The advisor has not evaluated this instance yet: duplicate, redundant and unused indexes appear after its first pass.',
+      ),
+    ).toBeInTheDocument()
   })
 
   it('CLEAN-UI-010 says so when no index was reported', async () => {

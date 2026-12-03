@@ -41,6 +41,10 @@ const (
 	NoteValueDependent = "value_dependent"
 	// NoteLowImpact: the statements cost little, so the verdict is at most moderate.
 	NoteLowImpact = "low_impact"
+	// NoteSharedStatements: some statements also back other suggestions (a
+	// subquery on another table, another key on the same table). Each weight
+	// counts their whole time, so the weights overlap and do not add up.
+	NoteSharedStatements = "shared_statements"
 )
 
 // Thresholds of the key rules.
@@ -177,13 +181,16 @@ type Suggestion struct {
 	CallsRate          float64     `json:"calls_rate"`
 	Statements         []StmtShare `json:"statements"`
 	OverlappingIndexes []string    `json:"overlapping_indexes"`
-	Selectivity        Selectivity `json:"selectivity"`
-	EstSizeBytes       *int64      `json:"est_size_bytes"`
-	Write              WriteRates  `json:"write"`
-	ReadWriteRatio     float64     `json:"read_write_ratio"`
-	Verdict            string      `json:"verdict"`
-	Confidence         string      `json:"confidence"`
-	Notes              []string    `json:"notes"`
+	// SharedWith names the other suggestions ("schema.table (columns)") backed
+	// by at least one of the same statements.
+	SharedWith     []string    `json:"shared_with"`
+	Selectivity    Selectivity `json:"selectivity"`
+	EstSizeBytes   *int64      `json:"est_size_bytes"`
+	Write          WriteRates  `json:"write"`
+	ReadWriteRatio float64     `json:"read_write_ratio"`
+	Verdict        string      `json:"verdict"`
+	Confidence     string      `json:"confidence"`
+	Notes          []string    `json:"notes"`
 }
 
 // Coverage tells how much of the workload the extractor could place: a
@@ -306,6 +313,7 @@ func Suggest(in Input) Output {
 		}
 		return columnsText(a.Columns) < columnsText(b.Columns)
 	})
+	markShared(out.Suggestions)
 	limit := in.Limit
 	if limit <= 0 {
 		limit = DefaultLimit
@@ -746,6 +754,7 @@ func score(in Input, stmts []Stmt, c *candidate, overlapping map[*candidate][]st
 		Columns:            c.cols,
 		OverlappingIndexes: overlapping[c],
 		Statements:         []StmtShare{},
+		SharedWith:         []string{},
 	}
 	if s.OverlappingIndexes == nil {
 		s.OverlappingIndexes = []string{}
@@ -848,6 +857,47 @@ func score(in Input, stmts []Stmt, c *candidate, overlapping map[*candidate][]st
 	sum := sha256.Sum256([]byte(c.key.Database + "|" + c.key.Schema + "|" + c.key.Table + "|" + columnsText(c.cols)))
 	s.ID = hex.EncodeToString(sum[:])[:12]
 	return s
+}
+
+// markShared fills SharedWith and adds NoteSharedStatements where suggestions
+// of the same database share a statement. It runs over every suggestion before
+// the limit, so a suggestion past the limit is still named.
+func markShared(sugs []Suggestion) {
+	type stmtKey struct {
+		db string
+		id int64
+	}
+	users := map[stmtKey][]int{}
+	for i, s := range sugs {
+		for _, st := range s.Statements {
+			k := stmtKey{s.Database, st.QueryID}
+			users[k] = append(users[k], i)
+		}
+	}
+	for i := range sugs {
+		shared := map[int]bool{}
+		for _, st := range sugs[i].Statements {
+			for _, j := range users[stmtKey{sugs[i].Database, st.QueryID}] {
+				if j != i {
+					shared[j] = true
+				}
+			}
+		}
+		if len(shared) == 0 {
+			continue
+		}
+		others := make([]int, 0, len(shared))
+		for j := range shared {
+			others = append(others, j)
+		}
+		sort.Ints(others)
+		for _, j := range others {
+			o := sugs[j]
+			sugs[i].SharedWith = append(sugs[i].SharedWith, o.Schema+"."+o.Table+" ("+strings.ReplaceAll(columnsText(o.Columns), ",", ", ")+")")
+		}
+		sugs[i].Notes = append(sugs[i].Notes, NoteSharedStatements)
+		sort.Strings(sugs[i].Notes)
+	}
 }
 
 func truncateText(text string) string {

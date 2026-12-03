@@ -1795,6 +1795,11 @@ export interface components {
             databases: components["schemas"]["Database"][];
             /** Format: int32 */
             databases_not_monitored: number;
+            /**
+             * Format: date-time
+             * @description When the advisor last evaluated the instance; null until its first pass. An instance not evaluated yet has no findings, which does not mean that nothing was found.
+             */
+            advisor_ran_at: string | null;
         };
         MetricPoint: components["schemas"]["SeriesPoint"];
         MetricsResponse: {
@@ -3006,7 +3011,7 @@ export interface components {
             create_statement: string;
             /**
              * Format: double
-             * @description Share of the database's statement execution time involving the key.
+             * @description Share of the database's statement execution time involving the key. A statement that backs several suggestions (shared_with) counts whole in each, so the weights overlap and do not add up.
              */
             weight_pct: number;
             /** Format: double */
@@ -3021,6 +3026,8 @@ export interface components {
                 query_text: string;
             }[];
             overlapping_indexes: string[];
+            /** @description The other suggestions, as schema.table (columns), backed by at least one of the same statements (a subquery on another table, another key on the same table); note shared_statements. Empty when none. */
+            shared_with: string[];
             selectivity: {
                 column: string;
                 /** Format: double */

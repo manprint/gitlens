@@ -731,7 +731,7 @@ func TestAPI_MockPool_Instance_Found(t *testing.T) {
 	iid := uuid.New()
 	pool := &mockPool{
 		queryRowVals: []*mockRow{
-			{vals: []any{iid.String(), store.ToDB(cid), "10.0.0.9", 5432, "primary", 170000, "T0", time.Now(), nil}},
+			{vals: []any{iid.String(), store.ToDB(cid), "10.0.0.9", 5432, "primary", 170000, "T0", time.Now(), nil, nil}},
 		},
 		queryResults: []*mockRows{
 			{rows: [][]any{
@@ -753,6 +753,8 @@ func TestAPI_MockPool_Instance_Found(t *testing.T) {
 	require.Equal(t, cid.String(), resp.ClusterID)
 	require.Len(t, resp.Databases, 2)
 	require.Equal(t, 1, resp.DatabasesNotMonitored)
+	require.Nil(t, resp.AdvisorRanAt, "not evaluated yet")
+	require.Contains(t, w.Body.String(), `"advisor_ran_at":null`)
 }
 
 func TestAPI_MockPool_Instance_NotFound(t *testing.T) {

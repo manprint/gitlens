@@ -648,3 +648,33 @@ func TestIDXS043_TruncatedInventorySmallestTableBoundsTheMissingOnes(t *testing.
 	require.Empty(t, out.Suggestions)
 	require.Equal(t, 1, out.Coverage.Skipped[NoteSmallTable])
 }
+
+// BUGFIX 02/12 point 11: a statement whose subquery reads another table backs
+// a suggestion on each table. Both weights count its whole time, so each names
+// the other and carries the note; a suggestion of its own statement does not.
+func TestIDXS044_SharedStatementsAreNamed(t *testing.T) {
+	company := Key{Database: testDB, Schema: "public", Table: "res_company"}
+	in := input(
+		`SELECT id FROM res_partner WHERE ref = $1 AND company_id IN (SELECT id FROM res_company WHERE name = $2)`,
+		`SELECT id FROM res_partner WHERE active = $1 AND write_date > $2`,
+	)
+	in.Tables[company] = partnerMeta()
+	out := Suggest(in)
+	byTable := map[string]Suggestion{}
+	for _, s := range out.Suggestions {
+		byTable[s.Table+":"+names(s)] = s
+	}
+	p, c := byTable["res_partner:ref"], byTable["res_company:name"]
+	require.NotEmpty(t, p.ID)
+	require.NotEmpty(t, c.ID)
+	require.Equal(t, []string{"public.res_company (name)"}, p.SharedWith)
+	require.Equal(t, []string{"public.res_partner (ref)"}, c.SharedWith)
+	require.Contains(t, p.Notes, NoteSharedStatements)
+	require.Contains(t, c.Notes, NoteSharedStatements)
+	for key, s := range byTable {
+		if key != "res_partner:ref" && key != "res_company:name" {
+			require.Empty(t, s.SharedWith, key)
+			require.NotContains(t, s.Notes, NoteSharedStatements, key)
+		}
+	}
+}

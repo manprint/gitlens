@@ -41,7 +41,7 @@ Observed by the executing session (agent:opus); the sections below this one are 
 | MCP server (`POST /mcp`, `PGLENS_MCP_ENABLED`) | `internal/mcp`, `internal/server/mcp_tools.go` |
 | Reference scenario | `test/parity`, `web/e2e/parity.spec.ts` |
 
-Migrations 0032–0043 (multixact rule, ASH dimensions, notification kinds, rollups, log events and alerts, plan samples, autovacuum runs, index validations, ASH service, metrics processes, workbooks). New routes: `/api/v1/{statements,ash}/compare`, `/api/v1/logs`, `/logs/classes`, `/plans/samples`, `/plans/stats`, `/autovacuum/runs`, `/autovacuum/summary`, `/instances/{id}/host/processes[/top]`, `/api/v1/workbooks*`, `POST /mcp`; full list in `docs/api.md`. Each plan's status lives only in its `STATE.md`.
+Migrations 0032–0044 (multixact rule, ASH dimensions, notification kinds, rollups, log events and alerts, plan samples, autovacuum runs, index validations, ASH service, metrics processes, workbooks, `instances.advisor_ran_at`). New routes: `/api/v1/{statements,ash}/compare`, `/api/v1/logs`, `/logs/classes`, `/plans/samples`, `/plans/stats`, `/autovacuum/runs`, `/autovacuum/summary`, `/instances/{id}/host/processes[/top]`, `/api/v1/workbooks*`, `POST /mcp`; full list in `docs/api.md`. Each plan's status lives only in its `STATE.md`.
 
 ## Stack, conventions and constraints
 - Versions: Go module `github.com/manprint/pglens`, `go 1.27.4` (go.mod, exact patch on purpose); web: react 19.3.1, vite 8.3.5, vitest 5.0.5, @playwright/test 1.64.1, TypeScript 6 (package.json). Installed toolchain versions not checked.

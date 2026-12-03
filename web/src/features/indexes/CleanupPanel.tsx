@@ -1,7 +1,7 @@
 import { Fragment, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 
-import { useAdvisorWindows, useInstanceTables } from '@/api/queries'
+import { useAdvisorWindows, useInstance, useInstanceTables } from '@/api/queries'
 import { CopyButton } from '@/components/layout/CopyButton'
 import { HelpLink } from '@/components/layout/HelpLink'
 import { InfoHint } from '@/components/layout/InfoHint'
@@ -279,6 +279,9 @@ export function CleanupPanel({
 }: CleanupPanelProps) {
   const t = useT()
 
+  // Before the advisor's first pass no index carries a finding, which is not
+  // the same as nothing to clean (BUGFIX 02/12 point 14).
+  const awaitingAdvisor = useInstance(instanceId).data?.advisor_ran_at === null
   const tablesQuery = useInstanceTables(instanceId, {
     limit: DEAD_ROWS_LIMIT,
     order_by: 'dead_tup',
@@ -319,8 +322,13 @@ export function CleanupPanel({
     bytes: formatBytes(UNUSED_INDEX_MIN_BYTES),
   })
   const notes =
-    siblings.length > 0 || statistical > 0 ? (
+    siblings.length > 0 || statistical > 0 || (awaitingAdvisor && candidates.length > 0) ? (
       <>
+        {awaitingAdvisor && candidates.length > 0 ? (
+          <PanelNote title={t('indexes.cleanup.awaitingAdvisorNote')}>
+            {t('indexes.cleanup.awaitingAdvisorNote')}
+          </PanelNote>
+        ) : null}
         {siblings.length > 0 ? (
           <PanelNote title={clusterText}>
             <strong>{t('indexes.cleanup.clusterHeadline')}</strong>{' '}
@@ -437,7 +445,12 @@ export function CleanupPanel({
       title={t('indexes.cleanup.title')}
       titleId="cleanup-title"
     >
-      {candidates.length === 0 ? (
+      {candidates.length === 0 && awaitingAdvisor && rows.length > 0 ? (
+        <EmptyState
+          description={t('indexes.cleanup.awaitingAdvisorDetail')}
+          title={t('indexes.cleanup.awaitingAdvisor')}
+        />
+      ) : candidates.length === 0 ? (
         <EmptyState
           description={rows.length === 0 ? emptyDescription : t('indexes.cleanup.allClean')}
           title={t('indexes.cleanup.nothingToClean')}
