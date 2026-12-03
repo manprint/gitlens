@@ -1,4 +1,4 @@
-import type { CaptionEntry } from '../captions'
+import type { CaptionEntry } from '../captionCatalog'
 
 const ASH_SOURCE =
   'ASH samples: the agent reads pg_stat_activity once per second (client and parallel worker backends whose state is not idle, leaving out its own pglens/ sessions) and stores the counts per 10 second window; a backend with no wait event is counted as CPU.'

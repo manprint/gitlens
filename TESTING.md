@@ -1176,7 +1176,7 @@ solo passo del gate, lo esegue.
 
 | Job | Cosa prova | Perché esiste |
 |---|---|---|
-| `web` | `web-lint`, `web-typecheck`, `web-test`, `web-coverage-gate`, `web-build`, `web-budget`, più il diff su `web/src/api/generated.ts` | i tipi generati dall'OpenAPI devono essere rigenerabili e identici a quelli committati: un contratto che diverge dal generato è un bug che il compilatore non vede |
+| `web` | `web-lint`, `web-typecheck`, `web-e2e-load`, `web-test`, `web-coverage-gate`, `web-build`, `web-budget`, più il diff su `web/src/api/generated.ts` | i tipi generati dall'OpenAPI devono essere rigenerabili e identici a quelli committati: un contratto che diverge dal generato è un bug che il compilatore non vede |
 | `lint` | `fmt-check`, `golangci-lint`, **`vet-tags`** | `go build ./...` non compila mai le suite `integration` ed `e2e`: senza `vet-tags` un refactor le può lasciare non compilabili e superare comunque tutti i job veloci |
 | `security` | `tidy-check` (`go mod tidy` idempotente + `go mod verify`), `govulncheck ./...` | `go.mod` dichiara la patch esatta (`go 1.27.4`, non `go 1.27`), ed è quel pin a tenere fuori una lista lunga di advisory della standard library raggiungibili dall'endpoint di ingest, dal client HTTP dell'agent e dai canali di notifica; senza questo job niente prova che il pin regga dopo un bump |
 | `unit` | `build`, `test` (`-race -shuffle=on`), `coverage-gate` | L1 più i floor di §3.5 |
@@ -1245,6 +1245,7 @@ make test-ui-e2e         # L5, browser reale contro lo stack locale
 make web-install         # installazione riproducibile (--frozen-lockfile)
 make web-lint            # eslint + prettier + rigenerazione dei tipi OpenAPI
 make web-typecheck       # tsc
+make web-e2e-load        # carica gli spec Playwright sotto Node, senza browser
 make web-test            # L4 con Vitest
 make web-coverage-gate   # floor V8 (sez. 6.3)
 make web-budget          # budget di dimensione del bundle

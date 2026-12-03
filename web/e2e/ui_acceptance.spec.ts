@@ -496,9 +496,9 @@ test('SYS-UI-006: plan-only execution is audited without query text', async ({
   await expect(page.getByRole('heading', { name: 'Query plan' })).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('heading', { name: 'Plan history', exact: true })).toBeVisible()
 
-  const queryPlanTree = page.getByRole('list', { name: 'Query plan tree' })
+  const queryPlanTree = page.getByRole('table', { name: 'Query plan tree' })
   await expect(queryPlanTree).toBeVisible()
-  await expect(queryPlanTree.getByRole('listitem').first()).toBeVisible()
+  await expect(queryPlanTree.locator('tbody tr').first()).toBeVisible()
   await expect
     .poll(
       async () => {
@@ -514,13 +514,13 @@ test('SYS-UI-006: plan-only execution is audited without query text', async ({
     )
     .toBe(true)
   await expect
-    .poll(() => page.getByRole('list', { name: 'Plan history entries' }).count(), {
+    .poll(() => page.getByRole('table', { name: 'Plan history entries' }).count(), {
       timeout: 60_000,
       intervals: [1_000, 3_000, 5_000],
     })
     .toBe(1)
   await expect(
-    page.getByRole('list', { name: 'Plan history entries' }).getByRole('listitem').first(),
+    page.getByRole('table', { name: 'Plan history entries' }).locator('tbody tr').first(),
   ).toBeVisible()
 
   await expect.poll(() => commandRequests.length, { timeout: 30_000 }).toBeGreaterThan(0)

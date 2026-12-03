@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { activeIntl } from '@/i18n/activeIntl'
+import { localeInfo, REFERENCE_LOCALE } from '@/i18n/locales'
 import { refreshLocale, setServerLanguage } from '@/i18n/store'
 
 import { formatBytes, formatCount, formatMilliseconds, formatRelative } from '.'
@@ -19,5 +21,14 @@ describe('formatters follow the console language (plan 006 D7)', () => {
       '5 minuti fa',
     )
     expect(formatBytes(1536, 'en-US')).toBe('1.5 KiB')
+  })
+
+  it('I18N-023 the formatters default to the Intl locale of the console language, English first', async () => {
+    expect(activeIntl()).toBe(localeInfo(REFERENCE_LOCALE).intl)
+    await setServerLanguage('it')
+    expect(activeIntl()).toBe(localeInfo('it').intl)
+    await setServerLanguage(undefined)
+    await refreshLocale()
+    expect(activeIntl()).toBe(localeInfo(REFERENCE_LOCALE).intl)
   })
 })

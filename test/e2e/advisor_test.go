@@ -287,7 +287,7 @@ func advisorSafeMetrics() map[string]float64 {
 		"pg_archiver_failed_ratio": 0, "pg_archiver_last_archived_age_seconds": 0,
 		"pg_checkpoints_requested_ratio": 0, "pg_connections_idle_share": .1,
 		"pg_connections_used": 10, "pg_connections_used_ratio": .1,
-		"pg_max_datfrozenxid_age": 0, "pg_max_idle_in_transaction_seconds": 0,
+		"pg_max_datfrozenxid_age": 0, "pg_max_datminmxid_age": 0, "pg_max_idle_in_transaction_seconds": 0,
 		"pg_max_xact_age_seconds": 0, "pg_oldest_prepared_xact_seconds": 0,
 		"pg_vacuum_jobs_running": 0, "pg_xact_rollback_ratio": 0,
 	}

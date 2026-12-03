@@ -1,4 +1,4 @@
-import { activeIntl } from '@/i18n/store'
+import { activeIntl } from '@/i18n/activeIntl'
 import { localizedNumber, UNKNOWN } from './shared'
 
 const UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB'] as const

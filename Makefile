@@ -12,7 +12,7 @@ GOVULNCHECK_VERSION ?= v1.9.0
 
 .PHONY: pgext-image build fmt fmt-check lint vet-tags vuln tidy-check stress test test-integration test-e2e test-e2e-full test-e2e-full-evidence test-e2e-matrix api-docs \
         ci-local ci-local-unit ci-local-integration ci-local-security coverage coverage-gate generate golden clean build-images build-images-multiarch test-e2e-unit \
-        web-install web-gen-api web-typecheck web-lint web-build web-budget web-test web-coverage web-coverage-gate test-ui-e2e i18n-check
+        web-install web-gen-api web-typecheck web-e2e-load web-lint web-build web-budget web-test web-coverage web-coverage-gate test-ui-e2e i18n-check
 
 build:
 	CGO_ENABLED=0 $(GO) build $(LDFLAGS) -o bin/pglens-agent  ./cmd/pglens-agent
@@ -141,6 +141,7 @@ ci-local-unit:
 	$(MAKE) web-install
 	$(MAKE) web-lint
 	$(MAKE) web-typecheck
+	$(MAKE) web-e2e-load
 	$(MAKE) web-test
 	$(MAKE) web-coverage-gate
 	$(MAKE) web-budget
@@ -168,6 +169,13 @@ web-install:
 
 web-typecheck:
 	cd $(WEB) && $(PNPM) run typecheck
+
+# Loads every Playwright spec under plain Node, without a browser: a spec that
+# reaches a Vite-only module (import.meta.glob, a JSON import) lists 0 tests.
+web-e2e-load:
+	@cd $(WEB) && out="$$($(PNPM) exec playwright test --list 2>&1)" || { echo "$$out" >&2; exit 1; }; \
+	if echo "$$out" | grep -qE "^[A-Za-z]*Error"; then echo "$$out" | grep -E -A4 "^[A-Za-z]*Error" >&2; exit 1; fi; \
+	echo "$$out" | tail -1
 
 web-gen-api:
 	cd $(WEB) && $(PNPM) run gen:api

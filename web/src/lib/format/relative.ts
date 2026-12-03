@@ -1,6 +1,6 @@
 import { formatDistance } from 'date-fns'
 
-import { activeIntl } from '@/i18n/store'
+import { activeIntl } from '@/i18n/activeIntl'
 
 import { dateFnsLocale, UNKNOWN } from './shared'
 

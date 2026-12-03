@@ -1,4 +1,4 @@
-import type { CaptionEntry } from '../captions'
+import type { CaptionEntry } from '../captionCatalog'
 
 /** Captions of the indexes route group (D30); rules in the plan, phase 17. */
 export const indexesCaptions = {

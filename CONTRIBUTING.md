@@ -39,6 +39,7 @@ make vuln
 make web-install
 make web-lint
 make web-typecheck
+make web-e2e-load
 make web-test
 make web-coverage-gate
 make web-build

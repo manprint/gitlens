@@ -1,4 +1,4 @@
-import { activeIntl } from '@/i18n/store'
+import { activeIntl } from '@/i18n/activeIntl'
 import { localizedNumber, UNKNOWN } from './shared'
 
 export function formatLag(seconds: number | null, locale = activeIntl()): string {

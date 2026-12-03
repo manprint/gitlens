@@ -6,6 +6,7 @@ import {
 
 import type { DomainTexts } from './domainTypes'
 import { formatMessage, type MessageArgs } from './format'
+import { setActiveIntl } from './activeIntl'
 import { localeCodes, localeInfo, matchLocale, PSEUDO_LOCALE, REFERENCE_LOCALE } from './locales'
 import { messages as english, type Catalog, type MessageKey } from './messages/en'
 import { pseudoLocalize } from './pseudo'
@@ -57,10 +58,7 @@ export function activeLocale(): string {
   return displayed
 }
 
-/** The Intl locale of the console language, the default of the lib/format formatters. */
-export function activeIntl(): string {
-  return localeInfo(displayed).intl
-}
+export { activeIntl } from './activeIntl'
 
 /**
  * A domain text (plan 006 F4) in the console language: the loaded translation,
@@ -109,6 +107,7 @@ export async function refreshLocale(): Promise<void> {
   const next = target === PSEUDO_LOCALE || catalogs.has(target) ? target : REFERENCE_LOCALE
   if (next !== displayed) {
     displayed = next
+    setActiveIntl(localeInfo(displayed).intl)
     notify()
   }
   applyDocumentLanguage()

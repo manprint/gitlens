@@ -1,4 +1,4 @@
-import { activeIntl } from '@/i18n/store'
+import { activeIntl } from '@/i18n/activeIntl'
 import { localizedNumber } from './shared'
 
 export function formatCount(n: number, locale = activeIntl()): string {

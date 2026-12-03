@@ -31,7 +31,7 @@ import {
   SETTINGS_TABS,
 } from '../src/features/settings/settingsTabs'
 import { deadlockRate } from '../src/lib/activity'
-import { CAPTIONS } from '../src/lib/captions'
+import { CAPTIONS } from '../src/lib/captionCatalog'
 import {
   ARTIFACT_DIR,
   canvasNotBlank,
