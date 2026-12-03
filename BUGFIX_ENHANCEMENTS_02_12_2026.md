@@ -22,7 +22,7 @@ Secondo giro (sera, dopo l'ottimizzazione di Postgres sul 59): punti 18–24, `v
 | 5 | Indici mancanti senza `table_columns`: proposte su PK/UNIQUE e tabelle minuscole | correttezza | alta | ✅ via 1 |
 | 6 | Inventario troncato: tabelle fuori limite trattate come «grandi», proposta su una tabella temporanea | correttezza | media | ✅ |
 | 7 | `col IN (subquery)` trattato come uguaglianza: chiave proposta inutile | qualità suggerimenti | media | ✅ |
-| 8 | Colonne non selettive in chiave; ignorati `IS NULL` / `OR` (indici parziali) | qualità suggerimenti | media | ⚠️ parziale |
+| 8 | Colonne non selettive in chiave; ignorati `IS NULL` / `OR` (indici parziali) | qualità suggerimenti | media | ⏸ rimandato (03/12) |
 | 9 | «Bassa selettività» calcolata solo da `n_distinct` (ignora la distribuzione) | qualità suggerimenti | media | ✅ |
 | 10 | Indice esistente sulla prima colonna già selettivo non considerato; verdetto «strong» a costo zero | qualità suggerimenti | media | ✅ |
 | 11 | Tabella di una subquery con lo stesso peso dello statement | UI/metriche | bassa | ✅ |
@@ -346,6 +346,10 @@ Residui:
 - 5: nessun cambio al fallback senza inventario; con il punto 1 l'inventario arriva al primo giro (0,5 s invece di 19 s).
 - 11 e 14: non fatti (richiedono API nuove: raggruppamento per statement, ora dell'ultimo giro dell'advisor). Aggiornamento 03/12: fatti in `7f82ee3`.
 - 8 (03/12): pglens non propone indici parziali in nessun caso (`Suggestion` non ha un predicato `WHERE`): `IS NULL` e il gruppo `OR` di Odoo servono solo con una proposta parziale, quindi il residuo è una funzione nuova (campo API, DDL, verifica HypoPG con `WHERE`, UI), non una correzione.
+- 8, decisione del 03/12: **rimandato**. Peso su `rizzola`: lo schema Odoo `(col IS NULL OR col = $n)` è in 133 SELECT su 2.848 (6,8 % del tempo);
+  con Postgres ottimizzato il collo di bottiglia del 59 è Odoo (`workers = 0`), non il DB. Stima se ripreso: livello A, solo `IS NULL`/`IS NOT NULL`
+  letterali (verificabili con HypoPG anche con piano generico; predicato strutturato nell'agent, mai SQL libero; API, UI, test), ~4–5 giorni-uomo;
+  livello B, anche `IS NULL OR = $n` e uguaglianze, che richiede i valori di esecuzioni recenti (su PG13 il piano generico non prova il predicato), +3–4 giorni.
 - `table.autoanalyze_stale` 2 → 1 e `query.total_time_share` sul cron C1 sono variazioni del carico, non dei fix.
 
 ---
