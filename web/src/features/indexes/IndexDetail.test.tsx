@@ -12,7 +12,7 @@ import { renderWithProviders } from '@/test/render'
 
 import { IndexDetail } from './IndexDetail'
 
-vi.mock('echarts-for-react/esm/core', () => ({ default: () => null }))
+vi.mock('echarts-for-react/lib/core', () => ({ default: () => null }))
 
 function row(extra: Record<string, unknown> = {}) {
   return buildIndexRows(

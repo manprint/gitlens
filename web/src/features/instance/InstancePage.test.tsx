@@ -15,7 +15,7 @@ import { server } from '@/test/msw/server'
 
 import { InstancePage } from './InstancePage'
 
-vi.mock('echarts-for-react/esm/core', () => ({
+vi.mock('echarts-for-react/lib/core', () => ({
   default: () => null,
 }))
 

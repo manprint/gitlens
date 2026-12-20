@@ -20,7 +20,7 @@ const ashResponse = {
   statistical: false,
 }
 
-vi.mock('echarts-for-react/esm/core', () => ({
+vi.mock('echarts-for-react/lib/core', () => ({
   default: () => <div data-testid="mock-echarts" />,
 }))
 

@@ -161,7 +161,7 @@ export function parseIndexDefinition(definition: string | null | undefined): Par
   if (whereAt >= 0) {
     let predicate = rest.slice(whereAt + ' where '.length).trim()
     const group = predicate.startsWith('(') ? balancedGroup(predicate, 0) : null
-    if (group !== null && group.end === predicate.length) predicate = group.inner.trim()
+    if (group?.end === predicate.length) predicate = group.inner.trim()
     parsed.predicate = predicate
   }
   return parsed

@@ -9,7 +9,7 @@ import { renderWithProviders } from '@/test/render'
 
 const echartsMock = vi.hoisted(() => ({ render: vi.fn() }))
 
-vi.mock('echarts-for-react/esm/core', () => ({
+vi.mock('echarts-for-react/lib/core', () => ({
   default: (props: {
     option: EChartsOption
     onEvents?: Record<string, (event: unknown) => void>

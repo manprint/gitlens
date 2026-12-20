@@ -222,8 +222,7 @@ function ApplyCell({ row }: { row: RetentionFamily }) {
   const validation = validateRetentionDays(state.draft, row.min_days, row.max_days)
   const ready =
     validation.ok &&
-    state.preview !== null &&
-    state.preview.result.days === validation.value &&
+    state.preview?.result.days === validation.value &&
     state.preview.liveDays === row.days &&
     validation.value !== row.days
 

@@ -11,7 +11,7 @@ import { renderWithProviders } from '@/test/render'
 
 import IndexAnalysisPage from './IndexAnalysisPage'
 
-vi.mock('echarts-for-react/esm/core', () => ({ default: () => null }))
+vi.mock('echarts-for-react/lib/core', () => ({ default: () => null }))
 
 const INDEX = {
   datname: 'app',

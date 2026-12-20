@@ -15,7 +15,7 @@ const FILESYSTEM_HINT = english['instance.host.chart.filesystemHint']
 const NO_SWAP_TEXT = english['instance.host.chart.noSwap']
 const DISK_NOT_VISIBLE = english['instance.host.notVisible']
 
-vi.mock('echarts-for-react/esm/core', () => ({
+vi.mock('echarts-for-react/lib/core', () => ({
   default: () => null,
 }))
 

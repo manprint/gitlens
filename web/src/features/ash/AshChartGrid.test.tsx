@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/components/charts/echarts', () => ({ echarts: { connect: mocks.connect } }))
 
-vi.mock('echarts-for-react/esm/core', () => ({
+vi.mock('echarts-for-react/lib/core', () => ({
   default: (props: {
     option: EChartsOption
     onChartReady?: (instance: { group: string }) => void

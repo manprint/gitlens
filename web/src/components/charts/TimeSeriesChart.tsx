@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { EChartsOption } from 'echarts'
-import EChartsReact from 'echarts-for-react/esm/core'
+import EChartsReact from 'echarts-for-react/lib/core'
 
 import { useT } from '@/i18n/react'
 

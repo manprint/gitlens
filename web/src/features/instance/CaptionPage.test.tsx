@@ -20,7 +20,7 @@ import { RelationsSection } from './RelationsSection'
 import { SettingsSection } from './SettingsSection'
 import { INSTANCE_SECTIONS } from './instanceSections'
 
-vi.mock('echarts-for-react/esm/core', () => ({
+vi.mock('echarts-for-react/lib/core', () => ({
   default: () => null,
 }))
 
@@ -528,7 +528,7 @@ describe('instance captions', () => {
   it('CAPTION-PAGE-008 every section of the page registry names a caption that exists', () => {
     for (const section of INSTANCE_SECTIONS) {
       if (section.captionId !== null) {
-        expect(captionOf(section.captionId as CaptionId).what, section.id).not.toBe('')
+        expect(captionOf(section.captionId).what, section.id).not.toBe('')
       }
     }
   })

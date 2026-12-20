@@ -231,7 +231,7 @@ function parseIPv6(text: string): number[] | null {
   if (halves.length > 2) return null
   if (halves.length === 1) {
     const groups = ipv6Groups(text)
-    return groups !== null && groups.length === 8 ? groups : null
+    return groups?.length === 8 ? groups : null
   }
   const [head = '', tail = ''] = halves
   if (head.includes('.')) return null

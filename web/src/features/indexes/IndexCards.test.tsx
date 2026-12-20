@@ -11,7 +11,7 @@ import { server } from '@/test/msw/server'
 import { flushNetwork } from '@/test/network'
 import { renderWithProviders } from '@/test/render'
 
-vi.mock('echarts-for-react/esm/core', () => ({ default: () => null }))
+vi.mock('echarts-for-react/lib/core', () => ({ default: () => null }))
 
 function index(name: string, extra: Record<string, unknown> = {}) {
   return {

@@ -33,7 +33,7 @@ function index(name: string, definition: string, extra: Record<string, unknown> 
   }
 }
 
-vi.mock('echarts-for-react/esm/core', () => ({ default: () => null }))
+vi.mock('echarts-for-react/lib/core', () => ({ default: () => null }))
 
 const ITEMS = [
   index('orders_pkey', 'CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)', {

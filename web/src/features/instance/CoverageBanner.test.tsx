@@ -206,7 +206,9 @@ describe('CoverageBanner', () => {
     expect(hint).toHaveAccessibleDescription(
       expect.stringContaining(
         'Collecting data: 2 of 4 checks have a current result — the pending ones are expected within 8 min. Failed on its last run: locks.',
-      ),
+        // jest-dom 8 types this matcher's argument without the asymmetric
+        // matcher the runtime still accepts.
+      ) as string,
     )
     expect(within(tooltip).getByTestId('coverage-hint-sentence')).toHaveTextContent(
       'Collecting data: 2 of 4 checks have a current result — the pending ones are expected within 8 min.',

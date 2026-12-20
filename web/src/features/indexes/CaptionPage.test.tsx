@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw/http'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('echarts-for-react/esm/core', () => ({ default: () => null }))
+vi.mock('echarts-for-react/lib/core', () => ({ default: () => null }))
 
 import { buildIndexRows } from '@/lib/indexAnalysis'
 import { captionOf, type CaptionId } from '@/lib/captions'

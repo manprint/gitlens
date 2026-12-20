@@ -18,7 +18,7 @@ const NO_SWAP_TEXT = english['instance.host.chart.noSwap']
 
 const chartMock = vi.hoisted(() => ({ options: [] as EChartsOption[] }))
 
-vi.mock('echarts-for-react/esm/core', () => ({
+vi.mock('echarts-for-react/lib/core', () => ({
   default: (props: { option: EChartsOption }) => {
     chartMock.options.push(props.option)
     return null
