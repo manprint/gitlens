@@ -283,7 +283,7 @@ PGLENS_UI_PASSWORD=<come sopra>
 name: pglens-server
 services:
   timescaledb:
-    image: timescale/timescaledb:2.31.0-pg17
+    image: timescale/timescaledb:2.32.3-pg17
     environment:
       POSTGRES_DB: pglens
       POSTGRES_USER: pglens

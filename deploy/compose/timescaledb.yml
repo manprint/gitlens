@@ -1,6 +1,6 @@
 services:
   timescaledb:
-    image: timescale/timescaledb:2.31.0-pg17
+    image: timescale/timescaledb:2.32.3-pg17
     environment:
       # No default: the superuser password must be chosen per installation.
       POSTGRES_PASSWORD: ${PGLENS_DB_PASSWORD:?set PGLENS_DB_PASSWORD}

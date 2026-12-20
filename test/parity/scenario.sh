@@ -16,7 +16,7 @@ P=${PARITY_DIR:-/tmp/pglens-parity}
 URL=${PARITY_URL:-http://127.0.0.1:18080}
 COMPOSE=(docker compose --env-file "$P/env" -f "$ROOT/test/parity/compose.yml")
 NET=pglens-parity_default
-PG_IMAGE=postgres:18.6-alpine
+PG_IMAGE=postgres:18.7-alpine
 TRACE=4bf92f3577b34da6a3ce929d0e0e4736
 
 secret() { sed -n "s/^$1=//p" "$P/env"; }

@@ -196,7 +196,7 @@ web-build:
 	cd $(WEB) && PGLENS_VERSION=$(VERSION) $(PNPM) run build
 	@printf 'built_at=%s\nvite=%s\n' "$$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$$(cd $(WEB) && node -p 'require("./node_modules/vite/package.json").version')" > internal/webui/dist/.built
 
-# Local test image postgres:18.6-alpine + hypopg + pg_hint_plan (test/pgext).
+# Local test image postgres:18.7-alpine + hypopg + pg_hint_plan (test/pgext).
 pgext-image:
 	test/pgext/build.sh
 

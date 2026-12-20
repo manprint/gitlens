@@ -149,7 +149,7 @@ func TestINTWBK003_HintsNeedPreloadedHintPlan(t *testing.T) {
 		require.Equal(t, hints, echo.Hints)
 		require.Equal(t, "generic", echo.ValuesFrom)
 	})
-	// The stock images do not preload pg_hint_plan (postgres:18.6-alpine and
+	// The stock images do not preload pg_hint_plan (postgres:18.7-alpine and
 	// every other version under test).
 	t.Run("stock", func(t *testing.T) {
 		pgtest.ForEach(t, func(t *testing.T, pg *pgtest.PG) {

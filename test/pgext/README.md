@@ -1,6 +1,6 @@
 # pglens-pgext test image
 
-`pglens-pgext:18` is `postgres:18.6-alpine` with two extensions the integration
+`pglens-pgext:18` is `postgres:18.7-alpine` with two extensions the integration
 tests need and the stock image lacks:
 
 | Extension | Version | Used by |

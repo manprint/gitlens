@@ -524,7 +524,7 @@ Ogni topologia è un `docker compose` componibile da `test/compose/`:
 
 Le topologie `logical` e `pgbouncer` non hanno una composizione L3 in `test/compose/`. `rds-like` è un profilo dei test L2 (sez. 4.4), non una topologia L3: `SYS-PERM-001` usa la topologia standalone con lo script di permessi di produzione.
 
-Il PostgreSQL monitorato in ogni topologia è `timescale/timescaledb:2.31.0-pg17` (vedi `test/compose/topo-*.yml`), e lo storage del server usa la stessa versione. La suite L3 copre quindi solo PostgreSQL 17. PostgreSQL da 15 a 19 sono verificati a L2 (`pgtest`, matrice in sez. 4.3). Portare PG 19 a L3 richiede un'immagine TimescaleDB per PG 19, che la matrice non ha.
+Il PostgreSQL monitorato in ogni topologia è `timescale/timescaledb:2.32.3-pg17` (vedi `test/compose/topo-*.yml`), e lo storage del server usa la stessa versione. La suite L3 copre quindi solo PostgreSQL 17. PostgreSQL da 15 a 19 sono verificati a L2 (`pgtest`, matrice in sez. 4.3). Portare PG 19 a L3 richiede un'immagine TimescaleDB per PG 19, che la matrice non ha.
 
 Composizione:
 ```bash
@@ -1178,7 +1178,7 @@ solo passo del gate, lo esegue.
 |---|---|---|
 | `web` | `web-lint`, `web-typecheck`, `web-e2e-load`, `web-test`, `web-coverage-gate`, `web-build`, `web-budget`, più il diff su `web/src/api/generated.ts` | i tipi generati dall'OpenAPI devono essere rigenerabili e identici a quelli committati: un contratto che diverge dal generato è un bug che il compilatore non vede |
 | `lint` | `fmt-check`, `golangci-lint`, **`vet-tags`** | `go build ./...` non compila mai le suite `integration` ed `e2e`: senza `vet-tags` un refactor le può lasciare non compilabili e superare comunque tutti i job veloci |
-| `security` | `tidy-check` (`go mod tidy` idempotente + `go mod verify`), `govulncheck ./...` | `go.mod` dichiara la patch esatta (`go 1.27.4`, non `go 1.27`), ed è quel pin a tenere fuori una lista lunga di advisory della standard library raggiungibili dall'endpoint di ingest, dal client HTTP dell'agent e dai canali di notifica; senza questo job niente prova che il pin regga dopo un bump |
+| `security` | `tidy-check` (`go mod tidy` idempotente + `go mod verify`), `govulncheck ./...` | `go.mod` dichiara la patch esatta (`go 1.27.5`, non `go 1.27`), ed è quel pin a tenere fuori una lista lunga di advisory della standard library raggiungibili dall'endpoint di ingest, dal client HTTP dell'agent e dai canali di notifica; senza questo job niente prova che il pin regga dopo un bump |
 | `unit` | `build`, `test` (`-race -shuffle=on`), `coverage-gate` | L1 più i floor di §3.5 |
 | `race-stress` | `make stress STRESS_ROUNDS=10` — solo fuori dalle PR | la correttezza qui è una proprietà dei contratti `Stop()` e di un buffer su disco dove reader e writer condividono un file: un solo giro con `-race` prova meno di dieci giri con ordini di shuffle diversi |
 | `images` | build di `Dockerfile.agent` e `Dockerfile.server` con cache GHA, poi `--version` dentro ciascuna immagine | un Dockerfile rotto altrimenti emerge solo nel workflow E2E (nightly) o, peggio, nel job di release a gate già verde |

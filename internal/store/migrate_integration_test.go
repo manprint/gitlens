@@ -20,7 +20,7 @@ import (
 func newMigrationTestPool(t *testing.T) (context.Context, string, *pgxpool.Pool) {
 	t.Helper()
 	ctx := context.Background()
-	c, err := postgres.Run(ctx, "timescale/timescaledb:2.31.0-pg17",
+	c, err := postgres.Run(ctx, "timescale/timescaledb:2.32.3-pg17",
 		postgres.WithDatabase("test"),
 		postgres.WithUsername("postgres"),
 		postgres.WithPassword("postgres"),

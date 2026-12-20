@@ -130,7 +130,7 @@ func runsDatabase(image string, environment map[string]string, volumes []string)
 // still requires a superuser password.
 func TestExampleStack_RecognisesEveryPostgreSQLDerivative(t *testing.T) {
 	for _, image := range []string{
-		"timescale/timescaledb:2.31.0-pg17",
+		"timescale/timescaledb:2.32.3-pg17",
 		"postgres:17",
 		"postgis/postgis:17-3.5",
 		"pgvector/pgvector:pg17",

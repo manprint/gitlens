@@ -14,10 +14,10 @@ import (
 var images = map[int]string{
 	13: "postgres:13.23-alpine",
 	14: "postgres:14.25-alpine",
-	15: "postgres:15.19-alpine",
-	16: "postgres:16.15-alpine",
-	17: "postgres:17.11-alpine",
-	18: "postgres:18.6-alpine",
+	15: "postgres:15.20-alpine",
+	16: "postgres:16.16-alpine",
+	17: "postgres:17.12-alpine",
+	18: "postgres:18.7-alpine",
 	19: "postgres:19rc1-alpine",
 }
 
