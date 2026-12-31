@@ -31,7 +31,8 @@ export const alerts: Translation<typeof english> = {
   'alerts.delivery.settingsLink': 'Impostazioni, Notifiche',
   'alerts.delivery.slackLead':
     'Configura il webhook di Slack con una di queste variabili del server:',
-  'alerts.delivery.webhookLead': 'Configura il webhook generico con una di queste variabili del server:',
+  'alerts.delivery.webhookLead':
+    'Configura il webhook generico con una di queste variabili del server:',
   'alerts.delivery.teamsLead':
     'Configura l’URL del flusso di lavoro Microsoft Teams con una di queste variabili del server:',
   'alerts.delivery.pagerDutyLead':

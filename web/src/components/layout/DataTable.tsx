@@ -292,7 +292,7 @@ function DataTableView<TData extends RowData>({
         <div
           data-testid="data-table-scroll"
           // Focusable so a wide table scrolls sideways from the keyboard; `relative` keeps its
-        // screen-reader-only texts inside the box, or they widen the page.
+          // screen-reader-only texts inside the box, or they widen the page.
           tabIndex={0}
           className={
             // 20 rows fit the page; larger pages scroll inside the card under the sticky header.

@@ -28,7 +28,8 @@ export const alerts = {
     'If no delivery channel is configured, alerts are persisted but not delivered. Silencing an alert suppresses notification only; the alert remains visible and continues to be evaluated.',
   'alerts.delivery.settingsLink': 'Settings, Notifications',
   'alerts.delivery.slackLead': 'Configure the Slack webhook with one of these server variables:',
-  'alerts.delivery.webhookLead': 'Configure the generic webhook with one of these server variables:',
+  'alerts.delivery.webhookLead':
+    'Configure the generic webhook with one of these server variables:',
   'alerts.delivery.teamsLead':
     'Configure the Microsoft Teams workflow URL with one of these server variables:',
   'alerts.delivery.pagerDutyLead':
