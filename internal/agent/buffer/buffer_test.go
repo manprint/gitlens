@@ -458,6 +458,61 @@ func TestBuffer_DiskFull(t *testing.T) {
 	}
 }
 
+// TestBuffer_DiskFullOfDeliveredRecords — a full volume whose records are all
+// delivered takes the next record: the delivered segment, which is also the
+// active one, is given up for it. It used to stay on the volume and refuse
+// every record until the agent restarted.
+func TestBuffer_DiskFullOfDeliveredRecords(t *testing.T) {
+	full, err := os.OpenFile("/dev/full", os.O_WRONLY|os.O_APPEND, 0)
+	if err != nil {
+		t.Skipf("no /dev/full to inject ENOSPC: %v", err)
+	}
+	dir := t.TempDir()
+	buf, err := Open(dir, Options{Clock: clock.System()})
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer func() { _ = buf.Close() }()
+
+	// One segment on a full volume. Its only record is not delivered yet.
+	delivered := filepath.Join(dir, "00000001.seg")
+	if err := os.WriteFile(delivered, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	buf.mu.Lock()
+	buf.segments = []*Segment{{file: full, path: delivered, id: 1, recordCount: 1, createdAt: time.Now()}}
+	buf.nextSegID = 2
+	buf.mu.Unlock()
+	if err := buf.Append([]byte("refused")); !errors.Is(err, syscall.ENOSPC) {
+		t.Fatalf("Append on a volume full of undelivered records = %v, want ENOSPC", err)
+	}
+	if _, err := os.Stat(delivered); err != nil {
+		t.Fatalf("a segment with an undelivered record was deleted: %v", err)
+	}
+
+	// The record is delivered: its segment makes room for the next one.
+	buf.mu.Lock()
+	buf.ackedSegID = 1
+	buf.mu.Unlock()
+	if err := buf.Append([]byte("next")); err != nil {
+		t.Fatalf("Append on a volume full of delivered records: %v", err)
+	}
+	if _, err := os.Stat(delivered); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the delivered segment is still on the volume: %v", err)
+	}
+	stats := buf.Stats()
+	if stats.BufferFull || len(stats.SamplesDropped) != 0 {
+		t.Errorf("buffer_full=%v dropped=%v, want a clean buffer", stats.BufferFull, stats.SamplesDropped)
+	}
+	env, ack, err := buf.Next()
+	if err != nil || string(env) != "next" {
+		t.Fatalf("Next = %q, %v, want the record written after the reclaim", env, err)
+	}
+	if err := ack(context.Background()); err != nil {
+		t.Fatalf("ack: %v", err)
+	}
+}
+
 // TestBuffer_AckRemoves — reading advances the position; acking marks safety for restart.
 func TestBuffer_AckRemoves(t *testing.T) {
 	dir := t.TempDir()

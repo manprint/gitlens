@@ -257,11 +257,36 @@ func (b *Buffer) Append(env []byte) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
+	err := b.write(env)
+	if isSyscallErrno(err) && b.reclaimAcked() {
+		err = b.write(env)
+	}
+	if err != nil {
+		b.handleWriteError(err)
+		return err
+	}
+
+	b.stats.BytesUsed += int64(len(env)) + 8 // 4-byte length + 4-byte CRC32C
+
+	// Check if we need to drop old segments.
+	b.enforceMaxSize()
+	b.enforceMaxAge()
+
+	// Clear buffer_full if write succeeded.
+	if b.stats.BufferFull {
+		b.stats.BufferFull = false
+	}
+
+	return nil
+}
+
+// write puts env at the end of the active segment, creating or rolling the
+// segment first when needed.
+func (b *Buffer) write(env []byte) error {
 	// Create a new segment if needed.
 	if len(b.segments) == 0 {
 		seg, err := b.newSegment()
 		if err != nil {
-			b.handleWriteError(err)
 			return err
 		}
 		b.segments = append(b.segments, seg)
@@ -275,13 +300,11 @@ func (b *Buffer) Append(env []byte) error {
 	lastSeg := b.segments[len(b.segments)-1]
 	if lastSeg.WouldRoll(len(env)) || b.segmentAgedOut(lastSeg) {
 		if err := lastSeg.Sync(); err != nil {
-			b.handleWriteError(err)
 			return err
 		}
 
 		seg, err := b.newSegment()
 		if err != nil {
-			b.handleWriteError(err)
 			return err
 		}
 		b.segments = append(b.segments, seg)
@@ -290,22 +313,9 @@ func (b *Buffer) Append(env []byte) error {
 
 	// Append to the current segment.
 	if err := lastSeg.Append(env); err != nil {
-		b.handleWriteError(err)
 		return err
 	}
 	lastSeg.touch(b.opts.Clock.Now())
-
-	b.stats.BytesUsed += int64(len(env)) + 8 // 4-byte length + 4-byte CRC32C
-
-	// Check if we need to drop old segments.
-	b.enforceMaxSize()
-	b.enforceMaxAge()
-
-	// Clear buffer_full if write succeeded.
-	if b.stats.BufferFull {
-		b.stats.BufferFull = false
-	}
-
 	return nil
 }
 
@@ -547,6 +557,26 @@ func (b *Buffer) dropAckedSegments() {
 	for len(b.segments) > 1 && b.unackedRecords(b.segments[0]) == 0 {
 		b.removeOldestSegment("")
 	}
+}
+
+// reclaimAcked deletes every delivered segment, the active one included, and
+// reports whether it deleted any. It is for a full volume only. There the space
+// the delivered records hold is the space the next record needs, and nothing
+// else gives it back: the active segment cannot roll without room for a record,
+// and once everything is delivered no further ack comes to drop it. A volume
+// smaller than one segment would otherwise refuse every record from the first
+// ENOSPC until the agent restarts.
+func (b *Buffer) reclaimAcked() bool {
+	reclaimed := false
+	for len(b.segments) > 0 {
+		seg := b.segments[0]
+		if (seg.FileSize() == 0 && seg.RecordCount() == 0) || b.unackedRecords(seg) > 0 {
+			break
+		}
+		b.removeOldestSegment("")
+		reclaimed = true
+	}
+	return reclaimed
 }
 
 // unackedRecords counts the records of seg that were never acknowledged.
