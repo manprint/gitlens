@@ -237,12 +237,3 @@ func init() {
 		Register(r)
 	}
 }
-
-func sortedRuleIDs(rules []Rule) []string {
-	out := make([]string, 0, len(rules))
-	for _, r := range rules {
-		out = append(out, r.ID())
-	}
-	sort.Strings(out)
-	return out
-}

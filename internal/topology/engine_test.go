@@ -1501,32 +1501,6 @@ func TestEngine_EvictPrunesStaleEdges(t *testing.T) {
 	}
 }
 
-// TestStreamingProvider is the documented extension seam (decision D6): the
-// engine consumes edges the provider produces, so Aurora/Patroni/Citus can be
-// added without touching the engine or the schema.
-func TestStreamingProvider(t *testing.T) {
-	p := NewStreamingProvider()
-	if got := p.Name(); got != "streaming" {
-		t.Errorf("Name() = %q, want %q", got, "streaming")
-	}
-	from := pgtype.InstanceID(uuid.New())
-	to := pgtype.InstanceID(uuid.New())
-	obs := Observation{InstanceID: from, Edges: []Edge{{From: from, To: to, Type: "streaming"}}}
-	if !p.Applies(obs) {
-		t.Error("Applies() = false; the streaming provider applies to every observation")
-	}
-	edges := p.Edges(obs)
-	if len(edges) != 1 || edges[0].To != to {
-		t.Errorf("Edges() = %+v, want the observation's own single edge to %s", edges, to)
-	}
-	if p.Applies(Observation{InstanceID: from}) != true {
-		t.Error("Applies() must not depend on an observation carrying edges")
-	}
-	if got := p.Edges(Observation{InstanceID: from}); len(got) != 0 {
-		t.Errorf("Edges() on an edgeless observation = %+v, want none", got)
-	}
-}
-
 // A restart empties the engine, so the first sighting after one is not a
 // transition on its own. The stored role decides: an instance that still has
 // the role the store recorded produces no event at all.

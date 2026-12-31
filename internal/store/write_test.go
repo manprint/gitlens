@@ -326,18 +326,6 @@ func TestWriteEvents_BatchErrors(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestWriter_Wrappers(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-	w := NewWriter(nil)
-	m := &mockTx{}
-	require.NoError(t, w.WriteMetrics(ctx, m, []MetricRow{{TS: time.Now(), TenantID: "default", ClusterID: 1, InstanceID: uuid.New(), Metric: "m", SeriesID: 1, Value: 1}}))
-	require.NoError(t, w.WriteStatements(ctx, m, []StatementRow{{TS: time.Now(), TenantID: "default", ClusterID: 1, InstanceID: uuid.New(), Datname: "db", QueryID: 1}}))
-	require.NoError(t, w.WriteASH(ctx, m, []ASHRow{{TS: time.Now(), TenantID: "default", ClusterID: 1, InstanceID: uuid.New(), Datname: "db", WaitEventType: "CPU", WaitEvent: "CPU", State: "active", Samples: 1, WindowSeconds: 10}}))
-	require.NoError(t, w.WriteReplication(ctx, m, []ReplicationRow{{TS: time.Now(), TenantID: "default", ClusterID: 1, InstanceID: uuid.New(), SlotName: "s"}}))
-	require.NoError(t, w.WriteQueryTexts(ctx, m, []QueryTextRow{{TenantID: "default", ClusterID: 1, Datname: "db", QueryID: 1, PGMajor: 16, QueryText: "q", LastSeen: time.Now()}}))
-}
-
 func TestTypedFactRows_ArgsOrder(t *testing.T) {
 	inst := uuid.New()
 	r := TableStatRow{TS: time.Unix(1, 0), TenantID: "t", ClusterID: 2, InstanceID: inst, Datname: "db", Schemaname: "public", Relname: "tab"}

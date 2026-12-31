@@ -44,3 +44,12 @@ func TestFinding_IDDiffersPerSubject(t *testing.T) {
 	b := Finding{RuleID: "rule", ObjectName: "public.b"}
 	require.NotEqual(t, a.ID(), b.ID())
 }
+
+func sortedRuleIDs(rules []Rule) []string {
+	out := make([]string, 0, len(rules))
+	for _, r := range rules {
+		out = append(out, r.ID())
+	}
+	sort.Strings(out)
+	return out
+}

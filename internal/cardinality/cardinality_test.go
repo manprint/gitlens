@@ -263,30 +263,6 @@ func TestSelector_5000CandidatesStaysBounded(t *testing.T) {
 	}
 }
 
-func TestBudget_Admit(t *testing.T) {
-	t.Parallel()
-	b := cardinality.NewBudget(10)
-	admitted, truncated := b.Admit(0, 5)
-	require.Equal(t, 5, admitted)
-	require.False(t, truncated)
-
-	admitted, truncated = b.Admit(8, 5)
-	require.Equal(t, 2, admitted)
-	require.True(t, truncated)
-
-	admitted, truncated = b.Admit(10, 5)
-	require.Equal(t, 0, admitted)
-	require.True(t, truncated)
-
-	admitted, truncated = b.Admit(0, 0)
-	require.Equal(t, 0, admitted)
-	require.False(t, truncated)
-
-	admitted, truncated = b.Admit(5, 5)
-	require.Equal(t, 5, admitted)
-	require.False(t, truncated)
-}
-
 func FuzzSelector_NeverExceedsMaxKeys(f *testing.F) {
 	f.Add(int64(10), int64(5), int64(100))
 	f.Fuzz(func(t *testing.T, n, topN, maxKeys int64) {

@@ -12,7 +12,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/manprint/pglens/internal/pgtype"
 )
 
@@ -28,17 +27,6 @@ func SeriesID(k pgtype.SeriesKey) int64 {
 	_, _ = h.Write([]byte{0x1f})
 	_, _ = h.Write([]byte(k.Labels))
 	return int64(h.Sum64()) //nolint:gosec // intentional reinterpretation
-}
-
-// Writer provides bulk-write helpers. It is a thin wrapper over a pool; most
-// callers use the package-level Write* functions directly with a pgx.Tx.
-type Writer struct {
-	pool *pgxpool.Pool
-}
-
-// NewWriter creates a Writer. Pool may be nil in tests that do not need DB access.
-func NewWriter(pool *pgxpool.Pool) *Writer {
-	return &Writer{pool: pool}
 }
 
 // MetricRow is one row for the generic metrics hypertable.
@@ -952,40 +940,6 @@ type EventRow struct {
 	ClusterID  *int64
 	InstanceID *uuid.UUID
 	Payload    map[string]any
-}
-
-// Writer helpers for pool-backed usage (optional convenience).
-func (w *Writer) WriteMetrics(ctx context.Context, tx pgx.Tx, rows []MetricRow) error {
-	return WriteMetrics(ctx, tx, rows)
-}
-
-func (w *Writer) WriteStatements(ctx context.Context, tx pgx.Tx, rows []StatementRow) error {
-	return WriteStatements(ctx, tx, rows)
-}
-
-func (w *Writer) WriteASH(ctx context.Context, tx pgx.Tx, rows []ASHRow) error {
-	return WriteASH(ctx, tx, rows)
-}
-
-func (w *Writer) WriteReplication(ctx context.Context, tx pgx.Tx, rows []ReplicationRow) error {
-	return WriteReplication(ctx, tx, rows)
-}
-
-func (w *Writer) WriteQueryTexts(ctx context.Context, tx pgx.Tx, rows []QueryTextRow) error {
-	return WriteQueryTexts(ctx, tx, rows)
-}
-
-func (w *Writer) WriteTableStats(ctx context.Context, tx pgx.Tx, rows []TableStatRow) error {
-	return WriteTableStats(ctx, tx, rows)
-}
-func (w *Writer) WriteIndexStats(ctx context.Context, tx pgx.Tx, rows []IndexStatRow) error {
-	return WriteIndexStats(ctx, tx, rows)
-}
-func (w *Writer) WriteBloat(ctx context.Context, tx pgx.Tx, rows []BloatRow) error {
-	return WriteBloat(ctx, tx, rows)
-}
-func (w *Writer) WriteObjectFacts(ctx context.Context, tx pgx.Tx, rows []ObjectFactRow) error {
-	return WriteObjectFacts(ctx, tx, rows)
 }
 
 // ProcessRow is one PostgreSQL process over a host interval (plan 007 phase

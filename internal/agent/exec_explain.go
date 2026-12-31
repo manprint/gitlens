@@ -256,12 +256,6 @@ func (e *ExplainExecutor) Execute(ctx context.Context, target check.Target, args
 	return result, nil
 }
 
-// singleStatement trims trailing semicolons and whitespace and reports
-// whether what is left is one statement. pg_stat_statements stores one
-// statement per entry, but the text is written by database users and is
-// about to be executed by the monitoring role: any other semicolon, even one
-// that would sit harmlessly inside a literal or a comment, is refused rather
-// than parsed.
 // simpleQuerier runs one statement over the simple query protocol exactly as
 // written. Tests provide it directly; *pgxpool.Conn through its *pgx.Conn.
 type simpleQuerier interface {
@@ -367,6 +361,12 @@ func explainVerbatim(ctx context.Context, conn check.Conn, sql string) (json.Raw
 	return json.RawMessage(append([]byte(nil), results[0].Rows[0][0]...)), nil
 }
 
+// singleStatement trims trailing semicolons and whitespace and reports
+// whether what is left is one statement. pg_stat_statements stores one
+// statement per entry, but the text is written by database users and is
+// about to be executed by the monitoring role: any other semicolon, even one
+// that would sit harmlessly inside a literal or a comment, is refused rather
+// than parsed.
 func singleStatement(statement string) (string, bool) {
 	trimmed := strings.TrimRight(statement, " \t\r\n;")
 	if trimmed == "" || strings.Contains(trimmed, ";") {
