@@ -22,7 +22,7 @@ pglens tells you, per instance, whether it monitors that server **in full**, and
 
 ## The `agent_flags` fact
 
-The agent reports what its own configuration says in one `agent_flags` fact per target, at start, hourly and when the readability of the data directory changes: `commands_enabled`, `allow_signal`, `by_application`, `session_query_text`, `host_local` and `data_directory_readable`. It carries no address, path or secret. A server that does not know the kind counts it as an invalid fact and ignores it.
+The agent reports what its own configuration says in one `agent_flags` fact per target, at start, hourly and when the readability of the data directory changes: `commands_enabled`, `allow_signal`, `by_application`, `session_query_text`, `host_local`, `data_directory_readable` and `logs_enabled`. It carries no address, path or secret. A server that does not know the kind counts it as an invalid fact and ignores it.
 
 ## Rules
 
@@ -104,9 +104,9 @@ targets:
 shared_preload_libraries = 'pg_stat_statements'
 ```
 
-**Fix 2 — Create the extension in each monitored database** (`sql`)
+**Fix 2 — Create the extension in one monitored database** (`sql`)
 
-1. Connect to each monitored database as a DBA (pglens never creates extensions).
+1. Connect as a DBA to one monitored database, such as the one the agent's DSN names: its statistics cover the whole server (pglens never creates extensions).
 2. Run the statement below.
 
 ```
@@ -134,7 +134,7 @@ volumes:
 
 *Warning.* Alerts are raised but nothing delivers them.
 
-**What you lose:** Alert delivery (Slack, Google Chat, webhook).
+**What you lose:** Alert delivery (Slack, Google Chat, Microsoft Teams, PagerDuty, email, webhook).
 
 **Fix 1 — Add a channel in the console** (`console`)
 
@@ -191,6 +191,8 @@ compute_query_id = auto
 ALTER SYSTEM SET track_io_timing = on;
 SELECT pg_reload_conf();
 ```
+
+When the setting comes from the server's command line (`-c track_io_timing=off`), `ALTER SYSTEM` cannot override it: the fix shown is then to change the start command and restart PostgreSQL.
 
 ### RDY-CMD-01 — On-demand commands are off
 

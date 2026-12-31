@@ -136,7 +136,7 @@ func buildExt01(in Input) Item {
 				Steps:   in.sayAll("ext01.preload.step", "step.restart_pg_at_start"),
 				Snippet: "shared_preload_libraries = 'pg_stat_statements'"},
 			{Channel: ChannelSQL, Title: in.say("ext01.create.title", nil),
-				Steps:   in.sayAll("step.connect_each_dba", "step.run_below"),
+				Steps:   in.sayAll("step.connect_one_dba", "step.run_below"),
 				Snippet: "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"},
 		},
 	}
@@ -321,7 +321,7 @@ func buildChk02(in Input) Item {
 			if identifier.MatchString(ext) && !seen["ext:"+ext] {
 				seen["ext:"+ext] = true
 				fixes = append(fixes, Fix{Channel: ChannelSQL, Title: in.say("chk02.extension.title", i18n.Args{"extension": ext}),
-					Steps:   in.sayAll("step.connect_each_dba", "step.run_below"),
+					Steps:   in.sayAll("step.connect_one_dba", "step.run_below"),
 					Snippet: "CREATE EXTENSION IF NOT EXISTS " + ext + ";"})
 			}
 		default:
