@@ -5,7 +5,7 @@
 - **L1 — Unit tests** (`make test`). Pure logic, no I/O, no Docker. Uses the fake clock `clock.NewFake` where timing is needed, never `time.Sleep`. Tests pass `-race -shuffle=on` for data-race detection and randomized execution order. Runs in seconds.
   - Belongs here: parsing, validation, calculations, marshaling, single-component behavior.
 
-- **L2 — Integration tests** (`make test-integration`). Real PostgreSQL containers across the configured version matrix (PG 13–19 in CI); tests inside one container run serially because `postgres.Restore()` needs exclusive access. Covers agent-to-database behavior, storage and wire-format differences. See `test/pgtest/`.
+- **L2 — Integration tests** (`make test-integration`). Real PostgreSQL containers across the configured version matrix (PG 13–19 in CI); tests inside one container run serially: `pg.Lock(t)` takes the container for one test and restores its snapshot at the end. Covers agent-to-database behavior, storage and wire-format differences. See `test/pgtest/`.
   - Belongs here: agent connection, scheduling, query execution, per-version codec differences.
   - A run on the default pair (15 and 18) takes a few minutes; every major takes longer and runs in parallel in CI.
 

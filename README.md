@@ -1326,7 +1326,9 @@ How the rules read the collected data:
   stored history. PostgreSQL 15 and earlier have no `last_idx_scan`, so there
   only pglens's history counts (see `docs/LIMITS.md`). The Cleanup tab of Index analysis states what each
   verdict rests on, for example "PostgreSQL statistics cover 9 days; the
-  window is 7 days".
+  window is 7 days". A primary judges its indexes with the scans its standbys
+  report; while a standby reports none the finding is degraded. A primary that
+  no standby streams from needs no such report.
 - The bloat rules read the latest bloat row of each relation: an exact
   `pgstattuple` measurement from the last seven days wins over an estimate,
   and an estimate counts for 13 hours (the estimate runs every six hours).
@@ -1532,6 +1534,8 @@ The instance `settings` check records curated or operator-changed PostgreSQL
 GUCs and exposes normalized byte/time gauges for advisory rules. For safety,
 `archive_command` facts retain only the first command token; any remaining
 arguments are emitted as `[redacted]` because they may contain credentials.
+So is the value of a custom setting (`app.api_key`) whose name or value has a
+sign of a credential, unless it is a number or a switch.
 
 Collected checks include `locks` (10s, instance scope, Tier 0), which reports
 sampled blocking trees and bounded wait-event gauges. The `activity` check also
@@ -2775,7 +2779,7 @@ GRANT EXECUTE ON FUNCTION pg_current_logfile(text) TO <monitoring_role>;  -- Pos
 | `max_bytes_per_interval` | `1048576` | bytes read per interval, 65536 to 16777216 |
 | `state_path` | `pglog-state.json` beside `identity_path` | file that keeps the read position |
 
-The agent saves its position in each file (`state_path`), so a restart neither repeats nor skips lines; on its first run it starts at the end of the current file, so older lines are not read. Delivery is at most once: lines read just before a crash, and not yet pushed, are lost. Each interval it reads at most `max_bytes_per_interval` bytes and ships at most 200 lines.
+The agent saves its position in each file (`state_path`), so a restart neither repeats nor skips lines; on its first run it starts at the end of the current file, so older lines are not read. Delivery is at most once: lines read just before a crash, and not yet pushed, are lost. Each interval it reads at most `max_bytes_per_interval` bytes and ships at most 200 lines; above that the rarer classes (a deadlock, a crash, a full disk) are kept before the common ones.
 
 **What is never shipped.** A message is cut at 2000 bytes. `detail`, `hint`, `context` and `statement` are shipped only with `statement_text: true`. A text that may hold a credential is always replaced by `[withheld: may hold a credential]`. Reading the log never writes to the server.
 
@@ -3085,7 +3089,7 @@ After the server becomes reachable, the buffer is replayed automatically, in ord
    ```sh
    curl -s localhost:9187/healthz | jq .
    ```
-   Health returns 503 in the `revoked`, `unauthorized`, or `incompatible` states. Otherwise it returns 200 with buffer stats and clock skew.
+   Health returns 503 in the `revoked`, `unauthorized`, or `incompatible` states. Otherwise it returns 200 with buffer stats and clock skew, also in the `unreachable` state: the last push failed on the network, or the server answered with an error or asked to come back later (5xx, 408, 425, 429), and the agent keeps the data in its buffer.
 
 3. Verify the persistent volume is mounted:
    ```sh
