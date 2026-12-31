@@ -29,7 +29,7 @@ export const queryPerformanceTopic: HelpTopic = {
               kind: 'steps',
               items: [
                 'Open {{ui:shell.nav.fleet}} at `/`, choose the cluster, then the instance.',
-                'In the instance page, open the tab {{ui:shell.nav.queryPerformance}}. The sidebar group {{ui:shell.nav.instance}} lists the same page.',
+                'Open the {{ui:shell.nav.queryPerformance}} entry in the {{ui:shell.nav.instance}} group of the sidebar.',
                 'Click `Query <queryid>` in the inspector to open a statement with its plans.',
               ],
             },
@@ -41,7 +41,7 @@ export const queryPerformanceTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The controls that change the page are the time range, the sort select, the search box and the URL parameter `db`. The tabs of the instance header and the sidebar entries of this server carry `db` into the next view, so the database scope stays the same. They do not carry the sort or the search: those start again from the defaults.',
+              text: 'The controls that change the page are the time range, the sort select, the search box and the URL parameter `db`. The sidebar entries of this server carry `db` into the next view, so the database scope stays the same. They do not carry the sort or the search: those start again from the defaults.',
             },
             {
               kind: 'terms',
@@ -73,7 +73,7 @@ export const queryPerformanceTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The agent’s `stat_statements` check writes the counters of `pg_stat_statements` to the server: one row per `queryid` and database. The server sums those counters over the selected range, ranks the statements and keeps the top 50. The share of listed time is computed in the browser. The agent runs an EXPLAIN only when you request one from the query detail; with `auto_explain` it also reads the plans of slow statements from the log. The server keeps both in the plan history.',
+              text: 'The agent’s `stat_statements` check writes the counters of `pg_stat_statements` to the server: one row per `queryid` and database. The server sums those counters over the selected range, ranks the statements and keeps the top 50. The {{ui:queries.list.shareOfListed}} is computed in the browser. The agent runs an EXPLAIN only when you request one from the query detail; with `auto_explain` it also reads the plans of slow statements from the log. The server keeps both in the plan history.',
             },
           ],
         },
@@ -158,7 +158,7 @@ export const queryPerformanceTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The table Statement statistics has one row per statement: one `queryid` in one database. Columns, from left: Query, {{ui:queries.common.calls}}, {{ui:queries.common.totalTime}}, {{ui:queries.common.meanTime}}, {{ui:queries.list.shareOfListed}}, Rows, {{ui:queries.overview.cacheHitRatio}}, WAL and {{ui:queries.list.tempBytesPerCall}}. A column header with a hint explains the column; the terms below give the same meaning.',
+              text: 'The table {{ui:queries.list.ariaLabel}} has one row per statement: one `queryid` in one database. Columns, from left: Query, {{ui:queries.common.calls}}, {{ui:queries.common.totalTime}}, {{ui:queries.common.meanTime}}, {{ui:queries.list.shareOfListed}}, {{ui:queries.common.rows}}, {{ui:queries.overview.cacheHitRatio}}, WAL and {{ui:queries.list.tempBytesPerCall}}. A column header with a hint explains the column; the terms below give the same meaning.',
             },
             {
               kind: 'terms',
@@ -247,7 +247,7 @@ export const queryPerformanceTopic: HelpTopic = {
             {
               kind: 'note',
               tone: 'info',
-              text: 'The list keeps the top 50 statements. When the server has more, a notice reads Showing N of 50 statements (truncated; budget 50). The top-N budget is configured by `checks.stat_statements.top_n`.',
+              text: 'The list keeps the top 50 statements. When the server has more, a notice says how many it shows and the limit. The top-N budget is configured by `checks.stat_statements.top_n`.',
             },
             {
               kind: 'note',
@@ -263,13 +263,13 @@ export const queryPerformanceTopic: HelpTopic = {
             {
               kind: 'note',
               tone: 'warning',
-              text: 'When `pg_stat_statements` is not available, a banner reads “pg_stat_statements disabled.” and gives the reason: “The agent skips the stat_statements check: <reason>.” Without a reason it reads “The agent does not collect statements for this instance.” If older statements are still listed, the banner says they were collected earlier.',
+              text: 'When `pg_stat_statements` is not available, a banner reads “{{ui:queries.list.disabledTitle}}” and gives the reason the agent skips the check. Without a reason it reads “{{ui:queries.list.skipNone}}” If older statements are still listed, the banner says they were collected earlier.',
             },
             {
               kind: 'terms',
               items: [
                 {
-                  term: 'No statements',
+                  term: '{{ui:queries.list.noStatementsTitle}}',
                   meaning: 'The list is empty for the selected instance, database and time range.',
                   action:
                     'Widen the time range. Check the URL parameter `db`: it limits the list to one database.',
@@ -303,7 +303,7 @@ export const queryPerformanceTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The header reads `Query <queryid>`, with the database as a badge when it is known. The button All queries returns to the inspector of the same instance. The freshness badge shows how old the statistics are: they refresh every 60 seconds, and the badge marks them stale after 180 seconds without an update.',
+              text: 'The header reads `Query <queryid>`, with the database as a badge when it is known. The button {{ui:queries.overview.allQueries}} returns to the inspector of the same instance. The freshness badge shows how old the statistics are: they refresh every 60 seconds, and the badge marks them stale after 180 seconds without an update.',
             },
           ],
         },
@@ -313,7 +313,7 @@ export const queryPerformanceTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The section {{ui:queries.overview.statementText}} shows the statement as `pg_stat_statements` stores it: literal values are replaced by placeholders, so parameter values are not shown. The button Copy copies the text and then reads Copied. If the browser refuses, it reads Copy failed.',
+              text: 'The section {{ui:queries.overview.statementText}} shows the statement as `pg_stat_statements` stores it: literal values are replaced by placeholders, so parameter values are not shown. The button {{ui:shell.copy.label}} copies the text and then reads {{ui:shell.copy.copied}}. If the browser refuses, it reads {{ui:shell.copy.failed}}.',
             },
           ],
         },
@@ -357,7 +357,7 @@ export const queryPerformanceTopic: HelpTopic = {
                     'Review the indexes of the tables it reads in [{{ui:shell.nav.indexAnalysis}}](/help/indexes).',
                 },
                 {
-                  term: 'WAL generated',
+                  term: '{{ui:queries.overview.walGenerated}}',
                   meaning: 'Write-ahead log generated by all calls of the statement, in bytes.',
                   action:
                     'Check whether it writes more rows than needed, and whether it runs in a loop or in large batches.',
@@ -384,7 +384,7 @@ export const queryPerformanceTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The section Execution plan shows how PostgreSQL runs this statement: the operations it chooses, the rows each one handles and where the time goes. The agent runs `EXPLAIN` on the monitored database, always in a read-only transaction that is rolled back, and the server keeps the result in the plan history below. The request is a command: while it is pending, the buttons are disabled and the panel reads Command pending: waiting for the agent.',
+          text: 'The section {{ui:queries.explain.title}} shows how PostgreSQL runs this statement: the operations it chooses, the rows each one handles and where the time goes. The agent runs `EXPLAIN` on the monitored database, always in a read-only transaction that is rolled back, and the server keeps the result in the plan history below. The request is a command: while it is pending, the buttons are disabled and the panel reads {{ui:queries.explain.commandPending}}',
         },
         {
           kind: 'note',
@@ -399,7 +399,7 @@ export const queryPerformanceTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The button {{ui:queries.explain.planOnly}} (its accessible name is {{ui:queries.explain.runPlanOnly}}) asks the planner for a plan and runs nothing: costs and rows are estimates. It needs the permission tier T1. Below T1 the button stays disabled, and the panel shows Requires T1 permission; current tier is T0.',
+              text: 'The button {{ui:queries.explain.planOnly}} (its accessible name is {{ui:queries.explain.runPlanOnly}}) asks the planner for a plan and runs nothing: costs and rows are estimates. It needs the permission tier T1. Below T1 the button stays disabled, and the panel names the permission it needs (T1) and the current tier (T0).',
             },
           ],
         },
@@ -409,7 +409,7 @@ export const queryPerformanceTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The button {{ui:queries.explain.planAnalyze}} runs the statement to measure real times and rows, with EXPLAIN ANALYZE. The console offers it only at tier T2, and the agent must also allow it with `allow_explain_analyze`. Before the request, a dialog titled Run EXPLAIN ANALYZE? explains the impact. Cancel stops; Run EXPLAIN ANALYZE sends the request.',
+              text: 'The button {{ui:queries.explain.planAnalyze}} runs the statement to measure real times and rows, with EXPLAIN ANALYZE. The console offers it only at tier T2, and the agent must also allow it with `allow_explain_analyze`. Before the request, a dialog titled {{ui:queries.explain.analyzeTitle}} explains the impact. {{ui:queries.explain.cancel}} stops; {{ui:queries.explain.analyzeRun}} sends the request.',
             },
             {
               kind: 'note',
@@ -424,23 +424,23 @@ export const queryPerformanceTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'pg_stat_statements replaces the constants of a statement with `$1`, `$2`, …. When the statement has them, the box Parameter values offers one input per placeholder. Type each value as you would in SQL, without quotes; tick NULL for SQL NULL. Fill all of them or none: with some missing, both buttons stay disabled.',
+              text: 'pg_stat_statements replaces the constants of a statement with `$1`, `$2`, …. When the statement has them, the box {{ui:queries.explain.paramsLegend}} offers one input per placeholder. Type each value as you would in SQL, without quotes; tick NULL for SQL NULL. Fill all of them or none: with some missing, both buttons stay disabled.',
             },
             {
               kind: 'terms',
               items: [
                 {
-                  term: 'Values you entered',
+                  term: '{{ui:queries.plan.valuesFrom.values}}',
                   meaning:
                     'The agent binds your values as parameters, never written into the statement text, and PostgreSQL plans for them.',
                 },
                 {
-                  term: 'Values of a recent execution',
+                  term: '{{ui:queries.plan.valuesFrom.recent_execution}}',
                   meaning:
                     'With the inputs empty, ANALYZE takes the statement of a session that pg_stat_activity shows running it in the same database. When no session runs it, the agent refuses and asks for the values.',
                 },
                 {
-                  term: 'Generic plan, no values',
+                  term: '{{ui:queries.plan.valuesFrom.generic}}',
                   meaning:
                     'With the inputs empty, {{ui:queries.explain.planOnly}} asks for a generic plan, valid for any value (PostgreSQL 16 and later). With real values PostgreSQL may choose another plan.',
                 },
@@ -454,32 +454,32 @@ export const queryPerformanceTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'After the agent answers, the section Query plan shows a summary (total cost, execution and planning time, rows, buffers, where the parameter values came from), the box What to look at, and the plan. The switch Tree, Text, JSON changes the view: Tree is the table Query plan tree; Text prints the plan as psql does, to paste where EXPLAIN text is read; JSON is the plan exactly as the agent returned it. Text and JSON have a copy button.',
+              text: 'After the agent answers, the section {{ui:queries.planView.defaultTitle}} shows a summary (total cost, execution and planning time, rows, buffers, where the parameter values came from), the box {{ui:queries.planView.insights}}, and the plan. The switch {{ui:queries.planView.viewTree}}, {{ui:queries.planView.viewText}}, JSON changes the view: {{ui:queries.planView.viewTree}} is the table {{ui:queries.planView.treeLabel}}; {{ui:queries.planView.viewText}} prints the plan as psql does, to paste where EXPLAIN text is read; JSON is the plan exactly as the agent returned it. {{ui:queries.planView.viewText}} and JSON have a copy button.',
             },
             {
               kind: 'terms',
               items: [
                 {
-                  term: 'What to look at',
+                  term: '{{ui:queries.planView.insights}}',
                   meaning:
                     'The problems pglens reads in the plan, most serious first: the operation that takes most of the time, row estimates 10 or more times off, a Seq Scan that discards most of the rows it reads, a sort or hash that spilled to disk, a scan repeated thousands of times, operations never executed.',
                   action:
                     'Start here. {{ui:queries.planView.showInPlan}} opens the operation in the tree, with its details.',
                 },
                 {
-                  term: 'Operation',
+                  term: '{{ui:queries.common.operation}}',
                   meaning:
                     'The step as PostgreSQL names it in its text format (Seq Scan, Hash Left Join, HashAggregate, …), the table or index it works on, and its conditions (Index Cond, Filter, Hash Cond, …). Children are indented under their parent. The arrow shows details: rows removed by a filter, sort method and memory, hash batches, workers, startup cost, row width, output columns.',
                 },
                 {
-                  term: 'Rows (actual / est.)',
+                  term: '{{ui:queries.planView.rowsActual}}',
                   meaning:
                     'Rows the operation produced in all its loops, and under them the planner estimate ({{ui:queries.common.rowsEstimated}} in a plan only). A ×N under or ×N over badge marks an estimate N times off.',
                   action:
                     'A large gap means stale or missing statistics: run `ANALYZE` on the table, or `CREATE STATISTICS` for columns that depend on each other, then request a new plan.',
                 },
                 {
-                  term: 'Loops',
+                  term: '{{ui:queries.planView.loops}}',
                   meaning:
                     'How many times the operation ran, typically once per row of the outer side of a Nested Loop. Rows and time are already totals over all loops.',
                 },
@@ -490,7 +490,7 @@ export const queryPerformanceTopic: HelpTopic = {
                   action: 'The widest bar is where the time goes: optimise that operation first.',
                 },
                 {
-                  term: 'Buffers',
+                  term: '{{ui:queries.planView.buffers}}',
                   meaning:
                     'Data pages the operation used, as 8 kB blocks: cached were found in shared buffers, read came from the operating system or disk.',
                 },
@@ -506,7 +506,7 @@ export const queryPerformanceTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Plan history keeps every plan requested above for this statement, newest first, at most 20 entries. An entry comes from a plan someone asked for or, with `auto_explain`, from a slow execution (see Automatic plans). It answers one question: has PostgreSQL changed the way it runs this statement, and where? pglens fingerprints each plan’s shape: its operations, tables, indexes and conditions, not its costs or times. A new shape appears after a new or dropped index, fresh statistics, a setting change or other parameter values.',
+          text: 'Plan history keeps every plan requested above for this statement, newest first, at most 20 entries. An entry comes from a plan someone asked for or, with `auto_explain`, from a slow execution (see Automatic plans). It answers one question: has PostgreSQL changed the way it runs this statement, and where? pglens fingerprints each plan’s shape: its operations, tables, indexes and conditions, not its costs, times or the constants in the conditions. A new shape appears after a new or dropped index, fresh statistics, a setting change, or parameter values for which PostgreSQL chooses another plan.',
         },
       ],
       subsections: [
@@ -516,31 +516,31 @@ export const queryPerformanceTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'Above the table, N captures · M distinct shapes counts the entries and their shapes. The table Plan history entries has one row per capture. Tick one row to read that plan below the table, with the same view as Query plan; tick two to compare them. Ticking a third row clears the oldest of the two.',
+              text: 'Above the table, N captures · M distinct shapes counts the entries and their shapes. The table {{ui:queries.planHistory.entriesLabel}} has one row per capture. Tick one row to read that plan below the table, with the same view as {{ui:queries.planView.defaultTitle}}; tick two to compare them. Ticking a third row clears the oldest of the two.',
             },
             {
               kind: 'terms',
               items: [
                 {
-                  term: 'Kind',
+                  term: '{{ui:queries.common.kind}}',
                   meaning: 'EXPLAIN for a plan only, ANALYZE for a plan with real times.',
                 },
                 {
-                  term: 'Shape',
+                  term: '{{ui:queries.planHistory.shape}}',
                   meaning:
                     'The first characters of the shape fingerprint (`plan_hash`): two captures with the same code run the statement the same way. {{ui:queries.planHistory.newShape}} marks a capture whose shape differs from the capture before it.',
                   action:
                     'When {{ui:queries.planHistory.newShape}} appears, compare that capture with the one before it.',
                 },
                 {
-                  term: '{{ui:queries.common.totalCost}}, Execution time, Rows',
+                  term: '{{ui:queries.common.totalCost}}, {{ui:queries.common.executionTime}}, {{ui:queries.common.rows}}',
                   meaning:
                     'Planner cost of the whole plan, measured execution time (ANALYZE only) and the rows returned, or expected (est.) for a plan only.',
                   action:
                     'Compare an EXPLAIN with an EXPLAIN by cost, and an ANALYZE with an ANALYZE by time.',
                 },
                 {
-                  term: 'Top operation',
+                  term: '{{ui:queries.planHistory.topOperation}}',
                   meaning: 'The operation at the root of the plan, with its table when it has one.',
                 },
               ],
@@ -588,20 +588,20 @@ export const queryPerformanceTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'With two captures ticked, the section Plan comparison sets the older against the newer, whatever order you ticked them in. A sentence says whether the shape is the same, or how many operations changed. {{ui:queries.common.totalCost}}, Execution time and Rows of the two plans follow, as older → newer with the change in percent: red when it grew, green when it shrank. The table Plan comparison lists the operations of both plans, matched by their place in the tree.',
+              text: 'With two captures ticked, the section {{ui:queries.planHistory.comparisonTitle}} sets the older against the newer, whatever order you ticked them in. A sentence says whether the shape is the same, or how many operations changed. {{ui:queries.common.totalCost}}, {{ui:queries.common.executionTime}} and {{ui:queries.common.rows}} of the two plans follow, as older → newer with the change in percent: red when it grew, green when it shrank. The table {{ui:queries.planHistory.comparisonTitle}} lists the operations of both plans, matched by their place in the tree.',
             },
             {
               kind: 'terms',
               items: [
                 {
-                  term: 'Change',
+                  term: '{{ui:queries.planHistory.change}}',
                   meaning:
                     '{{ui:queries.planHistory.changeSame}}: same operation, object and conditions at that place. {{ui:queries.planHistory.changeChanged}}: another operation, table, index or condition; the old one is struck through above the new one. {{ui:queries.planHistory.changeAdded}} and {{ui:queries.planHistory.changeRemoved}}: the operation exists only in the newer or only in the older plan.',
                 },
                 {
-                  term: '{{ui:queries.common.totalCost}}, Rows, {{ui:queries.common.timeInNode}}',
+                  term: '{{ui:queries.common.totalCost}}, {{ui:queries.common.rows}}, {{ui:queries.common.timeInNode}}',
                   meaning:
-                    'Each figure as older → newer. {{ui:queries.common.timeInNode}} appears when both plans are ANALYZE; Rows are actual when both are ANALYZE, estimates otherwise.',
+                    'Each figure as older → newer. {{ui:queries.common.timeInNode}} appears when both plans are ANALYZE; {{ui:queries.common.rows}} are actual when both are ANALYZE, estimates otherwise.',
                 },
                 {
                   term: '{{ui:queries.planHistory.difference}}',
@@ -646,7 +646,7 @@ export const queryPerformanceTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The query pages have no charts: their figures are totals or averages over the selected range, not time series. For the trend, open the charts of [{{ui:shell.nav.instanceOverview}}](/help/instance-overview), section Queries: Calls per second, Execution time per second, Rows per second, Statement block reads and Statement temp blocks. Choose the range with the time range picker, then return here to find the statement.',
+          text: 'The query pages have no charts: their figures are totals or averages over the selected range, not time series. For the trend, open the charts of [{{ui:shell.nav.instanceOverview}}](/help/instance-overview), section {{ui:instance.overviewCharts.group.queries.title}}: {{ui:instance.overviewCharts.card.calls.title}}, {{ui:instance.overviewCharts.card.execTime.title}}, {{ui:instance.overviewCharts.card.rows.title}}, {{ui:instance.overviewCharts.card.statementReads.title}} and {{ui:instance.overviewCharts.card.statementTemp.title}}. Choose the range with the time range picker, then return here to find the statement.',
         },
         {
           kind: 'note',
@@ -763,7 +763,7 @@ export const queryPerformanceTopic: HelpTopic = {
           kind: 'terms',
           items: [
             {
-              term: 'pg_stat_statements disabled',
+              term: '{{ui:queries.list.disabledTitle}}',
               meaning:
                 'The agent skipped the stat_statements check, so no new statement statistics are collected. The banner gives the reason.',
               action:
@@ -772,7 +772,7 @@ export const queryPerformanceTopic: HelpTopic = {
             {
               term: '{{ui:queries.explain.planAnalyze}} disabled',
               meaning:
-                'The button is disabled, or the panel shows Requires T2 permission. The console needs tier T2, and the agent must allow `allow_explain_analyze`.',
+                'The button is disabled, or the panel says that it needs the T2 permission. The console needs tier T2, and the agent must allow `allow_explain_analyze`.',
               action:
                 'Check the permission tier of the instance and the agent configuration. Keep ANALYZE for the statements whose impact you accept.',
             },
@@ -782,15 +782,15 @@ export const queryPerformanceTopic: HelpTopic = {
               action: 'Click {{ui:queries.explain.planOnly}} to create the first entry.',
             },
             {
-              term: 'Command pending: waiting for the agent.',
+              term: '{{ui:queries.explain.commandPending}}',
               meaning:
                 'The request is waiting for the agent to pick it up, or it is still running.',
               action: 'Wait. If the message stays, check that the agent is running and connected.',
             },
             {
-              term: 'Database not monitored.',
+              term: '{{ui:auth.route.dbNotMonitored}}',
               meaning:
-                'The `db` parameter names a database that is not monitored on this instance. The banner reads “Database not monitored.” and the statement is not explained or planned here.',
+                'The `db` parameter names a database that is not monitored on this instance. The banner reads “{{ui:auth.route.dbNotMonitored}}” and the statement is not explained or planned here.',
               action:
                 'Open the statement again from the inspector, or check the database list in [{{ui:shell.nav.settings}}](/help/settings).',
             },

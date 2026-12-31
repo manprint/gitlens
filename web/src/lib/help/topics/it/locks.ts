@@ -17,13 +17,13 @@ export const locksTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: '{{ui:shell.nav.locks}} mostra le sessioni di un server PostgreSQL, i lock su cui attendono e le catene di blocco tra di esse. L’agent campiona lock e attività ogni 10 secondi, e la pagina mostra l’ultimo campione. Apri la pagina dalla tab {{ui:shell.nav.locks}} sotto l’intestazione dell’istanza. La vista aperta resta nell’indirizzo come `?view=`.',
+          text: '{{ui:shell.nav.locks}} mostra le sessioni di un server PostgreSQL, i lock su cui attendono e le catene di blocco tra di esse. L’agent campiona lock e attività ogni 10 secondi, e la pagina mostra l’ultimo campione. Apri la pagina dalla voce {{ui:shell.nav.locks}} nel gruppo {{ui:shell.nav.instance}} della barra laterale. La vista aperta resta nell’indirizzo come `?view=`.',
         },
         {
           kind: 'terms',
           items: [
             {
-              term: 'Blocking',
+              term: '{{ui:locks.view.overview}}',
               meaning:
                 'L’albero dei blocchi dell’ultimo campione dei lock, descritto in [{{ui:locks.blocking.title}}](/help/locks#blocking-tree).',
             },
@@ -38,9 +38,9 @@ export const locksTopic: HelpTopic = {
                 'Le sessioni che pglens stesso apre sul server, mostrate con lo stesso layout di tabella, descritte in [Sessions](/help/locks#sessions).',
             },
             {
-              term: 'Activity',
+              term: '{{ui:locks.activity.title}}',
               meaning:
-                'Conteggi delle connessioni, transazioni preparate, deadlock rate e il blocco della pulizia più vecchio, descritti in [Activity](/help/locks#activity-tiles).',
+                'Conteggi delle connessioni, transazioni preparate, deadlock rate e il blocco della pulizia più vecchio, descritti in [{{ui:locks.activity.title}}](/help/locks#activity-tiles).',
             },
             {
               term: '{{ui:locks.incidents.title}}',
@@ -75,7 +75,7 @@ export const locksTopic: HelpTopic = {
           kind: 'terms',
           items: [
             {
-              term: 'User',
+              term: '{{ui:locks.sessions.user}}',
               meaning: 'Il ruolo della sessione.',
             },
             {
@@ -91,7 +91,7 @@ export const locksTopic: HelpTopic = {
               meaning: 'I PID delle sessioni che bloccano questa.',
             },
             {
-              term: 'State',
+              term: '{{ui:locks.sessions.state}}',
               meaning:
                 'Lo stato della sessione, come lo riporta PostgreSQL, per esempio `active` o `idle in transaction`.',
             },
@@ -126,22 +126,22 @@ export const locksTopic: HelpTopic = {
             {
               term: '{{ui:locks.blocking.rootBlocker}}',
               meaning:
-                'Una sessione che blocca altre e non è bloccata a sua volta. La riga riporta blocks the sessions below; not itself blocked.',
+                'Una sessione che blocca altre e non è bloccata a sua volta. La riga riporta: {{ui:locks.blocking.rootRole}}.',
             },
             {
               term: '{{ui:locks.blocking.cycle}}',
               meaning:
-                'La relazione di blocco forma un ciclo. L’albero smette di espandersi a questa sessione, e la riga riporta The blocking relationship forms a cycle; expansion stops at this marker.',
+                'La relazione di blocco forma un ciclo. L’albero smette di espandersi a questa sessione, e la riga riporta {{ui:locks.blocking.cycleNote}}',
             },
             {
-              term: 'Also waits on this blocker',
+              term: 'Attende anche questo bloccante',
               meaning:
                 'Una sessione che attende su un bloccante già mostrato altrove nell’albero. I suoi dettagli compaiono sotto il primo bloccante che la raggiunge.',
             },
             {
               term: '{{ui:locks.blocking.emptyTitle}}',
               meaning:
-                'Lo stato vuoto quando l’ultimo campione non ha sessioni bloccate. Il suo testo dice No blocked sessions were present in the most recent 10-second sample.',
+                'Lo stato vuoto quando l’ultimo campione non ha sessioni bloccate. Il suo testo dice che nell’ultimo campione di 10 secondi non c’erano sessioni bloccate.',
               action:
                 'Non è un errore. Un episodio di blocco più breve dell’intervallo di campionamento può cadere tra due campioni, quindi controlla [{{ui:shell.nav.waitEvents}}](/help/wait-events) per le attese nel tempo.',
             },
@@ -155,7 +155,7 @@ export const locksTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'Ogni nodo dell’albero è un elemento di albero. Freccia destra espande un nodo chiuso che ha figli, freccia sinistra chiude un nodo aperto, e freccia giù e freccia su passano al nodo visibile successivo e precedente. Un nodo con figli ha un pulsante Expand o Collapse, con nome Expand lock session o Collapse lock session seguito dal {{ui:locks.sessions.pid}}.',
+              text: 'Ogni nodo dell’albero è un elemento di albero. Freccia destra espande un nodo chiuso che ha figli, freccia sinistra chiude un nodo aperto, e freccia giù e freccia su passano al nodo visibile successivo e precedente. Un nodo con figli ha un pulsante per espanderlo o chiuderlo, con il {{ui:locks.sessions.pid}} della sessione nel nome.',
             },
           ],
         },
@@ -163,11 +163,11 @@ export const locksTopic: HelpTopic = {
     },
     {
       id: 'activity-tiles',
-      title: 'Attività',
+      title: '{{ui:locks.activity.title}}',
       blocks: [
         {
           kind: 'text',
-          text: 'La vista Activity riassume le connessioni e le transazioni dell’istanza, campionate ogni 10 secondi. Le suddivisioni mostrano le connessioni per stato e per database, e per applicazione quando l’agent le riporta.',
+          text: 'La vista {{ui:locks.activity.title}} riassume le connessioni e le transazioni dell’istanza, campionate ogni 10 secondi. Le suddivisioni mostrano le connessioni per stato e per database, e per applicazione quando l’agent le riporta.',
         },
         {
           kind: 'terms',
@@ -179,7 +179,7 @@ export const locksTopic: HelpTopic = {
             {
               term: '{{ui:locks.activity.saturation}}',
               meaning:
-                'Connessioni in uso come quota di `max_connections`. Lo stato riporta Near max_connections. sopra la soglia dell’80 % della regola dell’advisor `conn.saturation`, e Below the saturation threshold. sotto di essa. Senza un campione del limite la scheda riporta {{ui:locks.activity.noLimitSample}}',
+                'Connessioni in uso come quota di `max_connections`. Lo stato riporta {{ui:locks.activity.saturationNear}} sopra la soglia dell’80 % della regola dell’advisor `conn.saturation`, e {{ui:locks.activity.saturationBelow}} sotto di essa. Senza un campione del limite la scheda riporta {{ui:locks.activity.noLimitSample}}',
               action:
                 'Cerca le sessioni inattive nella vista {{ui:locks.sessions.applicationTitle}}. Quando ce ne sono molte, metti un pooler di connessioni davanti al server. Aumenta `max_connections` solo se la memoria del server lo consente.',
             },
@@ -231,14 +231,14 @@ export const locksTopic: HelpTopic = {
             {
               term: '{{ui:locks.activity.deadlockRate}}',
               meaning:
-                'Deadlock al secondo, la somma del tasso più recente di ogni database. Per identificare le query coinvolte serve l’analisi del log di PostgreSQL.',
+                'Deadlock al secondo, la somma del tasso più recente di ogni database. [{{ui:locks.incidents.title}}](/help/locks#captured-incidents) mostra le sessioni e gli statement dei deadlock visti dall’agent.',
               action:
                 'Leggi i report dei deadlock nel log di PostgreSQL. [{{ui:shell.nav.instanceOverview}}](/help/instance-overview#summary-tiles) descrive la scheda {{ui:instance.overview.tile.deadlocksInRange}}.',
             },
             {
               term: '{{ui:locks.activity.byApplication}}',
               meaning:
-                'Le connessioni dell’istanza raggruppate per nome applicazione. Quando l’agent non riporta i conteggi per applicazione, il blocco mostra Disabled, indica la funzione Per-application activity counts e l’impostazione `checks.activity.by_application`.',
+                'Le connessioni dell’istanza raggruppate per nome applicazione. Quando l’agent non riporta i conteggi per applicazione, il blocco lo dice: indica la funzione {{ui:locks.activity.disabledFeature}} e l’impostazione `checks.activity.by_application`.',
             },
           ],
         },
@@ -268,12 +268,12 @@ export const locksTopic: HelpTopic = {
             {
               term: '{{ui:locks.activity.holderKind}}',
               meaning:
-                'Che cosa trattiene l’orizzonte: una Session, un Replication slot, uno Standby o una Prepared transaction.',
+                'Che cosa trattiene l’orizzonte: una {{ui:locks.xmin.kind.session}}, uno {{ui:locks.xmin.kind.slot}}, uno Standby o una {{ui:locks.xmin.kind.prepared}}.',
             },
             {
               term: '{{ui:locks.sessions.pid}}',
               meaning:
-                'L’identità del holder, con il nome del suo tipo: {{ui:locks.sessions.pid}} per una Session, {{ui:cluster.slots.colName}} per un Replication slot, application_name per uno Standby, Transaction gid per una Prepared transaction.',
+                'L’identità del holder, con il nome del suo tipo: {{ui:locks.sessions.pid}} per una {{ui:locks.xmin.kind.session}}, {{ui:cluster.slots.colName}} per uno {{ui:locks.xmin.kind.slot}}, application_name per uno Standby, {{ui:locks.xmin.identity.prepared}} per una {{ui:locks.xmin.kind.prepared}}.',
               action:
                 'Termina la sessione da [Signal actions](/help/locks#signal-actions) quando la sua transazione può essere persa, oppure lascia che l’applicazione la confermi.',
             },
@@ -285,19 +285,19 @@ export const locksTopic: HelpTopic = {
             {
               term: '{{ui:locks.activity.timeSinceStart}}',
               meaning:
-                'Da quanto tempo esiste il holder: per una Session l’inizio della sua transazione, per una Prepared transaction il momento della preparazione. La cella riporta not measured for this holder kind quando l’agent non invia un orario di inizio.',
+                'Da quanto tempo esiste il holder: per una {{ui:locks.xmin.kind.session}} l’inizio della sua transazione, per una {{ui:locks.xmin.kind.prepared}} il momento della preparazione. La cella riporta {{ui:locks.activity.notMeasured}} quando l’agent non invia un orario di inizio.',
             },
             {
-              term: 'xmin holder unknown: no activity snapshot',
+              term: '{{ui:locks.xmin.pending}}',
               meaning:
                 'Il blocco mostra questo messaggio quando non c’è uno snapshot di attività che indichi il holder.',
             },
             {
-              term: 'Replication slot',
+              term: '{{ui:locks.xmin.kind.slot}}',
               meaning:
                 'Uno slot di replica trattiene l’orizzonte finché il suo consumer non ha confermato le modifiche. Quando il consumer non c’è più, lo slot trattiene orizzonte e WAL.',
               action:
-                'Controlla il WAL che lo slot trattiene in [WAL directory](/help/instance-overview#wal-directory), e il bloat che causa in [Tables and indexes](/help/instance-overview#relations).',
+                'Controlla il WAL che lo slot trattiene in [{{ui:instance.internals.walDirectory}}](/help/instance-overview#wal-directory), e il bloat che causa in [{{ui:instance.relations.section}}](/help/instance-overview#relations).',
             },
           ],
         },
@@ -324,7 +324,7 @@ export const locksTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Le viste {{ui:locks.sessions.applicationTitle}} e pglens sessions mostrano ciascuna una tabella di sessioni, con le colonne {{ui:locks.sessions.pid}}, User, {{ui:locks.sessions.application}}, {{ui:locks.sessions.database}}, {{ui:locks.sessions.client}}, State, {{ui:locks.sessions.wait}}, {{ui:locks.sessions.transactionAge}}, {{ui:locks.sessions.queryAge}} e {{ui:locks.sessions.query}}. La tabella è ordinata per {{ui:locks.sessions.transactionAge}}, dal valore più alto, quindi le transazioni più vecchie vengono per prime. I suoi stati vuoti riportano {{ui:locks.sessions.applicationEmpty}} e {{ui:locks.sessions.pglensEmpty}}.',
+          text: 'Le viste {{ui:locks.sessions.applicationTitle}} e pglens sessions mostrano ciascuna una tabella di sessioni, con le colonne {{ui:locks.sessions.pid}}, {{ui:locks.sessions.user}}, {{ui:locks.sessions.application}}, {{ui:locks.sessions.database}}, {{ui:locks.sessions.client}}, {{ui:locks.sessions.state}}, {{ui:locks.sessions.wait}}, {{ui:locks.sessions.transactionAge}}, {{ui:locks.sessions.queryAge}} e {{ui:locks.sessions.query}}. La tabella è ordinata per {{ui:locks.sessions.transactionAge}}, dal valore più alto, quindi le transazioni più vecchie vengono per prime. I suoi stati vuoti riportano {{ui:locks.sessions.applicationEmpty}} e {{ui:locks.sessions.pglensEmpty}}.',
         },
         {
           kind: 'terms',
@@ -334,7 +334,7 @@ export const locksTopic: HelpTopic = {
               meaning: 'Il process ID della sessione.',
             },
             {
-              term: 'User',
+              term: '{{ui:locks.sessions.user}}',
               meaning: 'Il ruolo della sessione.',
             },
             {
@@ -350,7 +350,7 @@ export const locksTopic: HelpTopic = {
               meaning: 'L’indirizzo client della sessione.',
             },
             {
-              term: 'State',
+              term: '{{ui:locks.sessions.state}}',
               meaning: 'Lo stato della sessione, come lo riporta PostgreSQL.',
             },
             {
@@ -363,7 +363,7 @@ export const locksTopic: HelpTopic = {
               meaning:
                 'Da quanto tempo è aperta la transazione corrente. Un valore alto su una sessione in idle in transaction mantiene i suoi lock e trattiene la pulizia.',
               action:
-                'Apri i dettagli della sessione e leggi il suo State. Usa [Signal actions](/help/locks#signal-actions) solo dopo aver controllato l’applicazione.',
+                'Apri i dettagli della sessione e leggi il suo {{ui:locks.sessions.state}}. Usa [Signal actions](/help/locks#signal-actions) solo dopo aver controllato l’applicazione.',
             },
             {
               term: '{{ui:locks.sessions.queryAge}}',
@@ -494,7 +494,7 @@ export const locksTopic: HelpTopic = {
                 'Se la sessione è una connessione applicativa o una connessione pglens, mostrato dal badge di origine.',
             },
             {
-              term: 'State',
+              term: '{{ui:locks.sessions.state}}',
               meaning: 'Lo stato della sessione, come lo riporta PostgreSQL.',
             },
             {
@@ -531,7 +531,7 @@ export const locksTopic: HelpTopic = {
               meaning: 'Il nome dell’applicazione della sessione.',
             },
             {
-              term: 'User',
+              term: '{{ui:locks.sessions.user}}',
               meaning: 'Il ruolo della sessione.',
             },
             {
@@ -548,7 +548,7 @@ export const locksTopic: HelpTopic = {
               meaning: 'I PID delle sessioni che bloccano questa.',
             },
             {
-              term: 'Blocking',
+              term: '{{ui:locks.view.overview}}',
               meaning: 'I PID delle sessioni che questa blocca.',
             },
             {
@@ -569,7 +569,7 @@ export const locksTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Due azioni agiscono su una sessione. Compaiono nell’{{ui:locks.blocking.title}}, nei dettagli della sessione e sotto il blocco della pulizia più vecchio. {{ui:locks.signal.cancelQuery}} chiede al server di annullare la query che la sessione esegue, con `pg_cancel_backend`, e la sessione resta connessa. {{ui:locks.signal.terminateBackend}} termina la sessione, con `pg_terminate_backend`. Entrambe agiscono solo su client backend. Per un processo che non è un client backend le azioni non sono disponibili, e la nota riporta Signal actions unavailable: {{ui:locks.sessions.pid}} … is not a client backend.',
+          text: 'Due azioni agiscono su una sessione. Compaiono nell’{{ui:locks.blocking.title}}, nei dettagli della sessione e sotto il blocco della pulizia più vecchio. {{ui:locks.signal.cancelQuery}} chiede al server di annullare la query che la sessione esegue, con `pg_cancel_backend`, e la sessione resta connessa. {{ui:locks.signal.terminateBackend}} termina la sessione, con `pg_terminate_backend`. Entrambe agiscono solo su client backend. Per un processo che non è un client backend le azioni non sono disponibili, e la nota lo dice, con il {{ui:locks.sessions.pid}}.',
         },
         {
           kind: 'terms',
@@ -623,7 +623,7 @@ export const locksTopic: HelpTopic = {
         {
           kind: 'steps',
           items: [
-            'Trova la sessione nell’{{ui:locks.blocking.title}}, e leggi il suo State, {{ui:locks.blocking.waitDuration}} e {{ui:locks.sessions.query}}.',
+            'Trova la sessione nell’{{ui:locks.blocking.title}}, e leggi il suo {{ui:locks.sessions.state}}, {{ui:locks.blocking.waitDuration}} e {{ui:locks.sessions.query}}.',
             'Scegli {{ui:locks.signal.cancelQuery}} per una query in esecuzione che vuoi fermare, oppure {{ui:locks.signal.terminateBackend}} quando la sessione stessa deve terminare.',
             'Leggi la finestra di dialogo, poi conferma con il pulsante con lo stesso nome, oppure scegli {{ui:locks.signal.keepRunning}}.',
             'Controlla l’esito in {{ui:locks.signal.viewAudit}}.',
@@ -642,7 +642,7 @@ export const locksTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Il watcher dell’agent legge `pg_locks` e `pg_stat_activity`, in sola lettura, quando ASH vede un’attesa su lock, una transazione lunga o una query lunga, e registra ciò che trova come evento. La vista {{ui:locks.incidents.title}} elenca quegli eventi degli ultimi 7 giorni per questo server, dal più recente, al massimo 100. Selezionane uno per leggerlo per intero: la tabella e la riga (ctid), il lock mode, l’attesa più lunga, chi ha atteso chi, e ogni sessione con utente, applicazione, client, stato, tempi, la riga e le tabelle che teneva, e il suo statement, che Copy copia. La notifica dell’alert riporta la stessa tabella e i primi statement.',
+          text: 'Il watcher dell’agent legge `pg_locks` e `pg_stat_activity`, in sola lettura, quando ASH vede un’attesa su lock, una transazione lunga o una query lunga, e registra ciò che trova come evento. La vista {{ui:locks.incidents.title}} elenca quegli eventi degli ultimi 7 giorni per questo server, dal più recente, al massimo 100. Selezionane uno per leggerlo per intero: la tabella e la riga (ctid), il lock mode, l’attesa più lunga, chi ha atteso chi, e ogni sessione con utente, applicazione, client, stato, tempi, la riga e le tabelle che teneva, e il suo statement, che {{ui:shell.copy.label}} copia. La notifica dell’alert riporta la stessa tabella e i primi statement.',
         },
         {
           kind: 'text',
@@ -673,21 +673,21 @@ export const locksTopic: HelpTopic = {
               term: '{{ui:locks.blocking.selectInstance}}',
               meaning: 'La pagina mostra questo messaggio quando non è selezionata alcuna istanza.',
               action:
-                'Apri la pagina dalla tab {{ui:shell.nav.locks}} sotto l’intestazione di un’istanza.',
+                'Apri un’istanza, poi la voce {{ui:shell.nav.locks}} nel gruppo {{ui:shell.nav.instance}} della barra laterale.',
             },
             {
-              term: 'No lock sample has been stored for this instance yet.',
+              term: 'Nessun campione dei lock è ancora stato salvato per questa istanza.',
               meaning:
                 'L’albero dei blocchi non ha ancora alcun campione. I lock vengono campionati ogni 10 secondi, e gli episodi più brevi possono sfuggire.',
               action:
-                'Verifica che l’agent sia in esecuzione e raggiunga il server. L’intestazione di [{{ui:shell.nav.instanceOverview}}](/help/instance-overview#header) mostra l’ora di Last seen.',
+                'Verifica che l’agent sia in esecuzione e raggiunga il server. L’intestazione di [{{ui:shell.nav.instanceOverview}}](/help/instance-overview#header) mostra l’ora di {{ui:instance.header.label.lastSeen}}.',
             },
             {
               term: '{{ui:locks.blocking.staleData}}',
               meaning:
                 'L’ultimo campione dei lock è più vecchio di 20 secondi. Le azioni sui segnali restano disabilitate.',
               action:
-                'Controlla il valore Last seen nell’intestazione dell’istanza. Un Last seen fermo significa che l’agent non sta riportando.',
+                'Controlla il valore {{ui:instance.header.label.lastSeen}} nell’intestazione dell’istanza. Un {{ui:instance.header.label.lastSeen}} fermo significa che l’agent non sta riportando.',
             },
             {
               term: '{{ui:locks.activity.staleData}}',
@@ -710,7 +710,8 @@ export const locksTopic: HelpTopic = {
             },
             {
               term: '{{ui:locks.activity.noSamples}}',
-              meaning: 'Una suddivisione della vista Activity non ha righe nel campione.',
+              meaning:
+                'Una suddivisione della vista {{ui:locks.activity.title}} non ha righe nel campione.',
               action:
                 'Verifica che l’agent sia in esecuzione e riporti l’istanza. Vedi [{{ui:shell.nav.instanceOverview}}](/help/instance-overview#header).',
             },

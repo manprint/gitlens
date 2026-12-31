@@ -17,7 +17,7 @@ export const instanceOverviewTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The Instance overview page shows one PostgreSQL server as the agent reports it: the header and state, the summary tiles and charts of the selected time range, the host it runs on, its settings and durability, its internals, its tables and indexes, its schema objects, its logical replication and its readiness gaps. The values come from the agent reports stored on the server. The other views of the same server, {{ui:shell.nav.queryPerformance}}, {{ui:shell.nav.waitEvents}} and {{ui:shell.nav.locks}}, are in the Instance group of the sidebar.',
+          text: 'The {{ui:instance.overview.section}} page shows one PostgreSQL server as the agent reports it: the header and state, the summary tiles and charts of the selected time range, the host it runs on, its settings and durability, its internals, its tables and indexes, its schema objects, its logical replication and its readiness gaps. The values come from the agent reports stored on the server. The other views of the same server, {{ui:shell.nav.queryPerformance}}, {{ui:shell.nav.waitEvents}} and {{ui:shell.nav.locks}}, are in the {{ui:shell.nav.instance}} group of the sidebar.',
         },
       ],
       subsections: [
@@ -27,7 +27,7 @@ export const instanceOverviewTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The time range picker sets the window of the charts and of the tiles that cover a range. The default is Last hour. The presets are Last 15 minutes, Last hour, Last 2 hours, Last 4 hours, Last 6 hours, Last 8 hours, Last 24 hours, Last 3 days, Last 7 days, Last 14 days and Last 30 days. Custom time range sets an absolute range in the console time zone, and no range can exceed 30 days.',
+              text: 'The time range picker sets the window of the charts and of the tiles that cover a range. The default is {{ui:shell.range.1h}}. The presets are {{ui:shell.range.15m}}, {{ui:shell.range.1h}}, {{ui:shell.range.2h}}, {{ui:shell.range.4h}}, {{ui:shell.range.6h}}, {{ui:shell.range.8h}}, {{ui:instance.internals.col.growth24h}}, {{ui:shell.range.3d}}, {{ui:instance.internals.col.growth7d}}, {{ui:shell.range.14d}} and {{ui:shell.range.30d}}. {{ui:shell.range.customButton}} sets an absolute range in the console time zone, and no range can exceed 30 days.',
             },
           ],
         },
@@ -37,7 +37,7 @@ export const instanceOverviewTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The Database select sets the database of the per-database figures. When activity data is available, it starts on the most active monitored database. The {{ui:instance.overviewCharts.group.workload.title}} and {{ui:instance.overviewCharts.group.memoryIo.title}} charts and the {{ui:instance.overview.tile.transactions}} tile use the selected database. The {{ui:instance.overviewCharts.card.connections.title}} and {{ui:instance.overviewCharts.group.walCheckpoints.title}} charts cover the whole instance, and the Queries and {{ui:instance.overviewCharts.group.tablesIndexes.title}} charts cover every database of the instance.',
+              text: 'The Database select sets the database of the per-database figures. When activity data is available, it starts on the most active monitored database. The {{ui:instance.overviewCharts.group.workload.title}} and {{ui:instance.overviewCharts.group.memoryIo.title}} charts and the {{ui:instance.overview.tile.transactions}} tile use the selected database. The {{ui:instance.overviewCharts.card.connections.title}} and {{ui:instance.overviewCharts.group.walCheckpoints.title}} charts cover the whole instance, and the {{ui:instance.overviewCharts.group.queries.title}} and {{ui:instance.overviewCharts.group.tablesIndexes.title}} charts cover every database of the instance.',
             },
             {
               kind: 'terms',
@@ -47,9 +47,9 @@ export const instanceOverviewTopic: HelpTopic = {
                   meaning: 'The database whose per-database figures the page shows.',
                 },
                 {
-                  term: 'No monitored databases',
+                  term: '{{ui:instance.dbsel.noMonitored}}',
                   meaning:
-                    'The empty state shown in place of the select. Its text reads: This instance has no database available for per-database metrics.',
+                    'The empty state shown in place of the select. Its text reads: {{ui:instance.dbsel.noMonitoredDescription}}',
                   action:
                     'Check the `databases.max` budget and the `include` filter in the agent configuration.',
                 },
@@ -65,31 +65,31 @@ export const instanceOverviewTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The header starts with the eyebrow Server, then the title, the subtitle and the freshness badge. The title is the display name of the instance when one is set; the address then moves to the subtitle. The subtitle shows the state badge, the address when a display name is set, and an ID button that copies the instance id, shown in its tooltip. Below the title, five cells show Role, PostgreSQL, {{ui:instance.header.label.tier}}, Last seen and {{ui:instance.header.label.cluster}}. The {{ui:instance.header.slowest}} button opens that page filtered to this instance.',
+          text: 'The header starts with the eyebrow Server, then the title, the subtitle and the freshness badge. The title is the display name of the instance when one is set; the address then moves to the subtitle. The subtitle shows the state badge, the address when a display name is set, and an ID button that copies the instance id, shown in its tooltip. Below the title, five cells show {{ui:instance.header.label.role}}, PostgreSQL, {{ui:instance.header.label.tier}}, {{ui:instance.header.label.lastSeen}} and {{ui:instance.header.label.cluster}}. The {{ui:instance.header.slowest}} button opens that page filtered to this instance.',
         },
         {
           kind: 'terms',
           items: [
             {
-              term: 'up',
+              term: '{{ui:instance.header.up}}',
               meaning: 'The instance is reported as up.',
             },
             {
-              term: 'down',
+              term: '{{ui:instance.header.down}}',
               meaning:
                 'The instance is reported as down. The warning below the header reads: {{ui:instance.header.downNotice}}',
               action:
                 'Check that the agent runs on the host and reaches the server. The values stop updating until the agent reports again.',
             },
             {
-              term: 'Role',
+              term: '{{ui:instance.header.label.role}}',
               meaning:
                 'The role reported by the agent, as a badge. The value unknown appears when no role is reported.',
             },
             {
-              term: 'standby (read-only)',
+              term: '{{ui:instance.header.standbyReadOnly}}',
               meaning:
-                'The callout shown when the role is standby. Its Replay lag reads loading while the lag is read, unavailable when it cannot be read, a duration when it is measured, and Unknown with the reason {{ui:instance.header.replayNotMeasured}}',
+                'The callout shown when the role is standby. Its {{ui:shell.topology.replayLag}} reads {{ui:instance.header.replayLoading}} while the lag is read, {{ui:instance.header.replayUnavailable}} when it cannot be read, a duration when it is measured, and {{ui:cluster.common.unknown}} with the reason {{ui:instance.header.replayNotMeasured}}',
               action:
                 'When the lag grows, check the network between the primary and this standby, and whether replay is paused, as described in [{{ui:instance.internals.walReplay}}](/help/instance-overview#wal-replay).',
             },
@@ -103,7 +103,7 @@ export const instanceOverviewTopic: HelpTopic = {
                 'The permission tier the agent has on this instance. Cancelling or ending sessions needs permission tier T2, granted with `monitoring_user.sql -v tier1=1 -v tier2=1`, see [{{ui:shell.nav.locks}}](/help/locks).',
             },
             {
-              term: 'Last seen',
+              term: '{{ui:instance.header.label.lastSeen}}',
               meaning:
                 'The time of the last report the server received from the agent for this instance, in the console time zone.',
             },
@@ -127,7 +127,7 @@ export const instanceOverviewTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The Instance group of the sidebar switches between four views of the same instance; a database chosen on one view stays the scope of the others.',
+          text: 'The {{ui:shell.nav.instance}} group of the sidebar switches between four views of the same instance; a database chosen on one view stays the scope of the others.',
         },
         {
           kind: 'terms',
@@ -171,7 +171,7 @@ export const instanceOverviewTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The {{ui:instance.section.overview}} tab opens with a row of summary tiles. The tiles whose label ends in in range cover the selected time range.',
+          text: 'The {{ui:instance.section.overview}} tab opens with a row of summary tiles. The tiles whose label ends with “in range” cover the selected time range.',
         },
         {
           kind: 'terms',
@@ -195,7 +195,7 @@ export const instanceOverviewTopic: HelpTopic = {
               meaning:
                 'Share of page reads found in shared buffers, the memory cache of PostgreSQL, rather than read from disk or the operating system cache. The advisor rule `query.cache_miss_high` flags a statement with more than 1000 calls whose share of shared block reads is above 30 %.',
               action:
-                'When the ratio falls while reads grow, open [{{ui:instance.header.slowest}}](/help/slowest-queries) to find the statements that read the most, then check their indexes in [Index analysis](/help/indexes).',
+                'When the ratio falls while reads grow, open [{{ui:instance.header.slowest}}](/help/slowest-queries) to find the statements that read the most, then check their indexes in [{{ui:shell.nav.indexAnalysis}}](/help/indexes).',
             },
             {
               term: '{{ui:instance.overview.tile.walInRange}}',
@@ -205,9 +205,9 @@ export const instanceOverviewTopic: HelpTopic = {
             {
               term: '{{ui:instance.overview.tile.checkpointsInRange}}',
               meaning:
-                'Timed and Requested checkpoints during the range. The chart {{ui:instance.overviewCharts.card.checkpoints.title}} in {{ui:instance.overviewCharts.group.walCheckpoints.title}} shows them over time.',
+                '{{ui:instance.overviewCharts.line.timed}} and {{ui:instance.overviewCharts.line.requested}} checkpoints during the range. The chart {{ui:instance.overviewCharts.card.checkpoints.title}} in {{ui:instance.overviewCharts.group.walCheckpoints.title}} shows them over time.',
               action:
-                'When Requested checkpoints dominate, WAL fills faster than `max_wal_size` allows. Check the {{ui:instance.overviewCharts.group.walCheckpoints.title}} charts before you raise `max_wal_size`.',
+                'When {{ui:instance.overviewCharts.line.requested}} checkpoints dominate, WAL fills faster than `max_wal_size` allows. Check the {{ui:instance.overviewCharts.group.walCheckpoints.title}} charts before you raise `max_wal_size`.',
             },
             {
               term: '{{ui:instance.overview.tile.tempBytesInRange}}',
@@ -236,7 +236,7 @@ export const instanceOverviewTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Below the tiles, the charts are in five groups: {{ui:instance.overviewCharts.group.workload.title}}, {{ui:instance.overviewCharts.group.memoryIo.title}}, {{ui:instance.overviewCharts.group.walCheckpoints.title}}, Queries and {{ui:instance.overviewCharts.group.tablesIndexes.title}}. Each chart names the sampling interval at which the agent samples the data that feeds it.',
+          text: 'Below the tiles, the charts are in five groups: {{ui:instance.overviewCharts.group.workload.title}}, {{ui:instance.overviewCharts.group.memoryIo.title}}, {{ui:instance.overviewCharts.group.walCheckpoints.title}}, {{ui:instance.overviewCharts.group.queries.title}} and {{ui:instance.overviewCharts.group.tablesIndexes.title}}. Each chart names the sampling interval at which the agent samples the data that feeds it.',
         },
       ],
       subsections: [
@@ -259,7 +259,7 @@ export const instanceOverviewTopic: HelpTopic = {
                     'Read the errors in the server log and in the application that aborts the transactions.',
                 },
                 {
-                  term: 'Connections',
+                  term: '{{ui:instance.overviewCharts.card.connections.title}}',
                   meaning:
                     'Connections of the whole instance, with the {{ui:instance.overviewCharts.line.configuredMaximum}} line. Sampled every 10 s. The advisor rule `conn.saturation` warns above 80 % of the connections that `max_connections` allows.',
                   action:
@@ -314,7 +314,7 @@ export const instanceOverviewTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The WAL & checkpoints group shows the write-ahead log generated by the whole instance, and the checkpoints that flush it to disk.',
+              text: 'The {{ui:instance.overviewCharts.group.walCheckpoints.title}} group shows the write-ahead log generated by the whole instance, and the checkpoints that flush it to disk.',
             },
             {
               kind: 'terms',
@@ -326,16 +326,17 @@ export const instanceOverviewTopic: HelpTopic = {
                 },
                 {
                   term: '{{ui:instance.overviewCharts.card.checkpoints.title}}',
-                  meaning: 'Timed and Requested checkpoints. Sampled every 30 s.',
+                  meaning:
+                    '{{ui:instance.overviewCharts.line.timed}} and {{ui:instance.overviewCharts.line.requested}} checkpoints. Sampled every 30 s.',
                   action:
-                    'When Requested checkpoints dominate, WAL fills faster than `max_wal_size` allows. Check the {{ui:instance.overviewCharts.group.walCheckpoints.title}} charts before you raise `max_wal_size`.',
+                    'When {{ui:instance.overviewCharts.line.requested}} checkpoints dominate, WAL fills faster than `max_wal_size` allows. Check the {{ui:instance.overviewCharts.group.walCheckpoints.title}} charts before you raise `max_wal_size`.',
                 },
                 {
                   term: '{{ui:instance.overviewCharts.card.checkpointTime.title}}',
                   meaning:
-                    'Time spent writing and syncing files during checkpoints, from the Write and Sync series. Sampled every 30 s.',
+                    'Time spent writing and syncing files during checkpoints, from the {{ui:instance.overviewCharts.line.write}} and {{ui:instance.overviewCharts.line.sync}} series. Sampled every 30 s.',
                   action:
-                    'When these times grow together with Requested checkpoints, check the storage latency with the tools of the operating system.',
+                    'When these times grow together with {{ui:instance.overviewCharts.line.requested}} checkpoints, check the storage latency with the tools of the operating system.',
                 },
               ],
             },
@@ -343,11 +344,11 @@ export const instanceOverviewTopic: HelpTopic = {
         },
         {
           id: 'chart-queries',
-          title: 'Queries',
+          title: '{{ui:instance.overviewCharts.group.queries.title}}',
           blocks: [
             {
               kind: 'text',
-              text: 'The Queries group shows the statements tracked by `pg_stat_statements` in every database of the instance. Sampled every 60 s.',
+              text: 'The {{ui:instance.overviewCharts.group.queries.title}} group shows the statements tracked by `pg_stat_statements` in every database of the instance. Sampled every 60 s.',
             },
             {
               kind: 'terms',
@@ -395,12 +396,12 @@ export const instanceOverviewTopic: HelpTopic = {
                   meaning:
                     'Sequential scans and {{ui:instance.overviewCharts.card.indexScans.title}} on the tracked tables.',
                   action:
-                    'When sequential scans grow on a large table, check its indexes in [Index analysis](/help/indexes) and the statements that scan it in [{{ui:instance.header.slowest}}](/help/slowest-queries).',
+                    'When sequential scans grow on a large table, check its indexes in [{{ui:shell.nav.indexAnalysis}}](/help/indexes) and the statements that scan it in [{{ui:instance.header.slowest}}](/help/slowest-queries).',
                 },
                 {
                   term: '{{ui:instance.overviewCharts.card.tupleChurn.title}}',
                   meaning:
-                    'Rows {{ui:instance.overviewCharts.line.inserted}}, Updated, {{ui:instance.overviewCharts.line.hotUpdated}} and {{ui:instance.overviewCharts.line.deleted}} on the tracked tables. A HOT update keeps the new row version on the same page, so the indexes need no new entry for it.',
+                    'Rows {{ui:instance.overviewCharts.line.inserted}}, {{ui:instance.overviewCharts.line.updated}}, {{ui:instance.overviewCharts.line.hotUpdated}} and {{ui:instance.overviewCharts.line.deleted}} on the tracked tables. A HOT update keeps the new row version on the same page, so the indexes need no new entry for it.',
                 },
                 {
                   term: '{{ui:instance.overviewCharts.card.deadTuples.title}}',
@@ -410,10 +411,10 @@ export const instanceOverviewTopic: HelpTopic = {
                     'A line that keeps rising means vacuum does not keep up. Check the {{ui:instance.relations.col.deadRatio}} of the tables in [{{ui:instance.relations.section}}](/help/instance-overview#relations).',
                 },
                 {
-                  term: 'Index size',
+                  term: '{{ui:instance.overviewCharts.card.indexSize.title}}',
                   meaning: 'Size of the tracked indexes, summed over every database.',
                   action:
-                    'The advisor rule `index.unused` reports an index that had no scans in the observed history. Verify it in [Index analysis](/help/indexes) before you drop it.',
+                    'The advisor rule `index.unused` reports an index that had no scans in the observed history. Verify it in [{{ui:shell.nav.indexAnalysis}}](/help/indexes) before you drop it.',
                 },
               ],
             },
@@ -522,18 +523,18 @@ export const instanceOverviewTopic: HelpTopic = {
                   meaning: 'The load average over 1, 5 and 15 minutes.',
                 },
                 {
-                  term: 'Memory',
+                  term: '{{ui:instance.host.chart.memoryTitle}}',
                   meaning: 'Memory of the host over the range.',
                 },
                 {
                   term: '{{ui:instance.host.chart.swapTitle}}',
                   meaning:
-                    '{{ui:instance.host.chart.swapTitle}} of the host over the range. When no swap is configured, the chart is replaced by the note No swap is configured.',
+                    '{{ui:instance.host.chart.swapTitle}} of the host over the range. When no swap is configured, the chart is replaced by a note that says so.',
                 },
                 {
                   term: '{{ui:instance.host.chart.filesystemTitle}}',
                   meaning:
-                    'Free space of the filesystem that holds the data directory. When the disk is not measured, the chart is replaced by the note {{ui:instance.host.chart.filesystemTitle}} metrics need the PostgreSQL data directory mounted read-only at the same path in the agent container.',
+                    'Free space of the filesystem that holds the data directory. When the disk is not measured, the chart is replaced by the note {{ui:instance.host.chart.filesystemHint}}',
                 },
               ],
             },
@@ -642,30 +643,30 @@ export const instanceOverviewTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The table {{ui:instance.settings.observed}} lists the settings whose value changed since the date in the {{ui:instance.settings.changedSince}} control. The search field {{ui:instance.settings.search}} and the Source and State filters change only what the table shows. A cell reads {{ui:instance.settings.unitNotReported}}, Source was not reported. or {{ui:instance.settings.contextNotReported}} when the agent sent no value for it.',
+              text: 'The table {{ui:instance.settings.observed}} lists the settings whose value changed since the date in the {{ui:instance.settings.changedSince}} control. The search field {{ui:instance.settings.search}} and the {{ui:instance.settings.col.source}} and {{ui:instance.catalog.common.state}} filters change only what the table shows. A cell reads {{ui:instance.settings.unitNotReported}}, {{ui:instance.host.sourceNotReported}} or {{ui:instance.settings.contextNotReported}} when the agent sent no value for it.',
             },
             {
               kind: 'terms',
               items: [
                 {
-                  term: 'Name',
+                  term: '{{ui:instance.settings.col.name}}',
                   meaning: 'The setting name.',
                 },
                 {
-                  term: 'Value',
+                  term: '{{ui:instance.settings.col.value}}',
                   meaning: 'The value of the setting.',
                 },
                 {
-                  term: 'Unit',
+                  term: '{{ui:instance.settings.col.unit}}',
                   meaning: 'The unit of the value.',
                 },
                 {
-                  term: 'Source',
+                  term: '{{ui:instance.settings.col.source}}',
                   meaning:
-                    'Where the value was set. The Source filter narrows the table to one source.',
+                    'Where the value was set. The {{ui:instance.settings.col.source}} filter narrows the table to one source.',
                 },
                 {
-                  term: 'Context',
+                  term: '{{ui:instance.settings.col.context}}',
                   meaning:
                     'When a change takes effect: some settings need a restart of the server, some a reload of the configuration, others apply to new sessions.',
                 },
@@ -676,13 +677,13 @@ export const instanceOverviewTopic: HelpTopic = {
                 {
                   term: '{{ui:instance.settings.state.pending}}',
                   meaning:
-                    'A State value: the value is set but needs a restart of the server before it takes effect.',
+                    'A {{ui:instance.catalog.common.state}} value: the value is set but needs a restart of the server before it takes effect.',
                   action:
                     'Restart the server in a maintenance window to put a pending value in force.',
                 },
                 {
                   term: '{{ui:instance.settings.state.inForce}}',
-                  meaning: 'A State value: the value is in effect.',
+                  meaning: 'A {{ui:instance.catalog.common.state}} value: the value is in effect.',
                 },
                 {
                   term: '{{ui:instance.settings.changedSince}}',
@@ -690,7 +691,7 @@ export const instanceOverviewTopic: HelpTopic = {
                     'A date control above the table. The button {{ui:instance.settings.useRange}} fills it with the selected time range. The table lists the settings changed since this date.',
                 },
                 {
-                  term: 'No setting changed since the date in {{ui:instance.settings.changedSince}}.',
+                  term: '{{ui:instance.settings.noChangesDescription}}',
                   meaning:
                     'The empty state shown when no setting changed since the date in the {{ui:instance.settings.changedSince}} control.',
                   action:
@@ -729,7 +730,7 @@ export const instanceOverviewTopic: HelpTopic = {
                 {
                   term: 'pg_wal is not listed',
                   meaning:
-                    'The note shown in place of the value when the agent cannot list `pg_wal`: pg_wal is not listed: the monitoring role needs EXECUTE on pg_ls_waldir(), which pg_monitor grants.',
+                    'The note shown in place of the value when the agent cannot list `pg_wal`: {{ui:instance.internals.walNotListed}}',
                 },
               ],
             },
@@ -747,19 +748,19 @@ export const instanceOverviewTopic: HelpTopic = {
         },
         {
           id: 'wal-replay',
-          title: 'WAL replay',
+          title: '{{ui:instance.internals.walReplay}}',
           blocks: [
             {
               kind: 'text',
-              text: 'The {{ui:instance.internals.walReplay}} view shows the replay state of a standby, with the badges paused and running.',
+              text: 'The {{ui:instance.internals.walReplay}} view shows the replay state of a standby, with the badges {{ui:instance.internals.paused}} and {{ui:instance.internals.running}}.',
             },
             {
               kind: 'terms',
               items: [
                 {
-                  term: 'paused',
+                  term: '{{ui:instance.internals.paused}}',
                   meaning:
-                    'The badge paused means WAL replay is paused on this standby: received WAL is not applied until replay resumes.',
+                    'The badge {{ui:instance.internals.paused}} means WAL replay is paused on this standby: received WAL is not applied until replay resumes.',
                   action:
                     'Resume replay with `SELECT pg_wal_replay_resume();` on the standby, once you know why it was paused.',
                 },
@@ -784,15 +785,15 @@ export const instanceOverviewTopic: HelpTopic = {
               kind: 'terms',
               items: [
                 {
-                  term: 'Size',
+                  term: '{{ui:instance.internals.col.size}}',
                   meaning: 'Size on disk of the database.',
                 },
                 {
-                  term: 'Last 24 hours',
+                  term: '{{ui:instance.internals.col.growth24h}}',
                   meaning: 'Size change over the last 24 hours.',
                 },
                 {
-                  term: 'Last 7 days',
+                  term: '{{ui:instance.internals.col.growth7d}}',
                   meaning: 'Size change over the last 7 days.',
                   action:
                     'For a database that grows fast, find its largest tables in [{{ui:instance.relations.section}}](/help/instance-overview#relations) and check their dead rows.',
@@ -832,19 +833,19 @@ export const instanceOverviewTopic: HelpTopic = {
                   meaning: 'Pages read from disk, per second.',
                 },
                 {
-                  term: 'Written',
+                  term: '{{ui:instance.internals.col.written}}',
                   meaning: 'Pages written, per second.',
                 },
                 {
-                  term: 'Zeroed',
+                  term: '{{ui:instance.internals.col.zeroed}}',
                   meaning: 'Pages zeroed, per second.',
                 },
                 {
-                  term: 'Flushes',
+                  term: '{{ui:instance.internals.col.flushes}}',
                   meaning: 'Flushes, per second.',
                 },
                 {
-                  term: 'Truncations',
+                  term: '{{ui:instance.internals.col.truncations}}',
                   meaning: 'Truncations, per second.',
                 },
               ],
@@ -867,11 +868,11 @@ export const instanceOverviewTopic: HelpTopic = {
                   meaning: 'The database the row refers to.',
                 },
                 {
-                  term: 'Files',
+                  term: '{{ui:instance.internals.col.files}}',
                   meaning: 'Temporary files created in this database.',
                 },
                 {
-                  term: 'Written',
+                  term: '{{ui:instance.internals.col.written}}',
                   meaning: 'Bytes written to temporary files in this database.',
                   action:
                     'Find the statements that write to disk in [{{ui:instance.header.slowest}}](/help/slowest-queries). Set a higher `work_mem` for them in their session, or fix their plans.',
@@ -901,7 +902,7 @@ export const instanceOverviewTopic: HelpTopic = {
                   meaning: 'The database where the query was cancelled.',
                 },
                 {
-                  term: 'Reason',
+                  term: '{{ui:instance.internals.col.reason}}',
                   meaning: 'The conflict reason, as the agent reports it.',
                 },
                 {
@@ -937,13 +938,13 @@ export const instanceOverviewTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The {{ui:instance.relations.section}} tab lists the tables, the indexes and the bloat estimates of each monitored database, as the agent last reported them. Its views are Tables, Indexes, {{ui:instance.relations.view.tableBloat}} and {{ui:instance.relations.view.indexBloat}}. Tables and indexes come from the last 15 minutes, and bloat estimates from the last 13 hours. Each list is limited by the top_n setting of its check, such as `checks.table_stats.top_n`, `checks.index_stats.top_n` or `checks.bloat_estimate.top_n`.',
+          text: 'The {{ui:instance.relations.section}} tab lists the tables, the indexes and the bloat estimates of each monitored database, as the agent last reported them. Its views are {{ui:instance.relations.list.tables}}, {{ui:instance.relations.list.indexes}}, {{ui:instance.relations.view.tableBloat}} and {{ui:instance.relations.view.indexBloat}}. Tables and indexes come from the last 15 minutes, and bloat estimates from the last 13 hours. Each list is limited by the top_n setting of its check, such as `checks.table_stats.top_n`, `checks.index_stats.top_n` or `checks.bloat_estimate.top_n`.',
         },
         {
           kind: 'terms',
           items: [
             {
-              term: 'Relation',
+              term: '{{ui:instance.relations.col.relation}}',
               meaning: 'The schema and the name of the table.',
             },
             {
@@ -962,37 +963,37 @@ export const instanceOverviewTopic: HelpTopic = {
                 'Check the last vacuum and analyze times, and whether autovacuum keeps up. Run `VACUUM (ANALYZE)` on the table when its dead rows keep growing.',
             },
             {
-              term: 'Size',
+              term: '{{ui:instance.internals.col.size}}',
               meaning: 'Size of the table.',
             },
             {
-              term: 'Sequential scans',
+              term: '{{ui:instance.relations.col.seqScans}}',
               meaning: 'Sequential scans of the table.',
             },
             {
-              term: 'Index scans',
+              term: '{{ui:instance.relations.col.indexScans}}',
               meaning: 'Index scans of the table.',
             },
             {
               term: '{{ui:instance.relations.col.lastVacuum}}',
               meaning:
-                'When the table was last vacuumed. The text Never vacuumed since the statistics were reset. appears when it has not been vacuumed since then.',
+                'When the table was last vacuumed. The text {{ui:instance.relations.maintenance.neverVacuumed}} appears when it has not been vacuumed since then.',
             },
             {
               term: '{{ui:instance.relations.col.lastAnalyze}}',
               meaning:
-                'When the table was last analyzed. The text Never analysed since the statistics were reset. appears when it has not been analyzed since then.',
+                'When the table was last analyzed. The text {{ui:instance.relations.maintenance.neverAnalysed}} appears when it has not been analyzed since then.',
             },
             {
-              term: 'Index',
-              meaning: 'The name of the index, in the Indexes view.',
+              term: '{{ui:instance.relations.col.index}}',
+              meaning: 'The name of the index, in the {{ui:instance.relations.list.indexes}} view.',
             },
             {
-              term: 'Last scan',
+              term: '{{ui:instance.relations.col.lastScan}}',
               meaning:
-                'When the index was last scanned. The cell reads never since reset when the index had no scan since the statistics were reset, and not available on PostgreSQL 15, which does not report it.',
+                'When the index was last scanned. The cell reads {{ui:instance.relations.lastScan.neverSinceReset}} when the index had no scan since the statistics were reset, and {{ui:instance.relations.lastScan.notAvailable}} before PostgreSQL 16, which does not report it.',
               action:
-                'An index with no scan since the statistics were reset is a candidate to drop. Verify it in [Index analysis](/help/indexes) first.',
+                'An index with no scan since the statistics were reset is a candidate to drop. Verify it in [{{ui:shell.nav.indexAnalysis}}](/help/indexes) first.',
             },
             {
               term: '{{ui:instance.relations.col.realSize}}',
@@ -1014,7 +1015,7 @@ export const instanceOverviewTopic: HelpTopic = {
                 'Use the estimate to choose a rebuild candidate, then measure with {{ui:instance.relations.exact.button}} before you rebuild.',
             },
             {
-              term: 'Method',
+              term: '{{ui:instance.relations.col.method}}',
               meaning: 'How the estimate was computed. pgstattuple measures tables only.',
             },
             {
@@ -1078,7 +1079,7 @@ export const instanceOverviewTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The {{ui:instance.section.catalog}} tab checks objects of each monitored database. Its tabs are {{ui:instance.catalog.tabs.triggers}}, Sequences, {{ui:instance.catalog.tabs.partitions}}, Functions, {{ui:instance.catalog.tabs.securityDefiner}}, Unindexed foreign keys, {{ui:instance.catalog.tabs.extensions}} and {{ui:instance.catalog.tabs.postgis}}.',
+          text: 'The {{ui:instance.section.catalog}} tab checks objects of each monitored database. Its tabs are {{ui:instance.catalog.tabs.triggers}}, {{ui:instance.catalog.table.sequences}}, {{ui:instance.catalog.tabs.partitions}}, {{ui:instance.catalog.table.functions}}, {{ui:instance.catalog.tabs.securityDefiner}}, {{ui:instance.catalog.table.unindexedForeignKeys}}, {{ui:instance.catalog.tabs.extensions}} and {{ui:instance.catalog.tabs.postgis}}.',
         },
       ],
       subsections: [
@@ -1088,13 +1089,13 @@ export const instanceOverviewTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The {{ui:instance.catalog.tabs.triggers}} tab lists the triggers of each monitored database, with Trigger, Table, State, {{ui:instance.catalog.triggers.enforces}}, Fires, Function and {{ui:instance.catalog.triggers.stateSince}}. The filter {{ui:instance.catalog.triggers.disabledOnly}} lists the disabled triggers. The empty state No triggers match these filters appears when the filters hide every trigger, and it suggests trying another database or showing enabled triggers too.',
+              text: 'The {{ui:instance.catalog.tabs.triggers}} tab lists the triggers of each monitored database, with Trigger, {{ui:instance.catalog.common.table}}, {{ui:instance.catalog.common.state}}, {{ui:instance.catalog.triggers.enforces}}, {{ui:instance.catalog.triggers.fires}}, {{ui:instance.catalog.common.function}} and {{ui:instance.catalog.triggers.stateSince}}. The filter {{ui:instance.catalog.triggers.disabledOnly}} lists the disabled triggers. The empty state {{ui:instance.catalog.triggers.noMatchTitle}} appears when the filters hide every trigger, and it suggests trying another database or showing enabled triggers too.',
             },
             {
               kind: 'terms',
               items: [
                 {
-                  term: 'State',
+                  term: '{{ui:instance.catalog.common.state}}',
                   meaning: 'Whether the trigger is enabled or disabled.',
                   action:
                     'When the trigger should run, enable it with `ALTER TABLE table_name ENABLE TRIGGER trigger_name;`. The advisor rule `trigger.user_disabled` reports a disabled user trigger.',
@@ -1105,24 +1106,25 @@ export const instanceOverviewTopic: HelpTopic = {
         },
         {
           id: 'sequences',
-          title: 'Sequences',
+          title: '{{ui:instance.catalog.table.sequences}}',
           blocks: [
             {
               kind: 'text',
-              text: 'The Sequences tab compares the last value of each sequence with the integer type of the column it feeds, in the columns Sequence, Feeds, {{ui:instance.catalog.seq.lastValue}}, Limit, Used and Remaining.',
+              text: 'The {{ui:instance.catalog.table.sequences}} tab compares the last value of each sequence with the integer type of the column it feeds, in the columns {{ui:instance.catalog.seq.sequence}}, {{ui:instance.catalog.seq.feeds}}, {{ui:instance.catalog.seq.lastValue}}, {{ui:instance.catalog.seq.limit}}, {{ui:instance.catalog.seq.used}} and {{ui:instance.catalog.seq.remaining}}.',
             },
             {
               kind: 'terms',
               items: [
                 {
-                  term: 'Remaining',
+                  term: '{{ui:instance.catalog.seq.remaining}}',
                   meaning: 'How many values the sequence can still produce before its limit.',
-                  action: 'When Remaining runs low, plan to change the column to `bigint`.',
+                  action:
+                    'When {{ui:instance.catalog.seq.remaining}} runs low, plan to change the column to `bigint`.',
                 },
                 {
-                  term: 'Not readable.',
+                  term: '{{ui:instance.catalog.seq.notReadable}}',
                   meaning:
-                    'The sequence cannot be read. The reason is either The monitoring role has no SELECT on this sequence: grant it, or run the agent at tier 1., or Reading the sequence waited too long for a lock.',
+                    'The sequence cannot be read. The reason is either {{ui:instance.catalog.seq.unknownHidden}}, or {{ui:instance.catalog.seq.unknownUnread}}',
                   action:
                     'Grant SELECT on the sequence to the monitoring role, or check whether the sequence was locked at that moment.',
                 },
@@ -1136,7 +1138,7 @@ export const instanceOverviewTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The {{ui:instance.catalog.tabs.partitions}} tab lists the partitioned tables with their Key, {{ui:instance.catalog.tabs.partitions}}, {{ui:instance.catalog.part.sizeEstimate}}, {{ui:instance.catalog.part.defaultPartition}}, Invalid indexes and Analyzed.',
+              text: 'The {{ui:instance.catalog.tabs.partitions}} tab lists the partitioned tables with their Key, {{ui:instance.catalog.tabs.partitions}}, {{ui:instance.catalog.part.sizeEstimate}}, {{ui:instance.catalog.part.defaultPartition}}, {{ui:instance.catalog.part.invalidIndexes}} and {{ui:instance.catalog.part.analyzed}}.',
             },
             {
               kind: 'terms',
@@ -1147,7 +1149,7 @@ export const instanceOverviewTopic: HelpTopic = {
                     'The default partition of the table, which takes the rows that match no other partition.',
                 },
                 {
-                  term: 'Invalid indexes',
+                  term: '{{ui:instance.catalog.part.invalidIndexes}}',
                   meaning: 'The number of invalid indexes on the partitioned table.',
                 },
               ],
@@ -1156,21 +1158,21 @@ export const instanceOverviewTopic: HelpTopic = {
         },
         {
           id: 'functions',
-          title: 'Functions',
+          title: '{{ui:instance.catalog.table.functions}}',
           blocks: [
             {
               kind: 'text',
-              text: 'The Functions tab lists the tracked functions with their Language, Calls, {{ui:instance.catalog.fn.ownTime}}, {{ui:instance.catalog.fn.totalTime}} and {{ui:instance.catalog.fn.meanPerCall}}. {{ui:instance.catalog.fn.ownTime}} is the time in the function body, leaving out the functions it calls. {{ui:instance.catalog.fn.totalTime}} includes them.',
+              text: 'The {{ui:instance.catalog.table.functions}} tab lists the tracked functions with their {{ui:instance.catalog.fn.language}}, {{ui:instance.catalog.fn.calls}}, {{ui:instance.catalog.fn.ownTime}}, {{ui:instance.catalog.fn.totalTime}} and {{ui:instance.catalog.fn.meanPerCall}}. {{ui:instance.catalog.fn.ownTime}} is the time in the function body, leaving out the functions it calls. {{ui:instance.catalog.fn.totalTime}} includes them.',
             },
             {
               kind: 'terms',
               items: [
                 {
-                  term: 'Calls',
+                  term: '{{ui:instance.catalog.fn.calls}}',
                   meaning: 'Calls of the function.',
                 },
                 {
-                  term: 'Language',
+                  term: '{{ui:instance.catalog.fn.language}}',
                   meaning: 'The language the function is written in.',
                 },
                 {
@@ -1185,10 +1187,10 @@ export const instanceOverviewTopic: HelpTopic = {
                 {
                   term: '{{ui:instance.catalog.fn.meanPerCall}}',
                   meaning:
-                    'The mean time of one call. The cell reads not called when the function had no call in the window.',
+                    'The mean time of one call. The cell reads {{ui:instance.catalog.fn.notCalled}} when the function had no call in the window.',
                 },
                 {
-                  term: 'No tracked function was called in the window, or track_functions is none.',
+                  term: '{{ui:instance.catalog.fn.emptyDescription}}',
                   meaning:
                     'The empty state shown when no tracked function was called in the window, or when the setting `track_functions` is none.',
                   action:
@@ -1204,7 +1206,7 @@ export const instanceOverviewTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The {{ui:instance.catalog.tabs.securityDefiner}} tab lists the functions declared SECURITY DEFINER, which run with the rights of their owner, with {{ui:instance.catalog.sd.runsAs}} and {{ui:instance.catalog.sd.executableBy}}. {{ui:instance.catalog.sd.executableBy}} reads every role (PUBLIC) when PUBLIC can run the function. The advisor rule `function.secdef_no_search_path` reports a function with no fixed search_path: its severity is critical when the owner is a superuser and PUBLIC can execute the function, otherwise warning.',
+              text: 'The {{ui:instance.catalog.tabs.securityDefiner}} tab lists the functions declared SECURITY DEFINER, which run with the rights of their owner, with {{ui:instance.catalog.sd.runsAs}} and {{ui:instance.catalog.sd.executableBy}}. {{ui:instance.catalog.sd.executableBy}} reads {{ui:instance.catalog.sd.everyRole}} when PUBLIC can run the function. The advisor rule `function.secdef_no_search_path` reports a function with no fixed search_path: its severity is critical when the owner is a superuser and PUBLIC can execute the function, otherwise warning.',
             },
             {
               kind: 'terms',
@@ -1216,7 +1218,7 @@ export const instanceOverviewTopic: HelpTopic = {
                 {
                   term: '{{ui:instance.catalog.sd.executableBy}}',
                   meaning:
-                    'Who can run the function: every role (PUBLIC) when PUBLIC has the execute right.',
+                    'Who can run the function: {{ui:instance.catalog.sd.everyRole}} when PUBLIC has the execute right.',
                   action:
                     'Revoke the execute right from PUBLIC, grant EXECUTE to the roles that need it, and fix the search path.',
                 },
@@ -1236,25 +1238,25 @@ export const instanceOverviewTopic: HelpTopic = {
         },
         {
           id: 'foreign-keys',
-          title: 'Unindexed foreign keys',
+          title: '{{ui:instance.catalog.table.unindexedForeignKeys}}',
           blocks: [
             {
               kind: 'text',
-              text: 'The Unindexed foreign keys tab lists the foreign keys without an index leading with their columns, with Constraint, Columns, References and Table size. The advisor rule `index.fk_unindexed` reports them.',
+              text: 'The {{ui:instance.catalog.table.unindexedForeignKeys}} tab lists the foreign keys without an index leading with their columns, with {{ui:instance.catalog.fk.constraint}}, {{ui:instance.catalog.fk.columns}}, {{ui:instance.catalog.fk.references}} and {{ui:instance.catalog.fk.tableSize}}. The advisor rule `index.fk_unindexed` reports them.',
             },
             {
               kind: 'terms',
               items: [
                 {
-                  term: 'Constraint',
+                  term: '{{ui:instance.catalog.fk.constraint}}',
                   meaning: 'The name of the foreign key constraint.',
                   action:
                     'Create an index on the referencing columns with `CREATE INDEX CONCURRENTLY`, so that writes are not blocked.',
                 },
                 {
-                  term: 'Every foreign key has an index',
+                  term: '{{ui:instance.catalog.fk.emptyTitle}}',
                   meaning:
-                    'The empty state, with the description: No foreign key without an index leading with its columns was reported.',
+                    'The empty state, with the description: {{ui:instance.catalog.fk.emptyDescription}}',
                 },
               ],
             },
@@ -1266,7 +1268,7 @@ export const instanceOverviewTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The {{ui:instance.catalog.tabs.extensions}} tab lists the extensions installed in each monitored database, with Extension, Schema, {{ui:instance.catalog.ext.installed}}, {{ui:instance.catalog.ext.packages}} and Update. The advisor rule `extension.upgrade_available` reports an extension with a newer version available.',
+              text: 'The {{ui:instance.catalog.tabs.extensions}} tab lists the extensions installed in each monitored database, with {{ui:instance.catalog.ext.extension}}, Schema, {{ui:instance.catalog.ext.installed}}, {{ui:instance.catalog.ext.packages}} and {{ui:instance.catalog.ext.update}}. The advisor rule `extension.upgrade_available` reports an extension with a newer version available.',
             },
             {
               kind: 'terms',
@@ -1282,9 +1284,9 @@ export const instanceOverviewTopic: HelpTopic = {
                     'Check the release notes of the extension before you upgrade it with `ALTER EXTENSION extension_name UPDATE;`.',
                 },
                 {
-                  term: 'Update',
+                  term: '{{ui:instance.catalog.ext.update}}',
                   meaning:
-                    'The update state: available when a newer version exists. The text The packages no longer carry it. means the packages no longer provide the installed version, and The versions cannot be compared. means the two versions cannot be compared.',
+                    'The update state: available when a newer version exists. The text {{ui:instance.catalog.ext.packagesMissing}} means the packages no longer provide the installed version, and {{ui:instance.catalog.ext.versionsIncomparable}} means the two versions cannot be compared.',
                 },
               ],
             },
@@ -1292,11 +1294,11 @@ export const instanceOverviewTopic: HelpTopic = {
         },
         {
           id: 'postgis',
-          title: 'Spatial columns',
+          title: '{{ui:instance.catalog.table.spatialColumns}}',
           blocks: [
             {
               kind: 'text',
-              text: 'The {{ui:instance.catalog.tabs.postgis}} tab lists the spatial columns of each monitored database, with Column, Type, SRID, {{ui:instance.catalog.common.rowsEstimate}} and {{ui:instance.catalog.common.spatialIndex}}. Declared without typmod: each value carries its own SRID.',
+              text: 'The {{ui:instance.catalog.tabs.postgis}} tab lists the spatial columns of each monitored database, with {{ui:instance.catalog.common.column}}, {{ui:instance.catalog.common.type}}, SRID, {{ui:instance.catalog.common.rowsEstimate}} and {{ui:instance.catalog.common.spatialIndex}}. {{ui:instance.catalog.spatial.noTypmod}}',
             },
             {
               kind: 'terms',
@@ -1320,15 +1322,15 @@ export const instanceOverviewTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The {{ui:instance.section.logical}} tab shows the subscriptions of this instance, with {{ui:instance.logical.col.subscription}}, State, Database, {{ui:instance.logical.col.publications}}, Slot, {{ui:instance.logical.col.lastMessage}}, {{ui:instance.logical.col.errors}} and Conflicts, and the logical slots, with {{ui:instance.logical.col.decoded}}, {{ui:instance.overview.tile.transactions}}, {{ui:instance.logical.col.spilled}} and {{ui:instance.logical.col.streamed}}. The advisor rules `subscription.disabled`, `subscription.errors` and `subscription.not_receiving` report a disabled subscription, a subscription with errors, and an enabled subscription that is not receiving changes. When the instance has no logical replication, the empty state {{ui:instance.logical.noReplication}} appears.',
+          text: 'The {{ui:instance.section.logical}} tab shows the subscriptions of this instance, with {{ui:instance.logical.col.subscription}}, {{ui:instance.catalog.common.state}}, Database, {{ui:instance.logical.col.publications}}, Slot, {{ui:instance.logical.col.lastMessage}}, {{ui:instance.logical.col.errors}} and {{ui:instance.logical.col.conflicts}}, and the logical slots, with {{ui:instance.logical.col.decoded}}, {{ui:instance.overview.tile.transactions}}, {{ui:instance.logical.col.spilled}} and {{ui:instance.logical.col.streamed}}. The advisor rules `subscription.disabled`, `subscription.errors` and `subscription.not_receiving` report a disabled subscription, a subscription with errors, and an enabled subscription that is not receiving changes. When the instance has no logical replication, the empty state {{ui:instance.logical.noReplication}} appears.',
         },
         {
           kind: 'terms',
           items: [
             {
-              term: 'State',
+              term: '{{ui:instance.catalog.common.state}}',
               meaning:
-                'The state of a subscription: running, not running, silent or disabled. A subscription that is not enabled shows disabled.',
+                'The state of a subscription: {{ui:instance.logical.state.running}}, {{ui:instance.logical.state.notRunning}}, {{ui:instance.logical.state.silent}} or {{ui:instance.logical.state.disabled}}. A subscription that is not enabled shows {{ui:instance.logical.state.disabled}}.',
               action:
                 'For a subscription that is disabled, enable it with `ALTER SUBSCRIPTION subscription_name ENABLE;`. For one that is not receiving changes, check the publisher and the network between the two servers.',
             },
@@ -1354,18 +1356,18 @@ export const instanceOverviewTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The {{ui:instance.section.readiness}} tab lists what is not set up on this server, so some pglens features show less data than they could, and how to close each gap. A warning means a pglens feature is lost or degraded on this server. A note means something is off by design or optional. Each gap shows What you lose and Evidence:, and a fix that requires a restart is marked Requires restart. When nothing is missing, the tab reads Everything pglens can use is set up on this server.',
+          text: 'The {{ui:instance.section.readiness}} tab lists what is not set up on this server, so some pglens features show less data than they could, and how to close each gap. A warning means a pglens feature is lost or degraded on this server. A note means something is off by design or optional. Each gap shows {{ui:readiness.item.impact}} and {{ui:readiness.item.evidence}}, and a fix that requires a restart is marked {{ui:readiness.fix.requiresRestart}}. When nothing is missing, the tab reads {{ui:readiness.section.emptyDescription}}',
         },
         {
           kind: 'terms',
           items: [
             {
-              term: 'What you lose',
+              term: '{{ui:readiness.item.impact}}',
               meaning:
                 'The data or the feature that the gap takes away from pglens on this server.',
             },
             {
-              term: 'Requires restart',
+              term: '{{ui:readiness.fix.requiresRestart}}',
               meaning:
                 'The fix changes a setting that is read only at start, so the agent or the server must restart afterwards. Without a restart the change has no effect.',
             },
@@ -1381,16 +1383,16 @@ export const instanceOverviewTopic: HelpTopic = {
           kind: 'terms',
           items: [
             {
-              term: 'Unknown',
+              term: '{{ui:cluster.common.unknown}}',
               meaning:
-                'A value is missing: the agent sent no value for it. The reason written beside Unknown says why.',
+                'A value is missing: the agent sent no value for it. The reason written beside {{ui:cluster.common.unknown}} says why.',
               action:
-                'Check Last seen in the header: a Last seen that stops moving means the agent is not reporting. When the reason names a missing grant, grant it and wait for the next check.',
+                'Check {{ui:instance.header.label.lastSeen}} in the header: a {{ui:instance.header.label.lastSeen}} that stops moving means the agent is not reporting. When the reason names a missing grant, grant it and wait for the next check.',
             },
             {
-              term: '{{ui:instance.section.host}} collection is local-only.',
+              term: 'Host collection is local-only',
               meaning:
-                'The note in the {{ui:instance.host.section}} section when the host is collected only locally. It says: {{ui:instance.section.host}} collection is local-only. Configure `host_local` in the agent configuration documentation.',
+                'The note in the {{ui:instance.host.section}} section when the host is collected only locally. It says to configure `host_local`, with a link to the documentation of the agent configuration.',
               action:
                 'Set `host_local` in the agent configuration, as the documentation describes.',
             },

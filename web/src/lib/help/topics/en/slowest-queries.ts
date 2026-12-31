@@ -8,7 +8,7 @@ export const slowestQueriesTopic: HelpTopic = {
     'The statements of one server that take the most time, ranked by mean time per call or by total time, with their calls and their share of the listed time.',
   page: {
     path: '/queries',
-    label: 'Open Slowest queries',
+    label: 'Open {{ui:queries.slow.ariaLabel}}',
   },
   sections: [
     {
@@ -68,10 +68,10 @@ export const slowestQueriesTopic: HelpTopic = {
                 {
                   term: 'Time range',
                   meaning:
-                    'Set in the header, with presets such as Last 15 minutes and Last 30 days, or {{ui:shell.range.custom}}. The values on the page cover the selected range.',
+                    'Set in the header, with presets such as {{ui:shell.range.15m}} and {{ui:shell.range.30d}}, or {{ui:shell.range.custom}}. The values on the page cover the selected range.',
                 },
                 {
-                  term: 'Updated',
+                  term: '{{ui:shell.fresh.updatedBefore}}',
                   meaning: 'How long ago the statement data was last updated.',
                 },
               ],
@@ -127,7 +127,7 @@ export const slowestQueriesTopic: HelpTopic = {
     },
     {
       id: 'table',
-      title: 'Slowest queries table',
+      title: '{{ui:queries.slow.ariaLabel}} table',
       blocks: [
         {
           kind: 'text',
@@ -231,14 +231,14 @@ export const slowestQueriesTopic: HelpTopic = {
           kind: 'terms',
           items: [
             {
-              term: 'pg_stat_statements is not available',
+              term: '{{ui:queries.slow.notAvailableTitle}}',
               meaning:
                 'The instance does not report `pg_stat_statements`, so there is nothing to rank.',
               action:
-                'Add `pg_stat_statements` to `shared_preload_libraries`, create the extension, then restart the agent.',
+                'Add `pg_stat_statements` to `shared_preload_libraries`, restart PostgreSQL, then run `CREATE EXTENSION pg_stat_statements` in one monitored database.',
             },
             {
-              term: 'No monitored servers yet',
+              term: '{{ui:queries.slow.noServersTitle}}',
               meaning: 'No instance is monitored yet, so no statement is collected.',
               action:
                 'Set up the pglens agent on a PostgreSQL host to start collecting statements.',
@@ -253,7 +253,7 @@ export const slowestQueriesTopic: HelpTopic = {
             {
               term: 'No statement matches the search',
               meaning:
-                'The title shows the typed term in quotes, followed by “in this range”: the term matches no statement in the selected range.',
+                'The title shows the typed term in quotes: the term matches no statement in the selected range.',
               action: 'Try another term or a wider range, or use {{ui:queries.list.showAll}}.',
             },
             {

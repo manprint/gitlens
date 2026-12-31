@@ -495,7 +495,7 @@ export const instance = {
     'No scan of this index since the statistics were reset.',
   'instance.relations.lastScan.notAvailable': 'not available',
   'instance.relations.lastScan.notAvailableTitle':
-    'PostgreSQL 15 does not report the last scan of an index (pg_stat_user_indexes.last_idx_scan).',
+    'PostgreSQL before 16 does not report the last scan of an index (pg_stat_user_indexes.last_idx_scan).',
   'instance.relations.list.tables': 'Tables',
   'instance.relations.list.indexes': 'Indexes',
   'instance.relations.list.tableBloat': 'Table bloat estimates',

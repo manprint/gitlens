@@ -17,7 +17,7 @@ export const eventsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'La pagina {{ui:alerts.section.events}} risponde a una domanda: cosa è cambiato nella flotta, e quando. Il server registra un evento quando rileva un cambiamento rilevante per l’esercizio, per esempio un nuovo primary o un agent che smette di inviare dati. La pagina mostra questi eventi dal più recente, accanto allo stato degli alert, così un cambiamento e gli alert che ha causato si leggono insieme. L’intervallo di tempo della pagina, salvato nell’indirizzo, seleziona gli eventi mostrati; il valore predefinito arriva dalle preferenze.',
+          text: 'La pagina {{ui:alerts.section.events}} risponde a una domanda: cosa è cambiato nella flotta, e quando. Il server registra un evento quando rileva un cambiamento rilevante per l’esercizio, per esempio un nuovo primario o un agent che smette di inviare dati. La pagina mostra questi eventi dal più recente, accanto allo stato degli alert, così un cambiamento e gli alert che ha causato si leggono insieme. L’intervallo di tempo della pagina, salvato nell’indirizzo, seleziona gli eventi mostrati; il valore predefinito arriva dalle preferenze.',
         },
         {
           kind: 'steps',
@@ -75,12 +75,12 @@ export const eventsTopic: HelpTopic = {
             {
               term: '{{ui:alerts.column.event}}',
               meaning:
-                'Il titolo del tipo di evento, per esempio Failover detected. Un tipo che la console non documenta mostra Unknown event type.',
+                'Il titolo del tipo di evento, per esempio Failover detected. Un tipo che la console non documenta mostra Tipo di evento sconosciuto.',
             },
             {
               term: '{{ui:alerts.column.severity}}',
               meaning:
-                'info, warning o critical, impostato dal tipo di evento. Il colore del badge segue la severità.',
+                'info, warning o critical, impostato dal tipo di evento. Il colore del badge segue la gravità.',
             },
             {
               term: '{{ui:alerts.column.type}}',
@@ -94,12 +94,12 @@ export const eventsTopic: HelpTopic = {
             {
               term: '{{ui:alerts.column.instance}}',
               meaning:
-                'L’istanza coinvolta, come link alla sua pagina. Unknown quando l’evento non indica un’istanza.',
+                'L’istanza coinvolta, come link alla sua pagina. {{ui:cluster.common.unknown}} quando l’evento non indica un’istanza.',
             },
             {
               term: '{{ui:alerts.column.details}}',
               meaning:
-                'Cosa controllare per questo tipo di evento. Alcuni eventi aggiungono dati: failover mostra Old primary e New primary; un azzeramento dei contatori mostra quanti contatori sono stati azzerati e in quale database; un evento di serie scartate spiega che alcune metriche sono state scartate.',
+                'Cosa controllare per questo tipo di evento. Alcuni eventi aggiungono dati: un failover mostra il primario precedente e il nuovo primario; un azzeramento dei contatori mostra quanti contatori sono stati azzerati e in quale database; un evento di serie scartate spiega che alcune metriche sono state scartate.',
             },
           ],
         },
@@ -113,141 +113,141 @@ export const eventsTopic: HelpTopic = {
               kind: 'terms',
               items: [
                 {
-                  term: 'Failover detected',
+                  term: 'Failover rilevato',
                   meaning:
-                    'Il primary è cambiato: un’altra istanza è stata promossa. I dettagli indicano il vecchio e il nuovo primary.',
+                    'Il primario è cambiato: un’altra istanza è stata promossa. I dettagli indicano il vecchio e il nuovo primario.',
                   action:
-                    'Verifica se la promozione era pianificata o causata da un guasto del primary. Conferma i ruoli con i controlli in [Controlli di sola lettura](/help/events#checks).',
+                    'Verifica se la promozione era pianificata o causata da un guasto del primario. Conferma i ruoli con i controlli in [Controlli di sola lettura](/help/events#checks).',
                 },
                 {
-                  term: 'Split brain detected',
+                  term: 'Split brain rilevato',
                   meaning:
-                    'Più di un’istanza del cluster dichiara il ruolo di primary. Due primary possono accettare scritture che non si possono unire.',
-                  action: 'Individua il primary autorevole e degrada l’altro primary.',
+                    'Più di un’istanza del cluster dichiara il ruolo di primario. Due primari possono accettare scritture che non si possono unire.',
+                  action: 'Individua il primario autorevole e degrada l’altro primario.',
                 },
                 {
-                  term: 'Orphan standby',
-                  meaning: 'Uno standby non è collegato al primary del suo cluster.',
+                  term: 'Standby orfano',
+                  meaning: 'Uno standby non è collegato al primario del suo cluster.',
                   action:
-                    'Controlla il primary di riferimento, poi promuovi o ricollega lo standby se serve.',
+                    'Controlla il primario di riferimento, poi promuovi o ricollega lo standby se serve.',
                 },
                 {
-                  term: 'Role changed',
-                  meaning: 'Un’istanza ha cambiato ruolo, per esempio da standby a primary.',
+                  term: 'Ruolo cambiato',
+                  meaning: 'Un’istanza ha cambiato ruolo, per esempio da standby a primario.',
                   action:
                     'Controlla il nuovo ruolo dell’istanza e conferma che il cambio fosse previsto.',
                 },
                 {
-                  term: 'Replication slot inactive',
+                  term: 'Slot di replica inattivo',
                   meaning:
-                    'Uno slot di replica non ha un consumer attivo, e il primary conserva il WAL di cui lo slot ha bisogno.',
+                    'Uno slot di replica non ha un consumer attivo, e il primario conserva il WAL di cui lo slot ha bisogno.',
                   action:
                     'Verifica se lo standby è spento o disconnesso e va ricollegato. Esegui il controllo degli slot in [Controlli di sola lettura](/help/events#checks).',
                 },
                 {
-                  term: 'Replication slot lost WAL',
+                  term: 'Slot di replica senza WAL',
                   meaning:
                     'Lo slot ha perso WAL di cui il suo consumer aveva ancora bisogno. Il consumer non può riprendere dallo slot.',
                   action:
                     'Ricostruisci uno standby fisico, oppure ricrea uno slot logico e risincronizza il suo subscriber. Poi dimensiona `max_slot_wal_keep_size` perché lo slot non si perda di nuovo.',
                 },
                 {
-                  term: 'No primary in cluster',
-                  meaning: 'Nessuna istanza del cluster dichiara il ruolo di primary.',
+                  term: 'Nessun primario nel cluster',
+                  meaning: 'Nessuna istanza del cluster dichiara il ruolo di primario.',
                   action:
-                    'Indaga perché nessuna istanza è primary, e promuovi uno standby se serve.',
+                    'Indaga perché nessuna istanza è primaria, e promuovi uno standby se serve.',
                 },
                 {
-                  term: 'Counter reset detected',
+                  term: 'Azzeramento dei contatori rilevato',
                   meaning:
                     'I contatori cumulativi sono tornati a zero, per esempio dopo `pg_stat_reset()` o un riavvio dell’istanza. L’evento indica quanti contatori sono stati azzerati e in quale database.',
                   action:
                     'Verifica la presenza di `pg_stat_reset()` o di un riavvio dell’istanza. Di solito è previsto.',
                 },
                 {
-                  term: 'Agent down',
+                  term: 'Agent non raggiungibile',
                   meaning: 'L’agent di un’istanza ha smesso di inviare dati.',
                   action:
                     'Controlla i log dell’agent, il container, la raggiungibilità di rete e il server.',
                 },
                 {
-                  term: 'Agent recovered',
+                  term: 'Agent ripristinato',
                   meaning: 'Un agent che aveva smesso di inviare dati ha ripreso a farlo.',
                   action: 'Conferma che l’istanza funzioni normalmente dopo il vuoto di dati.',
                 },
                 {
-                  term: 'Duplicate instance suspected',
+                  term: 'Possibile istanza duplicata',
                   meaning: 'Due agent potrebbero inviare dati con la stessa identità di istanza.',
                   action:
                     'Verifica che l’agent conservi il suo `instance_id` in una memoria persistente.',
                 },
                 {
-                  term: '{{ui:alerts.column.cluster}} identity changed',
+                  term: 'Identità del cluster cambiata',
                   meaning:
                     'Violazione critica dell’invariante I-1: l’identità del cluster non deve mai cambiare.',
                   action:
                     'Indaga l’invariante I-1, e controlla l’identificatore di sistema dell’agent e i log.',
                 },
                 {
-                  term: '{{ui:alerts.column.instance}} unreachable',
+                  term: 'Istanza non raggiungibile',
                   meaning: 'Il server ha smesso di ricevere report dall’istanza.',
                   action: 'Controlla il suo agent e il percorso di rete.',
                 },
                 {
-                  term: '{{ui:alerts.column.instance}} reachable',
+                  term: 'Istanza raggiungibile',
                   meaning: 'I report di un’istanza non raggiungibile sono ripresi.',
                   action: 'Conferma che l’istanza funzioni normalmente dopo il vuoto di dati.',
                 },
                 {
-                  term: 'Series truncated by cardinality budget',
+                  term: 'Serie troncate dal budget di cardinalità',
                   meaning:
                     'Alcune metriche sono state scartate perché l’istanza ha inviato più serie distinte del suo limite.',
                   action:
                     'I dettagli indicano il check e il database. Riduci gli oggetti che riporta, oppure rivedi il suo budget.',
                 },
                 {
-                  term: '{{ui:alerts.column.cluster}} identity conflict',
+                  term: 'Conflitto di identità del cluster',
                   meaning:
                     'L’istanza ha inviato il `cluster_name` configurato invece del suo identificatore di sistema.',
                   action: 'Applica `monitoring_user.sql`, poi allinea `cluster_name`.',
                 },
                 {
-                  term: 'Lock wait captured',
+                  term: 'Attesa di lock catturata',
                   meaning:
                     'L’agent ha visto sessioni in attesa di un lock oltre la sua soglia di sorveglianza. I dettagli indicano la tabella, la riga (`ctid`), il modo del lock e, per ogni sessione, utente, applicazione, statement e la sessione che la blocca.',
                   action:
                     'Trova il bloccante principale, la sessione che non aspetta nessuno. Terminala solo se il suo lavoro si può perdere; altrimenti attendi o correggi l’applicazione che tiene il lock.',
                 },
                 {
-                  term: 'Deadlock captured',
+                  term: 'Deadlock catturato',
                   meaning:
                     'Alcune sessioni si aspettavano a vicenda in un ciclo. PostgreSQL ne annulla una dopo `deadlock_timeout`; l’agent ha catturato il ciclo prima: tabelle, righe e statement.',
                   action:
                     'Non c’è nulla da terminare: il deadlock è già risolto. Fai bloccare le righe nello stesso ordine in ogni transazione, per esempio per chiave primaria.',
                 },
                 {
-                  term: 'Long query captured',
+                  term: 'Query lunga catturata',
                   meaning:
                     'Uno statement è in esecuzione da più della soglia di sorveglianza. I dettagli riportano lo statement, la sua durata e la sessione.',
                   action:
-                    'Controlla il suo piano in Query plans. Annullalo solo se non deve terminare.',
+                    'Controlla il suo piano in [{{ui:shell.nav.queryPerformance}}](/help/query-performance#execution-plan). Annullala solo se non deve terminare.',
                 },
                 {
-                  term: 'Idle in transaction captured',
+                  term: 'Idle in transaction catturato',
                   meaning:
                     'Una sessione ha aperto una transazione e poi non ha fatto nulla. Tiene i suoi lock e frena il vacuum.',
                   action:
                     'Correggi l’applicazione che non fa commit, oppure imposta `idle_in_transaction_session_timeout`.',
                 },
                 {
-                  term: 'Long transaction captured',
+                  term: 'Transazione lunga catturata',
                   meaning:
                     'Una transazione è rimasta aperta oltre la soglia di sorveglianza. I dettagli indicano la sessione, le tabelle che blocca e quanto frena il vacuum (età di xmin).',
                   action:
                     'Chiedi al responsabile della sessione di fare commit, oppure terminala se il suo lavoro si può perdere.',
                 },
                 {
-                  term: 'Unknown event type',
+                  term: 'Tipo di evento sconosciuto',
                   meaning:
                     'Il tipo non è documentato nella console. La colonna {{ui:alerts.column.type}} mostra il tipo grezzo.',
                   action: 'Esamina il tipo grezzo dell’evento e il suo payload prima di agire.',
@@ -271,12 +271,12 @@ export const eventsTopic: HelpTopic = {
             },
             {
               kind: 'sql',
-              label: 'Elenca gli standby visti dal primary (eseguire sul primary)',
+              label: 'Elenca gli standby visti dal primario (eseguire sul primario)',
               code: 'SELECT application_name, state, sync_state FROM pg_stat_replication;',
             },
             {
               kind: 'sql',
-              label: 'Controlla lo stato degli slot di replica (eseguire sul primary)',
+              label: 'Controlla lo stato degli slot di replica (eseguire sul primario)',
               code: 'SELECT slot_name, active, restart_lsn, wal_status FROM pg_replication_slots;',
             },
           ],
@@ -289,7 +289,7 @@ export const eventsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'La tab {{ui:alerts.section.alertStatus}} elenca gli alert caricati per la pagina, ciascuno con severità, stato e soppressione. Usala per vedere subito quali alert sono in firing e se sono silenziati. Usa la stessa lista di alert della pagina {{ui:alerts.section.alerts}}, quindi vale anche qui il limite di 500 alert.',
+          text: 'La tab {{ui:alerts.section.alertStatus}} elenca gli alert caricati per la pagina, ciascuno con severità, stato e soppressione. Usala per vedere subito quali alert sono in corso e se sono silenziati. Usa la stessa lista di alert della pagina {{ui:alerts.section.alerts}}, quindi vale anche qui il limite di 500 alert.',
         },
         {
           kind: 'terms',
@@ -304,12 +304,13 @@ export const eventsTopic: HelpTopic = {
             },
             {
               term: '{{ui:alerts.column.state}}',
-              meaning: 'firing o resolved, come nella pagina {{ui:alerts.section.alerts}}.',
+              meaning:
+                '{{ui:alerts.state.firing}} o {{ui:alerts.state.resolved}}, come nella pagina {{ui:alerts.section.alerts}}.',
             },
             {
               term: '{{ui:alerts.filter.suppression}}',
               meaning:
-                '{{ui:alerts.status.suppressed}} quando un silenziamento attivo corrisponde all’alert, {{ui:alerts.filter.notSuppressed}} altrimenti. Unknown quando non è stato possibile caricare i silenziamenti.',
+                '{{ui:alerts.status.suppressed}} quando un silenziamento attivo corrisponde all’alert, {{ui:alerts.filter.notSuppressed}} altrimenti. {{ui:cluster.common.unknown}} quando non è stato possibile caricare i silenziamenti.',
               action:
                 'Per un alert {{ui:alerts.status.suppressed}}, leggi il suo silenziamento in [{{ui:shell.nav.silences}}](/help/silences#overview) e decidi se vale ancora.',
             },

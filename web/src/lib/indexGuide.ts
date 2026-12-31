@@ -52,7 +52,7 @@ export const FLAG_GUIDE: Readonly<Record<FlagLabel, FlagGuide>> = {
     },
     action: {
       en: 'Make sure no rare job (month-end report, yearly batch) needs it, then drop it from the Cleanup tab. Keep its CREATE statement to undo.',
-      it: 'Verifica che nessun job raro (report di fine mese, batch annuale) lo usi, poi eliminalo dalla tab Cleanup. Conserva il suo CREATE per poter tornare indietro.',
+      it: 'Verifica che nessun job raro (report di fine mese, batch annuale) lo usi, poi eliminalo dalla tab Pulizia. Conserva il suo CREATE per poter tornare indietro.',
     },
   },
   duplicate: {
@@ -63,7 +63,7 @@ export const FLAG_GUIDE: Readonly<Record<FlagLabel, FlagGuide>> = {
     },
     action: {
       en: 'Keep one (the Cleanup tab names which) and drop the other. If both are unique, drop the one that does not back a constraint.',
-      it: 'Tienine uno (la tab Cleanup indica quale) ed elimina l’altro. Se sono entrambi unique, elimina quello che non sostiene un constraint.',
+      it: 'Tienine uno (la tab Pulizia indica quale) ed elimina l’altro. Se sono entrambi unique, elimina quello che non sostiene un constraint.',
     },
   },
   'redundant prefix': {

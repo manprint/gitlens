@@ -136,7 +136,7 @@ export const locks = {
   'locks.activity.frozenDetail': 'Transaction IDs used since the oldest database was last frozen.',
   'locks.activity.deadlockRate': 'Deadlock rate',
   'locks.activity.wraparoundNote':
-    "Transactions since the oldest freeze: the advisor raises a critical finding at {threshold}, before transaction IDs run out. Deadlock rate is the sum of each database's latest rate; identifying involved statements requires PostgreSQL log analysis.",
+    "Transactions since the oldest freeze: the advisor raises a critical finding at {threshold}, before transaction IDs run out. Deadlock rate is the sum of each database's latest rate; Captured incidents shows the statements of the deadlocks the agent saw.",
   'locks.activity.xminHolder': 'Oldest cleanup blocker (xmin holder)',
   'locks.activity.holderKind': 'Holder kind',
   'locks.activity.ageXids': 'Age in transaction IDs',

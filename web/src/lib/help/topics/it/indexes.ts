@@ -8,7 +8,7 @@ export const indexesTopic: HelpTopic = {
     'Tutto sugli indici di un server: cosa esiste, cosa manca, cosa si può eliminare, cosa lascia indietro il vacuum e quanto costano gli indici a ogni scrittura. Ogni valore è spiegato con come leggerlo e cosa fare.',
   page: {
     path: '/indexes',
-    label: 'Apri Index analysis',
+    label: 'Apri {{ui:shell.nav.indexAnalysis}}',
   },
   sections: [
     {
@@ -63,7 +63,7 @@ export const indexesTopic: HelpTopic = {
                     'Limita ogni tab a un database; {{ui:indexes.page.allDatabases}} li mostra tutti insieme.',
                 },
                 {
-                  term: 'Updated … ago',
+                  term: '{{ui:shell.fresh.updatedBefore}} … fa',
                   meaning: 'Età dei dati mostrati. La pagina si aggiorna da sola.',
                 },
               ],
@@ -84,7 +84,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.cleanup.basisAdvisor}}',
                   meaning:
-                    'Un verdetto dell’advisor di pglens su una finestra di tempo (unused, duplicate, invalid, foreign key senza indice…). È elencato anche nella pagina [{{ui:shell.nav.findings}}](/findings).',
+                    'Un verdetto dell’advisor di pglens su una finestra di tempo (unused, duplicate, invalid, chiavi esterne senza indice…). È elencato anche nella pagina [{{ui:shell.nav.findings}}](/findings).',
                   action: 'Agisci dopo averne letto la remediation.',
                 },
                 {
@@ -106,11 +106,11 @@ export const indexesTopic: HelpTopic = {
     },
     {
       id: 'inventory',
-      title: 'Tab Indexes',
+      title: 'Tab {{ui:indexes.page.tabIndexes}}',
       blocks: [
         {
           kind: 'text',
-          text: 'L\'inventario: una riga per indice. Usalo per vedere cosa esiste già su una tabella prima di aggiungere un indice, e per trovare quelli segnalati. Clicca una riga per espanderla: definizione, grafici, finding e "What to do".',
+          text: 'L\'inventario: una riga per indice. Usalo per vedere cosa esiste già su una tabella prima di aggiungere un indice, e per trovare quelli segnalati. Clicca una riga per espanderla: definizione, grafici, segnalazioni e "{{ui:indexes.missing.whatToDo}}".',
         },
       ],
       subsections: [
@@ -134,7 +134,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.panel.colFlags}}',
                   meaning:
-                    "Etichette sull'indice. Quelle grigie e bordate lo descrivono (primary, unique, partial…); quelle arancioni e rosse sono problemi. I problemi vengono mostrati per primi. Passa il mouse su un flag per significato e rimedio; sono tutti spiegati in [Flags](/help/indexes#flags).",
+                    "Etichette sull'indice. Quelle grigie e bordate lo descrivono (primary, unique, partial…); quelle arancioni e rosse sono problemi. I problemi vengono mostrati per primi. Passa il mouse su un flag per significato e rimedio; sono tutti spiegati in [{{ui:indexes.panel.colFlags}}](/help/indexes#flags).",
                 },
                 {
                   term: '{{ui:indexes.panel.colSize}}',
@@ -166,7 +166,7 @@ export const indexesTopic: HelpTopic = {
         },
         {
           id: 'inventory-views',
-          title: 'Viste della tab Indexes',
+          title: 'Viste della tab {{ui:indexes.page.tabIndexes}}',
           blocks: [
             {
               kind: 'terms',
@@ -183,12 +183,12 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.view.findings}}',
                   meaning:
-                    "Tutti i finding aperti dell'advisor sugli indici, con il dettaglio e la remediation scritti dall'advisor.",
+                    "Tutte le segnalazioni aperte dell'advisor sugli indici, con il dettaglio e la correzione scritti dall'advisor.",
                 },
                 {
                   term: '{{ui:indexes.view.foreignKeys}}',
                   meaning:
-                    'Foreign key le cui colonne non sono all’inizio di nessun indice. I comandi pronti da eseguire sono in [{{ui:indexes.page.tabMissing}}](/help/indexes#missing-foreign-keys).',
+                    'Chiavi esterne le cui colonne non sono all’inizio di nessun indice. I comandi pronti da eseguire sono in [{{ui:indexes.page.tabMissing}}](/help/indexes#missing-foreign-keys).',
                 },
               ],
             },
@@ -202,7 +202,7 @@ export const indexesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'I flag della tab Indexes. Per primi i problemi: per ognuno è indicato cosa significa e cosa fare esattamente.',
+          text: 'I flag della tab {{ui:indexes.page.tabIndexes}}. Per primi i problemi: per ognuno è indicato cosa significa e cosa fare esattamente.',
         },
       ],
       subsections: [
@@ -225,14 +225,14 @@ export const indexesTopic: HelpTopic = {
                   meaning:
                     'L’advisor non ha visto nessuna scansione di questo indice, su questo server e sui suoi standby, per tutta la finestra di osservazione (7 giorni di default).',
                   action:
-                    'Verifica che nessun job raro (report di fine mese, batch annuale) lo usi, poi eliminalo dalla tab Cleanup. Conserva il suo CREATE per poter tornare indietro.',
+                    'Verifica che nessun job raro (report di fine mese, batch annuale) lo usi, poi eliminalo dalla tab {{ui:indexes.page.tabCleanup}}. Conserva il suo CREATE per poter tornare indietro.',
                 },
                 {
                   term: 'duplicate',
                   meaning:
                     'Un altro indice della stessa tabella ha esattamente la stessa definizione: entrambi vengono aggiornati a ogni scrittura, ma ne serve uno solo.',
                   action:
-                    'Tienine uno (la tab Cleanup indica quale) ed elimina l’altro. Se sono entrambi unique, elimina quello che non sostiene un constraint.',
+                    'Tienine uno (la tab {{ui:indexes.page.tabCleanup}} indica quale) ed elimina l’altro. Se sono entrambi unique, elimina quello che non sostiene un constraint.',
                 },
                 {
                   term: 'redundant prefix',
@@ -306,7 +306,7 @@ export const indexesTopic: HelpTopic = {
     },
     {
       id: 'missing',
-      title: 'Tab Missing indexes',
+      title: 'Tab {{ui:indexes.page.tabMissing}}',
       blocks: [
         {
           kind: 'text',
@@ -426,11 +426,11 @@ export const indexesTopic: HelpTopic = {
         },
         {
           id: 'missing-foreign-keys',
-          title: 'Fonte: foreign key',
+          title: 'Fonte: chiave esterna',
           blocks: [
             {
               kind: 'text',
-              text: 'PostgreSQL non indicizza da solo le colonne referenzianti di una foreign key. Senza indice, ogni DELETE di una riga referenziata (padre), e ogni modifica della sua chiave, scansiona tutta la tabella figlia per cercare le righe che la referenziano, tenendo i lock nel frattempo. Su una tabella figlia grande questo rende lenti i delete e blocca le altre sessioni.',
+              text: 'PostgreSQL non indicizza da solo le colonne referenzianti di una chiave esterna. Senza indice, ogni DELETE di una riga referenziata (padre), e ogni modifica della sua chiave, scansiona tutta la tabella figlia per cercare le righe che la referenziano, tenendo i lock nel frattempo. Su una tabella figlia grande questo rende lenti i delete e blocca le altre sessioni.',
             },
             {
               kind: 'text',
@@ -438,7 +438,7 @@ export const indexesTopic: HelpTopic = {
             },
             {
               kind: 'text',
-              text: 'L’agente riporta al massimo 200 foreign key per database: prima quelle la cui tabella padre ha avuto cancellazioni dall’ultimo reset delle statistiche, poi le tabelle figlie più grandi. Quando un database ne ha di più, una nota sopra la tabella dice quante ne sono elencate (un database Odoo ne ha migliaia, quasi tutte create_uid e write_uid).',
+              text: 'L’agente riporta al massimo 200 chiavi esterne per database: prima quelle la cui tabella padre ha avuto cancellazioni dall’ultimo reset delle statistiche, poi le tabelle figlie più grandi. Quando un database ne ha di più, una nota sopra la tabella dice quante ne sono elencate (un database Odoo ne ha migliaia, quasi tutte create_uid e write_uid).',
             },
           ],
         },
@@ -477,7 +477,7 @@ export const indexesTopic: HelpTopic = {
                 "{{ui:indexes.lib.missing.step.title.check}}: esegui la query di controllo e conservane l'output.",
                 '{{ui:indexes.lib.missing.step.title.create}}: esegui il comando CREATE INDEX CONCURRENTLY in psql, fuori dalle ore di punta, da solo (non dentro BEGIN … COMMIT). Non blocca letture né scritture ma dura di più, e richiede spazio libero su disco circa pari alla dimensione dell’indice.',
                 '{{ui:indexes.lib.missing.step.title.verify}}: esegui la query di verifica. Il piano deve mostrare un Index Scan o Bitmap Index Scan sul nuovo indice; dopo un giorno l’indice deve avere delle scansioni.',
-                "{{ui:indexes.lib.missing.step.title.undo}}: se il piano non cambia, o le scritture rallentano, elimina l'indice con il comando Undo.",
+                "{{ui:indexes.lib.missing.step.title.undo}}: se il piano non cambia, o le scritture rallentano, elimina l'indice con il comando {{ui:indexes.lib.missing.step.title.undo}}.",
               ],
             },
             {
@@ -511,7 +511,7 @@ export const indexesTopic: HelpTopic = {
     },
     {
       id: 'cleanup',
-      title: 'Tab Cleanup',
+      title: 'Tab {{ui:indexes.page.tabCleanup}}',
       blocks: [
         {
           kind: 'text',
@@ -551,7 +551,7 @@ export const indexesTopic: HelpTopic = {
                   meaning:
                     'L’advisor non ha visto nessuna scansione di questo indice, su questo server e sui suoi standby, per tutta la finestra di osservazione (7 giorni di default).',
                   action:
-                    'Verifica che nessun job raro (report di fine mese, batch annuale) lo usi, poi eliminalo dalla tab Cleanup. Conserva il suo CREATE per poter tornare indietro.',
+                    'Verifica che nessun job raro (report di fine mese, batch annuale) lo usi, poi eliminalo dalla tab {{ui:indexes.page.tabCleanup}}. Conserva il suo CREATE per poter tornare indietro.',
                 },
                 {
                   term: 'never scanned',
@@ -609,7 +609,7 @@ export const indexesTopic: HelpTopic = {
     },
     {
       id: 'dead-rows',
-      title: 'Tab Dead rows',
+      title: 'Tab {{ui:indexes.page.tabDeadRows}}',
       blocks: [
         {
           kind: 'text',
@@ -675,7 +675,7 @@ export const indexesTopic: HelpTopic = {
     },
     {
       id: 'tax',
-      title: 'Tab Index tax',
+      title: 'Tab {{ui:indexes.page.tabTax}}',
       blocks: [
         {
           kind: 'text',

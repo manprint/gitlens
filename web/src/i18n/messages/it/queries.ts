@@ -91,7 +91,7 @@ export const queries: Translation<typeof english> = {
     'Nessun campione automatico per questo piano. pglens li raccoglie quando l’agent legge il log di PostgreSQL e queste impostazioni sono attive:',
   'queries.planSamples.setupAgent': 'e checks.logs.enabled: true nella configurazione dell’agent.',
   'queries.planHistory.intro':
-    'Ogni piano richiesto sopra, e ogni piano che auto_explain ha scritto nel log di PostgreSQL quando l’agent lo legge, viene conservato qui. pglens calcola un’impronta della forma di ogni piano: operazioni, tabelle, indici e condizioni, non costi né tempi. Quando la forma cambia, PostgreSQL ha iniziato a eseguire lo statement in un altro modo, dopo un nuovo indice, statistiche aggiornate o altri valori dei parametri: confronta le due catture per capire dove. Seleziona una cattura per leggerla, due per confrontarle.',
+    'Ogni piano richiesto sopra, e ogni piano che auto_explain ha scritto nel log di PostgreSQL quando l’agent lo legge, viene conservato qui. pglens calcola un’impronta della forma di ogni piano: operazioni, tabelle, indici e condizioni, non costi, tempi né le costanti nelle condizioni. Quando la forma cambia, PostgreSQL ha iniziato a eseguire lo statement in un altro modo, dopo un nuovo indice, statistiche aggiornate o altri valori dei parametri: confronta le due catture per capire dove. Seleziona una cattura per leggerla, due per confrontarle.',
   'queries.planHistory.noHistory':
     'Nessuna cronologia dei piani. Richiedi un piano sopra, oppure lascia che l’agent legga i piani che auto_explain scrive nel log di PostgreSQL.',
   'queries.planHistory.summary':

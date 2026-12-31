@@ -29,8 +29,8 @@ export const waitEventsTopic: HelpTopic = {
               kind: 'steps',
               items: [
                 'Open {{ui:shell.nav.fleet}} at `/`, choose the cluster, then the instance.',
-                'Open the tab {{ui:shell.nav.waitEvents}} in the instance header, or the entry {{ui:shell.nav.waitEvents}} in the sidebar group {{ui:alerts.column.instance}}.',
-                'Choose the time range with the picker labelled Time range preset. The charts cover that range in buckets of 10 seconds or more, at most 180 per chart.',
+                'Open the {{ui:shell.nav.waitEvents}} entry in the {{ui:shell.nav.instance}} group of the sidebar.',
+                'Choose the time range with the picker labelled {{ui:shell.range.preset}}. The charts cover that range in buckets of 10 seconds or more, at most 180 per chart.',
               ],
             },
           ],
@@ -41,13 +41,13 @@ export const waitEventsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The controls that change the page are the time range, the chart layout, the drill path and the URL parameter `db`. The sidebar and the instance tabs carry `db` to the other views of this server, and drop the other URL parameters of this page.',
+              text: 'The controls that change the page are the time range, the chart layout, the drill path and the URL parameter `db`. The sidebar carries `db` to the other views of this server, and drops the other URL parameters of this page.',
             },
             {
               kind: 'terms',
               items: [
                 {
-                  term: 'Time range preset',
+                  term: '{{ui:shell.range.preset}}',
                   meaning:
                     'Sets the range that every chart and the {{ui:ash.top.title}} list read.',
                   action:
@@ -117,7 +117,7 @@ export const waitEventsTopic: HelpTopic = {
             {
               term: '{{ui:shell.nav.waitEvents}}',
               meaning:
-                'Second level: one series per wait event inside the selected type. The crumb reads {{ui:shell.nav.waitEvents}}: followed by the selected type, or all.',
+                'Second level: one series per wait event inside the selected type. The crumb reads {{ui:shell.nav.waitEvents}}: followed by the selected type, or {{ui:ash.drill.all}}.',
               action:
                 'Note the event name, then select it to see the queries sampled while waiting in it.',
             },
@@ -341,7 +341,7 @@ export const waitEventsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'At the {{ui:shell.crumb.queries}} level each series is a query id, drawn as one stacked chart whatever the layout. The page shows this note: {{ui:shell.crumb.queries}} are plotted in one stacked chart: each series is a query, not a wait group. The query id comes from the `query_id` column of `pg_stat_activity`, which is filled only when `compute_query_id` is `on`, or when it is `auto` and a module such as `pg_stat_statements` is loaded.',
+          text: 'At the {{ui:shell.crumb.queries}} level each series is a query id, drawn as one stacked chart whatever the layout. The page shows this note: {{ui:ash.queryId.note}} The query id comes from the `query_id` column of `pg_stat_activity`, which is filled only when `compute_query_id` is `on`, or when it is `auto` and a module such as `pg_stat_statements` is loaded.',
         },
         {
           kind: 'terms',
@@ -376,9 +376,9 @@ export const waitEventsTopic: HelpTopic = {
             {
               term: '{{ui:ash.chart.axis}}',
               meaning:
-                'Average backends for the query: samples divided by the sampling ticks of the whole range. It reads Unknown average active backends when it is missing.',
+                'Average backends for the query: samples divided by the sampling ticks of the whole range. It reads {{ui:ash.top.avgUnknown}} when it is missing.',
               action:
-                'Compare it with Mean time and Calls of the statement in [{{ui:shell.nav.queryPerformance}}](/help/query-performance#statement-statistics) before tuning.',
+                'Compare it with {{ui:queries.common.meanTime}} and {{ui:findings.evidence.calls}} of the statement in [{{ui:shell.nav.queryPerformance}}](/help/query-performance#statement-statistics) before tuning.',
             },
             {
               term: 'samples across ticks',
@@ -386,7 +386,7 @@ export const waitEventsTopic: HelpTopic = {
                 'Number of samples taken for the query, and the sampling ticks of the range.',
             },
             {
-              term: 'No top queries',
+              term: '{{ui:ash.top.emptyTitle}}',
               meaning: 'No query ids were sampled in the selected time range.',
               action:
                 'Widen the range, then see the query id notice in [Troubleshooting](/help/wait-events#troubleshooting).',
@@ -508,32 +508,32 @@ export const waitEventsTopic: HelpTopic = {
           kind: 'terms',
           items: [
             {
-              term: '{{ui:shell.crumb.ash}} sampling disabled.',
+              term: 'ASH sampling disabled.',
               meaning:
-                'The agent has {{ui:shell.crumb.ash}} sampling off, so the page has no samples. The notice reads: The configuration key checks.ash.enabled in the agent configuration file is off.',
+                'The agent has {{ui:shell.crumb.ash}} sampling off, so the page has no samples. The notice names the key that is off, `checks.ash.enabled`, in the agent configuration file.',
               action:
                 'Set `checks.ash.enabled` to true in the agent configuration file. Keeping {{ui:shell.crumb.ash}} disabled avoids its sampling cost but removes wait-analysis visibility.',
             },
             {
-              term: '{{ui:shell.crumb.ash}} sampling warning:',
+              term: '{{ui:ash.warning.title}}',
               meaning:
                 'The server warning for the range: it appears when the range holds fewer than 60 sampling ticks, one per second the agent sampled. It is followed by the number of backend samples collected, one per non-idle backend per tick. The page states that the conclusions are unreliable.',
             },
             {
-              term: 'No non-null query_id was observed in this {{ui:shell.crumb.ash}} range',
+              term: 'No non-null query_id was observed in this ASH range',
               meaning:
-                'The {{ui:shell.crumb.queries}} level has no query ids. The notice gives the reason and Required: `compute_query_id=on`. When `compute_query_id` is off, the notice links to the Readiness tab of the instance, which lists the item and its fix.',
+                'The {{ui:shell.crumb.queries}} level has no query ids. The notice gives the reason and what it needs: `compute_query_id=on`. When `compute_query_id` is off, the notice links to the {{ui:ash.queryId.readinessLink}} of the instance, which lists the item and its fix.',
               action:
                 'Set `compute_query_id` to on, or to auto with a module such as `pg_stat_statements` loaded.',
             },
             {
-              term: 'No wait event types observed',
+              term: '{{ui:ash.empty.waitEventType}}',
               meaning: 'Shown when the selected level has no series for the range.',
               action:
                 'Widen the range. If it stays empty, check the {{ui:shell.crumb.ash}} sampling notices above.',
             },
             {
-              term: 'No wait events observed',
+              term: '{{ui:ash.empty.waitEvent}}',
               meaning:
                 'The same notice at the {{ui:shell.nav.waitEvents}} level, when the selected type has no series for the range.',
             },

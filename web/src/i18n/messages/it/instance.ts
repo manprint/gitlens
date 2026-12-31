@@ -118,7 +118,7 @@ export const instance: Translation<typeof english> = {
   'instance.catalog.part.sizeEstimate': 'Dimensione (stim.)',
   'instance.catalog.part.defaultPartition': 'Partizione predefinita',
   'instance.catalog.part.invalidIndexes': 'Indici non validi',
-  'instance.catalog.part.analyzed': 'Analyzed',
+  'instance.catalog.part.analyzed': 'Analizzata',
   'instance.catalog.part.never': 'mai',
   'instance.catalog.part.reach': 'Copertura partizioni',
   'instance.catalog.part.note':
@@ -507,7 +507,7 @@ export const instance: Translation<typeof english> = {
     'Nessuna scansione di questo indice dall’azzeramento delle statistiche.',
   'instance.relations.lastScan.notAvailable': 'non disponibile',
   'instance.relations.lastScan.notAvailableTitle':
-    'PostgreSQL 15 non riporta l’ultima scansione di un indice (pg_stat_user_indexes.last_idx_scan).',
+    'PostgreSQL prima della 16 non riporta l’ultima scansione di un indice (pg_stat_user_indexes.last_idx_scan).',
   'instance.relations.list.tables': 'Tabelle',
   'instance.relations.list.indexes': 'Indici',
   'instance.relations.list.tableBloat': 'Stime di bloat delle tabelle',

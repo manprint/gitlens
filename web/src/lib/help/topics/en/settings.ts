@@ -5,10 +5,10 @@ export const settingsTopic: HelpTopic = {
   group: 'admin',
   title: 'Settings',
   summary:
-    'Everything the Settings page holds: the inventory of instances, agents and databases with their permission tiers, the browser preferences, data retention, advisor rules and observation windows, notification channels, names, the command audit and the server information.',
+    'Everything the {{ui:instance.section.settings}} page holds: the inventory of instances, agents and databases with their permission tiers, the browser preferences, data retention, advisor rules and observation windows, notification channels, names, the command audit and the server information.',
   page: {
     path: '/settings',
-    label: 'Open Settings',
+    label: 'Open {{ui:instance.section.settings}}',
   },
   sections: [
     {
@@ -17,7 +17,7 @@ export const settingsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The page title is {{ui:settings.page.title}}. Settings is where you check what pglens monitors and set how the console and the server behave. The page has seven tabs. The tab stays in the address as `tab`; the default tab, Inventory, is not written there. Tabs with views, namely Inventory, Advisor rules and Audit & server, keep the view in the address as `view`.',
+          text: 'The page title is {{ui:settings.page.title}}. {{ui:instance.section.settings}} is where you check what pglens monitors and set how the console and the server behave. The page has seven tabs. The tab stays in the address as `tab`; the default tab, {{ui:settings.tabs.inventory}}, is not written there. Tabs with views, namely {{ui:settings.tabs.inventory}}, {{ui:settings.tabs.advisor}} and {{ui:settings.tabs.audit}}, keep the view in the address as `view`.',
         },
         {
           kind: 'terms',
@@ -45,7 +45,7 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.tabs.notifications}}',
               meaning:
-                'Where alerts are delivered: Slack, Generic webhook, Google Chat, Microsoft Teams, PagerDuty and email. See [{{ui:settings.tabs.notifications}}](/help/settings#notifications).',
+                'Where alerts are delivered: Slack, {{ui:alerts.channel.label.webhook}}, Google Chat, Microsoft Teams, PagerDuty and email. See [{{ui:settings.tabs.notifications}}](/help/settings#notifications).',
             },
             {
               term: '{{ui:settings.tabs.names}}',
@@ -77,7 +77,7 @@ export const settingsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'One row per monitored PostgreSQL instance, with its {{ui:settings.inventory.colCluster}}, {{ui:settings.inventory.colRole}}, PostgreSQL version, {{ui:settings.inventory.colPermTier}}, {{ui:settings.inventory.colLastSeen}}, {{ui:settings.inventory.colState}} and {{ui:settings.inventory.colHostMetrics}}. Search matches the address, the cluster, the role, the tier and the instance ID; the Role and State filters narrow the rows further. {{ui:settings.inventory.clearFilter}} restores every row.',
+              text: 'One row per monitored PostgreSQL instance, with its {{ui:settings.inventory.colCluster}}, {{ui:settings.inventory.colRole}}, PostgreSQL version, {{ui:settings.inventory.colPermTier}}, {{ui:settings.inventory.colLastSeen}}, {{ui:settings.inventory.colState}} and {{ui:settings.inventory.colHostMetrics}}. Search matches the address, the cluster, the role, the tier and the instance ID; the {{ui:settings.names.colRole}} and {{ui:settings.audit.colState}} filters narrow the rows further. {{ui:settings.inventory.clearFilter}} restores every row.',
             },
             {
               kind: 'terms',
@@ -94,7 +94,7 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.inventory.colCluster}}',
                   meaning:
-                    'The cluster that owns the instance. Not assigned means that no cluster owns the instance yet.',
+                    'The cluster that owns the instance. {{ui:settings.inventory.notAssigned}} means that no cluster owns the instance yet.',
                 },
                 {
                   term: '{{ui:settings.inventory.colRole}}',
@@ -135,7 +135,7 @@ export const settingsTopic: HelpTopic = {
               items: [
                 'Open the {{ui:settings.tabs.inventory}} tab, view {{ui:settings.views.instances}}.',
                 'Type an address, a cluster, a role, a tier or an instance ID in the search box.',
-                'Narrow the rows with the Role and State filters.',
+                'Narrow the rows with the {{ui:settings.names.colRole}} and {{ui:settings.audit.colState}} filters.',
                 'Click {{ui:settings.inventory.clearFilter}} to show every row again.',
               ],
             },
@@ -201,7 +201,7 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.inventory.colState}}',
                   meaning:
-                    '{{ui:settings.inventory.down}} when the instance has not reported within 60 seconds, or an agent-down alert is open for it. Otherwise {{ui:settings.inventory.reporting}}.',
+                    '{{ui:settings.inventory.down}} when the instance has not reported within 60 seconds, or an `agent_down` alert is open for it. Otherwise {{ui:settings.inventory.reporting}}.',
                   action:
                     'Check that the agent runs on the host and can reach the server. The `Agent down` alert is described in [{{ui:shell.nav.alerts}}](/help/alerts).',
                 },
@@ -219,7 +219,7 @@ export const settingsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'The view lists the databases that the agent of one instance reports. Choose the instance with the Databases instance picker, which appears with at least two instances; the choice stays in the address as `dbInstance`. Unmonitored databases come first, so the ones to review are at the top.',
+              text: 'The view lists the databases that the agent of one instance reports. Choose the instance with the {{ui:settings.inventory.databasesInstance}} picker, which appears with at least two instances; the choice stays in the address as `dbInstance`. Unmonitored databases come first, so the ones to review are at the top.',
             },
             {
               kind: 'terms',
@@ -305,7 +305,7 @@ export const settingsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The {{ui:settings.tabs.retention}} tab sets how many days of history each metrics family keeps. The table, {{ui:settings.retention.tableLabel}}, has one row per family, with {{ui:settings.retention.colNow}}, a {{ui:settings.retention.colNew}} field, {{ui:settings.retention.colPreview}} and {{ui:settings.retention.colApply}}. Deletion is not immediate: the retention policy drops whole chunks older than the retention at its daily run, up to a day after Apply.',
+          text: 'The {{ui:settings.tabs.retention}} tab sets how many days of history each metrics family keeps. The table, {{ui:settings.retention.tableLabel}}, has one row per family, with {{ui:settings.retention.colNow}}, a {{ui:settings.retention.colNew}} field, {{ui:settings.retention.colPreview}} and {{ui:settings.retention.colApply}}. Deletion is not immediate: the retention policy drops whole chunks older than the retention at its daily run, up to a day after {{ui:settings.retention.apply}}.',
         },
         {
           kind: 'text',
@@ -322,17 +322,17 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.retention.colFamily}}',
               meaning:
-                'The metrics group a row controls. The families are Instance and database metrics, Statement statistics, Active session history, Replication lag and slots, Table statistics, Index statistics and Bloat estimates; the hourly rollups are {{ui:settings.lib.retention.family.metrics1h}}, {{ui:settings.lib.retention.family.metricsStatements1h}} and {{ui:settings.lib.retention.family.metricsAsh1h}}.',
+                'The metrics group a row controls. The families are {{ui:settings.lib.retention.family.metrics}}, {{ui:settings.lib.retention.family.metricsStatements}}, {{ui:settings.lib.retention.family.metricsAsh}}, {{ui:settings.lib.retention.family.metricsReplication}}, {{ui:settings.lib.retention.family.metricsTables}}, {{ui:settings.lib.retention.family.metricsIndexes}} and {{ui:settings.lib.retention.family.metricsBloat}}; the hourly rollups are {{ui:settings.lib.retention.family.metrics1h}}, {{ui:settings.lib.retention.family.metricsStatements1h}} and {{ui:settings.lib.retention.family.metricsAsh1h}}.',
             },
             {
               term: '{{ui:settings.retention.colNow}}',
               meaning:
-                'The days the family keeps now, with a badge `default` or `custom`. The default is 30 days, and 90 days for Bloat estimates; `custom` means the value differs from it. Set outside pglens: the policy was set by something other than pglens, and the row shows it. No policy: keeps all history: nothing is deleted.',
+                'The days the family keeps now, with a badge {{ui:settings.retention.sourceDefault}} or {{ui:settings.retention.sourceCustom}}. The default is 30 days, and 90 days for {{ui:settings.lib.retention.family.metricsBloat}}; {{ui:settings.retention.sourceCustom}} means the value differs from it. {{ui:settings.retention.setOutside}}: the policy was set by something other than pglens, and the row shows it. {{ui:settings.retention.noPolicy}}: nothing is deleted.',
             },
             {
               term: '{{ui:settings.retention.colNew}}',
               meaning:
-                'The whole number of days you type. The server sets the accepted range, and the longest value is 365 days for raw data and 1825 days for an hourly rollup. Errors say why: Enter a number of days, Enter a whole number of days, or Enter between X and Y days.',
+                'The whole number of days you type. The server sets the accepted range, and the longest value is 365 days for raw data and 1825 days for an hourly rollup. Errors say why: {{ui:settings.lib.retention.days.empty}} {{ui:settings.lib.retention.days.whole}} Or they name the accepted range.',
             },
             {
               term: '{{ui:settings.retention.colPreview}}',
@@ -355,7 +355,7 @@ export const settingsTopic: HelpTopic = {
             'Open {{ui:settings.tabs.retention}} and find the row of the family.',
             'Type the new number of days in {{ui:settings.retention.colNew}}.',
             'Click {{ui:settings.retention.preview}} and read the result.',
-            'Click {{ui:settings.retention.apply}}, tick the checkbox I understand that this history is deleted permanently at the next policy run, then click {{ui:settings.retention.confirmDelete}}.',
+            'Click {{ui:settings.retention.apply}}, tick the checkbox “{{ui:settings.retention.acknowledge}}”, then click {{ui:settings.retention.confirmDelete}}.',
           ],
         },
       ],
@@ -376,7 +376,7 @@ export const settingsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'One row per rule, with {{ui:settings.advisor.colRule}} (its id), {{ui:settings.advisor.colCategory}}, {{ui:settings.advisor.colSeverity}}, {{ui:settings.advisor.colScope}}, {{ui:settings.advisor.colMinTier}} and {{ui:settings.advisor.enabled}}. The category is the part of the rule id before the first dot. The filters {{ui:settings.advisor.colCategory}}, {{ui:settings.advisor.colSeverity}} and {{ui:settings.advisor.filterRuns}} narrow the list; {{ui:settings.advisor.filterRuns}} offers {{ui:settings.advisor.enabled}} and {{ui:settings.advisor.disabled}}. A counter reads All rules run when no rule is disabled.',
+              text: 'One row per rule, with {{ui:settings.advisor.colRule}} (its id), {{ui:settings.advisor.colCategory}}, {{ui:settings.advisor.colSeverity}}, {{ui:settings.advisor.colScope}}, {{ui:settings.advisor.colMinTier}} and {{ui:settings.advisor.enabled}}. The category is the part of the rule id before the first dot. The filters {{ui:settings.advisor.colCategory}}, {{ui:settings.advisor.colSeverity}} and {{ui:settings.advisor.filterRuns}} narrow the list; {{ui:settings.advisor.filterRuns}} offers {{ui:settings.advisor.enabled}} and {{ui:settings.advisor.disabled}}. A counter reads {{ui:settings.advisor.allRun}} when no rule is disabled.',
             },
             {
               kind: 'terms',
@@ -445,13 +445,13 @@ export const settingsTopic: HelpTopic = {
                     'How long an instance must have been monitored before the backup checks read `no base backup seen` as a finding, not as not enough history. Default: 7 days.',
                 },
                 {
-                  term: 'Unit',
+                  term: '{{ui:instance.settings.col.unit}}',
                   meaning: 'Hours or days. The field accepts whole numbers only.',
                 },
                 {
                   term: 'Between 1 hour and 90 days',
                   meaning:
-                    'The range shown under each field. A value outside it is refused with Enter window between 1 hour and 90 days.',
+                    'The range shown under each field. A value outside it is refused, and the error repeats the range.',
                 },
                 {
                   term: '{{ui:settings.advisor.saveWindows}}',
@@ -467,7 +467,7 @@ export const settingsTopic: HelpTopic = {
             {
               kind: 'note',
               tone: 'warning',
-              text: 'Short windows can raise false positives. A window shorter than the 7-day default shows: Shorter than the 7-day default: more findings, some of them false positives.',
+              text: 'Short windows can raise false positives. A window shorter than the 7-day default shows: {{ui:settings.advisor.shortWindow}}',
             },
             {
               kind: 'steps',
@@ -500,7 +500,8 @@ export const settingsTopic: HelpTopic = {
             },
             {
               term: '{{ui:alerts.channel.label.webhook}}',
-              meaning: 'Posts alerts to a URL of your choice. Set it with `PGLENS_WEBHOOK_URL`.',
+              meaning:
+                'Posts alerts to a URL of your choice. Set it with `PGLENS_WEBHOOK_URL` or `PGLENS_WEBHOOK_URL_FILE`.',
             },
             {
               term: 'Google Chat',
@@ -525,7 +526,7 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.notifications.setBy}}',
               meaning:
-                'Environment: the server environment provides the URL. Console: a URL was stored from this page, and it overrides the environment.',
+                '{{ui:alerts.channel.source.env}}: the server environment provides the URL. Console: a URL was stored from this page, and it overrides the environment.',
             },
             {
               term: '{{ui:settings.notifications.host}}',
@@ -535,7 +536,7 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.notifications.sendTest}}',
               meaning:
-                'Posts the message `pglens test notification` through the channel that alerts use, and shows whether it was delivered within 10 seconds. The result is {{ui:alerts.channel.result.delivered}}, No answer within 10 s, or {{ui:alerts.channel.result.failed}} with the reason. Nothing is stored.',
+                'Posts the message `pglens test notification` through the channel that alerts use, and shows whether it was delivered within 10 seconds. The result is {{ui:alerts.channel.result.delivered}}, {{ui:alerts.channel.result.timeout}}, or {{ui:alerts.channel.result.failed}} with the reason. Nothing is stored.',
             },
             {
               term: '{{ui:settings.notifications.setUrl}} / {{ui:settings.notifications.replaceUrl}}',
@@ -545,7 +546,7 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.notifications.removeUrl}}',
               meaning:
-                'Deletes the stored URL. The channel then uses the URL of the server environment again, or stays not configured when the environment has none.',
+                'Deletes the stored URL. The channel then uses the URL of the server environment again, or stays {{ui:settings.notifications.notConfigured}} when the environment has none.',
             },
             {
               term: '{{ui:settings.notifications.language}}',
@@ -602,14 +603,14 @@ export const settingsTopic: HelpTopic = {
               meaning: 'The name shown for an instance, in place of its address.',
             },
             {
-              term: 'Cluster id / Address',
+              term: '{{ui:settings.names.colClusterId}} / {{ui:settings.names.colAddress}}',
               meaning:
-                'The identifier of a cluster, and the address of an instance. Rename does not change them.',
+                'The identifier of a cluster, and the address of an instance. {{ui:settings.names.colRename}} does not change them.',
             },
             {
               term: '{{ui:settings.names.colRename}}',
               meaning:
-                'Opens the rename dialog of the row, Cluster or Instance, with a name field of at most 64 characters. {{ui:settings.rename.save}} stores the name; {{ui:settings.rename.cancel}} keeps the previous one. An empty name restores the default label.',
+                'Opens the rename dialog of the row, Cluster or {{ui:settings.picker.instance}}, with a name field of at most 64 characters. {{ui:settings.rename.save}} stores the name; {{ui:settings.rename.cancel}} keeps the previous one. An empty name restores the default label.',
               action: 'If a name is refused, use at most 64 characters.',
             },
           ],
@@ -631,7 +632,7 @@ export const settingsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The {{ui:settings.tabs.audit}} tab has two views, selected with `view`: {{ui:settings.views.commands}} (the default) and {{ui:settings.views.server}}. {{ui:settings.views.commands}} records each command the server asked an agent to run, with its result. {{ui:settings.views.server}} shows the build, the API contract, the session expiry, the product limits and how the console signs in.',
+          text: 'The {{ui:settings.tabs.audit}} tab has two views, selected with `view`: {{ui:settings.views.commands}} (the default) and {{ui:settings.views.server}}. {{ui:settings.views.commands}} records each command the server asked an agent to run, with its result. {{ui:settings.views.server}} shows the build, the {{ui:settings.server.apiContract}}, the session expiry, the product limits and how the console signs in.',
         },
       ],
       subsections: [
@@ -641,7 +642,7 @@ export const settingsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'Each row is one event of an instance: a request, its result, or its expiry. Choose the instance with the Command audit instance picker, which appears with at least two instances; the choice stays in the address as `auditInstance`. The table shows the newest 100 entries, with times in the console time zone. The search box and the State and Command filters narrow them.',
+              text: 'Each row is one event of an instance: a request, its result, or its expiry. Choose the instance with the {{ui:settings.audit.pickerLabel}} picker, which appears with at least two instances; the choice stays in the address as `auditInstance`. The table shows the newest 100 entries, with times in the console time zone. The search box and the {{ui:settings.audit.colState}} and {{ui:settings.audit.colCommand}} filters narrow them.',
             },
             {
               kind: 'terms',
@@ -666,21 +667,21 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.audit.colState}}',
                   meaning:
-                    'requested, ok, error, rejected or expired. requested: the request waits for the agent. ok or error: the result the agent returned. rejected: the request was refused. expired: it ran out without a result.',
+                    '`requested`: the request waits for the agent. `ok` or `error`: the result the agent returned. `rejected`: the request was refused. `expired`: it ran out without a result.',
                   action:
-                    'A request that stays requested, or ends expired, was not claimed by the agent. Check the agent in [{{ui:settings.views.agents}}](/help/settings#agents).',
+                    'A request that stays `requested`, or ends `expired`, was not claimed by the agent. Check the agent in [{{ui:settings.views.agents}}](/help/settings#agents).',
                 },
                 {
                   term: '{{ui:settings.audit.colTiming}}',
                   meaning:
-                    'When the request was made, when the agent claimed it and when it expires, plus the detail of the result. Expired shows when the request expired.',
+                    'When the request was made, when the agent claimed it and when it expires, plus the detail of the result. {{ui:settings.audit.expired}} shows when the request expired.',
                 },
               ],
             },
             {
               kind: 'note',
               tone: 'info',
-              text: 'When the instance has no entries, the table reads No command activity.',
+              text: 'When the instance has no entries, the table reads {{ui:settings.audit.emptyTitle}}.',
             },
           ],
         },
@@ -690,7 +691,7 @@ export const settingsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: '{{ui:settings.views.server}} describes the release in use: its build, its API contract and its limits, followed by how the console signs in and by the reference links.',
+              text: '{{ui:settings.views.server}} describes the release in use: its build, its {{ui:settings.server.apiContract}} and its limits, followed by how the console signs in and by the reference links.',
             },
             {
               kind: 'terms',
@@ -706,7 +707,7 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.server.sessionExpiry}}',
                   meaning:
-                    'When your sign-in session expires. If the server gives no expiry, the value reads The session endpoint did not provide an expiry.',
+                    'When your sign-in session expires. If the server gives no expiry, the value reads {{ui:settings.server.sessionUnknown}}',
                 },
                 {
                   term: '{{ui:settings.limits.rawRetention.label}}',
@@ -748,7 +749,7 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.server.refsTitle}}',
                   meaning:
-                    'Links to the API reference, {{ui:shell.nav.alertRules}}, {{ui:shell.nav.silences}} and the Product limits documentation.',
+                    'Links to the {{ui:settings.server.apiReference}}, {{ui:shell.nav.alertRules}}, {{ui:shell.nav.silences}} and the {{ui:settings.server.limitsTitle}} documentation.',
                 },
               ],
             },
@@ -776,7 +777,8 @@ export const settingsTopic: HelpTopic = {
             },
             {
               term: '{{ui:settings.inventory.emptyAgentsTitle}}',
-              meaning: 'The Agents view has no monitored instance to derive an agent from.',
+              meaning:
+                'The {{ui:settings.views.agents}} view has no monitored instance to derive an agent from.',
             },
             {
               term: '{{ui:settings.inventory.noMatchTitle}}',

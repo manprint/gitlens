@@ -8,7 +8,7 @@ export const gettingStartedTopic: HelpTopic = {
     'What pglens is, how the console is organised, and how to read any page: the sidebar, the header, the time range, the freshness badge, search, tables, sign-in and this guide.',
   page: {
     path: '/',
-    label: 'Open Fleet',
+    label: 'Open {{ui:shell.nav.fleet}}',
   },
   sections: [
     {
@@ -29,9 +29,9 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: 'Agent',
               meaning:
-                'The collector on a PostgreSQL host. Its name is derived from the instance it reports; the server keeps no separate list of agents. Its state, {{ui:settings.inventory.reporting}} or Down, is shown in {{ui:shell.nav.settings}}, tab {{ui:settings.tabs.inventory}}, view {{ui:settings.views.agents}}.',
+                'The collector on a PostgreSQL host. Its name is derived from the instance it reports; the server keeps no separate list of agents. Its state, {{ui:settings.inventory.reporting}} or {{ui:settings.inventory.down}}, is shown in {{ui:shell.nav.settings}}, tab {{ui:settings.tabs.inventory}}, view {{ui:settings.views.agents}}.',
               action:
-                'If the state is Down, check that the agent process runs on the host and can reach the server.',
+                'If the state is {{ui:settings.inventory.down}}, check that the agent process runs on the host and can reach the server.',
             },
             {
               term: 'Server',
@@ -44,7 +44,7 @@ export const gettingStartedTopic: HelpTopic = {
                 'A group of instances shown together, for example a primary and its replicas. Each card on {{ui:shell.nav.fleet}} is a cluster. An instance that no cluster owns yet is shown as {{ui:settings.inventory.notAssigned}}.',
             },
             {
-              term: 'Instance',
+              term: '{{ui:shell.nav.instance}}',
               meaning:
                 'One PostgreSQL server reported by an agent, identified by its address and port. The Instance pages show one instance at a time. Where a name is set, it replaces the address: see [{{ui:shell.nav.settings}}](/help/settings#names).',
             },
@@ -63,7 +63,7 @@ export const gettingStartedTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The sidebar lists the pages in the groups {{ui:shell.nav.monitoring}}, Instance, {{ui:shell.nav.alerting}} and {{ui:shell.nav.inlineHelp}}, with {{ui:shell.nav.settings}} at the bottom. The Instance group appears once a server is chosen. {{ui:shell.nav.slowestQueries}} and {{ui:shell.nav.indexAnalysis}} name their server in the address, with the `instance` parameter. On narrow screens the sidebar is hidden: the {{ui:shell.header.openNavigation}} button in the header opens it.',
+          text: 'The sidebar lists the pages in the groups {{ui:shell.nav.monitoring}}, {{ui:shell.nav.instance}}, {{ui:shell.nav.alerting}} and {{ui:shell.nav.inlineHelp}}, with {{ui:shell.nav.settings}} at the bottom. The {{ui:shell.nav.instance}} group appears once a server is chosen. {{ui:shell.nav.slowestQueries}} and {{ui:shell.nav.indexAnalysis}} name their server in the address, with the `instance` parameter. On narrow screens the sidebar is hidden: the {{ui:shell.header.openNavigation}} button in the header opens it.',
         },
         {
           kind: 'terms',
@@ -133,7 +133,7 @@ export const gettingStartedTopic: HelpTopic = {
                 '{{ui:shell.nav.silences}} mute matching alerts. Details in [{{ui:shell.nav.silences}}](/help/silences).',
             },
             {
-              term: 'User guide',
+              term: '{{ui:shell.nav.userGuide}}',
               meaning: 'Opens this guide, with the chapters of every page.',
             },
             {
@@ -164,9 +164,9 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: 'Connection indicator',
               meaning:
-                'Shows whether the browser reaches the server: reachable, not reachable, or browser is offline. It also carries the time of the last successful response, or No successful response yet.',
+                'Shows whether the browser reaches the server: {{ui:shell.header.status.up}}, {{ui:shell.header.status.down}} or {{ui:shell.header.status.offline}}. It also carries the time of the last successful response, or {{ui:shell.header.noSuccess}}',
               action:
-                'If it says not reachable, check that the server runs and that this browser can reach it.',
+                'If it says {{ui:shell.header.status.down}}, check that the server runs and that this browser can reach it.',
             },
             {
               term: '{{ui:shell.header.shortcuts}}',
@@ -201,7 +201,7 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: 'Custom time range',
               meaning:
-                'Opens the absolute form, titled with the console time zone (Custom time range (Europe/Rome), for example), with From and To in that zone, applied with {{ui:shell.range.apply}}. The end must be after the start, and the range cannot be longer than 30 days.',
+                'Opens the absolute form, titled with the console time zone (Custom time range (Europe/Rome), for example), with {{ui:shell.range.from}} and {{ui:shell.range.to}} in that zone, applied with {{ui:shell.range.apply}}. The end must be after the start, and the range cannot be longer than 30 days.',
             },
             {
               term: '{{ui:shell.range.zoomOutTitle}}',
@@ -224,7 +224,7 @@ export const gettingStartedTopic: HelpTopic = {
           kind: 'terms',
           items: [
             {
-              term: 'Updated <age> ago',
+              term: '{{ui:shell.fresh.updatedBefore}} <age> ago',
               meaning:
                 'How long ago the page last received data from the server. A small age is what you expect while the agents report.',
             },
@@ -246,7 +246,7 @@ export const gettingStartedTopic: HelpTopic = {
         {
           kind: 'note',
           tone: 'info',
-          text: 'A {{ui:settings.preferences.refreshInterval}} of Off stops the reload of the pages that reload every 15 seconds or slower, and hides their stale warning. Locks, metric charts, events and running commands keep their faster reload.',
+          text: 'A {{ui:settings.preferences.refreshInterval}} of {{ui:settings.preferences.refreshInterval.off}} stops the reload of the pages that reload every 15 seconds or slower, and hides their stale warning. {{ui:shell.crumb.locks}}, metric charts, events and running commands keep their faster reload.',
         },
       ],
     },
@@ -264,7 +264,7 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: '{{ui:indexes.search.box}}',
               meaning:
-                'Finds the indexes, tables, columns and queries that match every word typed. Results are grouped as Indexes, Tables, Columns and Queries. {{ui:indexes.search.noMatch}} means nothing matches; {{ui:indexes.search.clear}} empties the box.',
+                'Finds the indexes, tables, columns and queries that match every word typed. Results are grouped as {{ui:indexes.search.groupIndexes}}, {{ui:indexes.search.groupTables}}, {{ui:shell.table.columns}} and {{ui:indexes.search.groupQueries}}. {{ui:indexes.search.noMatch}} means nothing matches; {{ui:indexes.search.clear}} empties the box.',
             },
             {
               term: '{{ui:settings.inventory.clearFilter}}',
@@ -303,12 +303,12 @@ export const gettingStartedTopic: HelpTopic = {
               kind: 'terms',
               items: [
                 {
-                  term: 'Rows per page',
+                  term: '{{ui:shell.table.rowsPerPage}}',
                   meaning:
-                    'Either 20, 50 or 100. The default comes from [{{ui:shell.nav.settings}}](/help/settings#preferences), Table page size; the control under a table changes that table only.',
+                    'Either 20, 50 or 100. The default comes from [{{ui:shell.nav.settings}}](/help/settings#preferences), {{ui:settings.preferences.tablePageSize}}; the control under a table changes that table only.',
                 },
                 {
-                  term: 'First page, Previous page, Next page, Last page',
+                  term: '{{ui:shell.table.firstPage}}, {{ui:shell.table.previousPage}}, {{ui:shell.table.nextPage}}, {{ui:shell.table.lastPage}}',
                   meaning: 'Move through the pages of the table.',
                 },
               ],
@@ -323,9 +323,9 @@ export const gettingStartedTopic: HelpTopic = {
               kind: 'terms',
               items: [
                 {
-                  term: 'Show details',
+                  term: '{{ui:shell.table.showDetails}}',
                   meaning:
-                    'Opens the details of a row under it; Hide details closes them. An open row stays open when the table is sorted again. Changing the page closes every open row.',
+                    'Opens the details of a row under it; {{ui:shell.table.hideDetails}} closes them. An open row stays open when the table is sorted again. Changing the page closes every open row.',
                 },
               ],
             },
@@ -339,13 +339,13 @@ export const gettingStartedTopic: HelpTopic = {
               kind: 'terms',
               items: [
                 {
-                  term: 'Columns',
+                  term: '{{ui:shell.table.columns}}',
                   meaning: 'The menu that shows or hides the columns of the table.',
                 },
                 {
                   term: 'Info button',
                   meaning:
-                    'Opens the caption of a value or column: what it is and, where they apply, its Source, Unit, Window, How to read and Thresholds. A click or tap keeps it open; Escape closes it.',
+                    'Opens the caption of a value or column: what it is and, where they apply, its {{ui:shell.hint.source}}, {{ui:shell.hint.unit}}, {{ui:shell.hint.window}}, {{ui:shell.hint.howToRead}} and {{ui:shell.hint.thresholds}}. A click or tap keeps it open; Escape closes it.',
                 },
               ],
             },
@@ -369,7 +369,7 @@ export const gettingStartedTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The console asks for one shared password, on the page Sign in to pglens. The password is set on the server with `PGLENS_UI_PASSWORD`. There are no user accounts: whoever knows the password has the same access.',
+          text: 'The console asks for one shared password, on the page {{ui:auth.login.title}}. The password is set on the server with `PGLENS_UI_PASSWORD`. There are no user accounts: whoever knows the password has the same access.',
         },
         {
           kind: 'terms',
@@ -377,7 +377,7 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: 'Password',
               meaning:
-                'The shared password. Too many attempts block sign-in for a few minutes: the page asks you to wait and try again. A wrong password shows Invalid password.',
+                'The shared password. Too many attempts block sign-in for a few minutes: the page asks you to wait and try again. A wrong password shows {{ui:auth.error.invalid}}',
               action:
                 'If sign-in keeps failing, check the password set with `PGLENS_UI_PASSWORD` on the server.',
             },
@@ -407,12 +407,12 @@ export const gettingStartedTopic: HelpTopic = {
           kind: 'terms',
           items: [
             {
-              term: 'Search the guide',
+              term: '{{ui:help.page.search}}',
               meaning:
-                'Filters the sections of all chapters by the words typed. In Italian it also matches the English labels that the console shows.',
+                'Filters the sections of all chapters by the words typed. Console labels are searched in the language the console shows them in.',
             },
             {
-              term: 'On this page',
+              term: '{{ui:help.page.onThisPage}}',
               meaning: 'Lists the sections of the open chapter, in order.',
             },
             {
@@ -423,7 +423,7 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: 'Help language',
               meaning:
-                'The English / Italiano switch. The text of the chapters changes language, while the labels of the console stay in English.',
+                'The guide is in the language of the console, chosen in [{{ui:shell.nav.settings}}](/help/settings#preferences), {{ui:settings.preferences.language}}. The labels it names are those the console shows in that language.',
             },
           ],
         },
@@ -433,7 +433,7 @@ export const gettingStartedTopic: HelpTopic = {
             'Open the chapter of the page from its header link, or from the menu of this guide.',
             'Read the summary of the chapter, then the section of the area you are looking at.',
             'Check each term: its meaning, unit, thresholds and action.',
-            'Use Search the guide for a word that is not in the menu.',
+            'Use {{ui:help.page.search}} for a word that is not in the menu.',
           ],
         },
       ],
@@ -447,8 +447,8 @@ export const gettingStartedTopic: HelpTopic = {
           items: [
             'Read the freshness badge of the page: [{{ui:shell.fresh.noData}}](/help/getting-started#freshness) or [Stale](/help/getting-started#freshness) tells you the data is missing or old.',
             'Check the time range: a short range can hold no samples. See [Time range](/help/getting-started#time-range).',
-            'Open [{{ui:shell.nav.settings}}](/help/settings#agents), {{ui:settings.tabs.inventory}}, {{ui:settings.views.agents}}: a Down state means no report from the agent within the expected interval. The Reason column says why.',
-            'Open [{{ui:shell.nav.settings}}](/help/settings#instances), {{ui:settings.tabs.inventory}}, Instances: an instance that is not Up has not reported in the last 60 seconds.',
+            'Open [{{ui:shell.nav.settings}}](/help/settings#agents), {{ui:settings.tabs.inventory}}, {{ui:settings.views.agents}}: a {{ui:settings.inventory.down}} state means no report from the agent within the expected interval. The {{ui:alerts.silences.reason}} column says why.',
+            'Open [{{ui:shell.nav.settings}}](/help/settings#instances), {{ui:settings.tabs.inventory}}, {{ui:settings.inventory.instancesLabel}} an instance that is not {{ui:settings.inventory.up}} has not reported in the last 60 seconds.',
           ],
         },
         {
@@ -457,9 +457,9 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: 'Partial · N warnings',
               meaning:
-                'The readiness of an instance is partial: some data it could collect is missing. Full means nothing is missing. The banner Some features have less data than they could. See what is missing and how to fix it. appears where a page has such instances.',
+                'The readiness of an instance is partial: some data it could collect is missing. {{ui:readiness.badge.full}} means nothing is missing. The banner {{ui:readiness.banner.body}} appears where a page has such instances.',
               action:
-                'Open the readiness section of the instance. Each warning has a fix with its snippet and a Copy button. A fix marked Requires restart takes effect only after a restart.',
+                'Open the readiness section of the instance. Each warning has a fix with its snippet and a {{ui:shell.copy.label}} button. A fix marked {{ui:readiness.fix.requiresRestart}} takes effect only after a restart.',
             },
           ],
         },

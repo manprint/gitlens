@@ -94,7 +94,7 @@ export const eventsTopic: HelpTopic = {
             {
               term: '{{ui:alerts.column.instance}}',
               meaning:
-                'The instance concerned, as a link to its page. Unknown when the event names no instance.',
+                'The instance concerned, as a link to its page. {{ui:cluster.common.unknown}} when the event names no instance.',
             },
             {
               term: '{{ui:alerts.column.details}}',
@@ -180,18 +180,18 @@ export const eventsTopic: HelpTopic = {
                   action: 'Verify that the agent keeps its `instance_id` in persistent storage.',
                 },
                 {
-                  term: '{{ui:alerts.column.cluster}} identity changed',
+                  term: 'Cluster identity changed',
                   meaning: 'Critical invariant violation I-1: cluster identity must never change.',
                   action:
                     'Investigate invariant I-1, and review the agent system identifier and the logs.',
                 },
                 {
-                  term: '{{ui:alerts.column.instance}} unreachable',
+                  term: 'Instance unreachable',
                   meaning: 'The server stopped receiving reports from the instance.',
                   action: 'Check its agent and the network path.',
                 },
                 {
-                  term: '{{ui:alerts.column.instance}} reachable',
+                  term: 'Instance reachable',
                   meaning: 'Reports from an unreachable instance have resumed.',
                   action: 'Confirm the instance operates normally after the reporting gap.',
                 },
@@ -203,7 +203,7 @@ export const eventsTopic: HelpTopic = {
                     'The details name the check and the database. Reduce the objects it reports, or review its budget.',
                 },
                 {
-                  term: '{{ui:alerts.column.cluster}} identity conflict',
+                  term: 'Cluster identity conflict',
                   meaning:
                     'The instance reported its configured `cluster_name` instead of its system identifier.',
                   action: 'Apply `monitoring_user.sql`, then align `cluster_name`.',
@@ -226,7 +226,8 @@ export const eventsTopic: HelpTopic = {
                   term: 'Long query captured',
                   meaning:
                     'A statement has run longer than the watch threshold. The details hold the statement, its duration and the session.',
-                  action: 'Check its plan in Query plans. Cancel it only if it must not finish.',
+                  action:
+                    'Check its plan in [{{ui:shell.nav.queryPerformance}}](/help/query-performance#execution-plan). Cancel it only if it must not finish.',
                 },
                 {
                   term: 'Idle in transaction captured',
@@ -300,12 +301,13 @@ export const eventsTopic: HelpTopic = {
             },
             {
               term: '{{ui:alerts.column.state}}',
-              meaning: 'firing or resolved, as on the {{ui:alerts.section.alerts}} page.',
+              meaning:
+                '{{ui:alerts.state.firing}} or {{ui:alerts.state.resolved}}, as on the {{ui:alerts.section.alerts}} page.',
             },
             {
               term: '{{ui:alerts.filter.suppression}}',
               meaning:
-                '{{ui:alerts.status.suppressed}} when an active silence matches the alert, {{ui:alerts.filter.notSuppressed}} otherwise. Unknown when the silences could not be loaded.',
+                '{{ui:alerts.status.suppressed}} when an active silence matches the alert, {{ui:alerts.filter.notSuppressed}} otherwise. {{ui:cluster.common.unknown}} when the silences could not be loaded.',
               action:
                 'For a {{ui:alerts.status.suppressed}} alert, read its silence in [{{ui:shell.nav.silences}}](/help/silences#overview) and decide whether it still applies.',
             },

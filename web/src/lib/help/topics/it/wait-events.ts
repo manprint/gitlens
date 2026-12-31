@@ -29,8 +29,8 @@ export const waitEventsTopic: HelpTopic = {
               kind: 'steps',
               items: [
                 'Apri {{ui:shell.nav.fleet}} su `/`, scegli il cluster, poi l’istanza.',
-                'Apri la tab {{ui:shell.nav.waitEvents}} nell’intestazione dell’istanza, oppure la voce {{ui:shell.nav.waitEvents}} nel gruppo {{ui:alerts.column.instance}} della sidebar.',
-                'Scegli l’intervallo con il selettore etichettato Time range preset. I grafici coprono quell’intervallo in bucket da 10 secondi o più, al massimo 180 per grafico.',
+                'Apri la voce {{ui:shell.nav.waitEvents}} nel gruppo {{ui:shell.nav.instance}} della barra laterale.',
+                'Scegli l’intervallo con il selettore etichettato {{ui:shell.range.preset}}. I grafici coprono quell’intervallo in bucket da 10 secondi o più, al massimo 180 per grafico.',
               ],
             },
           ],
@@ -41,13 +41,13 @@ export const waitEventsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'I controlli che cambiano la pagina sono l’intervallo, il layout dei grafici, il percorso di drill-down e il parametro URL `db`. La sidebar e le tab dell’istanza portano `db` alle altre viste di questo server ed eliminano gli altri parametri URL di questa pagina.',
+              text: 'I controlli che cambiano la pagina sono l’intervallo, il layout dei grafici, il percorso di drill-down e il parametro URL `db`. La barra laterale porta `db` alle altre viste di questo server ed elimina gli altri parametri URL di questa pagina.',
             },
             {
               kind: 'terms',
               items: [
                 {
-                  term: 'Time range preset',
+                  term: '{{ui:shell.range.preset}}',
                   meaning:
                     'Imposta l’intervallo letto da ogni grafico e dalla lista {{ui:ash.top.title}}.',
                   action:
@@ -117,7 +117,7 @@ export const waitEventsTopic: HelpTopic = {
             {
               term: '{{ui:shell.nav.waitEvents}}',
               meaning:
-                'Secondo livello: una serie per wait event dentro il tipo selezionato. Il breadcrumb riporta {{ui:shell.nav.waitEvents}}: seguito dal tipo selezionato, oppure all.',
+                'Secondo livello: una serie per wait event dentro il tipo selezionato. Il breadcrumb riporta {{ui:shell.nav.waitEvents}}: seguito dal tipo selezionato, oppure {{ui:ash.drill.all}}.',
               action:
                 'Annota il nome dell’evento, poi selezionalo per vedere le query campionate mentre aspettano in quell’evento.',
             },
@@ -343,7 +343,7 @@ export const waitEventsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Al livello {{ui:shell.crumb.queries}} ogni serie è un query id, disegnato come un unico grafico impilato qualunque sia il layout. La pagina mostra questa nota: {{ui:shell.crumb.queries}} are plotted in one stacked chart: each series is a query, not a wait group. Il query id arriva dalla colonna `query_id` di `pg_stat_activity`, valorizzata solo quando `compute_query_id` è `on`, oppure quando è `auto` e un modulo come `pg_stat_statements` è caricato.',
+          text: 'Al livello {{ui:shell.crumb.queries}} ogni serie è un query id, disegnato come un unico grafico impilato qualunque sia il layout. La pagina mostra questa nota: {{ui:ash.queryId.note}} Il query id arriva dalla colonna `query_id` di `pg_stat_activity`, valorizzata solo quando `compute_query_id` è `on`, oppure quando è `auto` e un modulo come `pg_stat_statements` è caricato.',
         },
         {
           kind: 'terms',
@@ -371,24 +371,24 @@ export const waitEventsTopic: HelpTopic = {
           kind: 'terms',
           items: [
             {
-              term: 'Ranked by samples',
+              term: 'Ordinate per campioni',
               meaning:
                 'La frase di ambito sopra la lista indica il tipo di evento o il wait event a cui la classifica è limitata, oppure che copre ogni wait event.',
             },
             {
               term: '{{ui:ash.chart.axis}}',
               meaning:
-                'Backend medi della query: campioni divisi per i tick di campionamento dell’intero intervallo. Riporta Unknown average active backends quando manca.',
+                'Backend medi della query: campioni divisi per i tick di campionamento dell’intero intervallo. Riporta {{ui:ash.top.avgUnknown}} quando manca.',
               action:
-                'Confrontala con Mean time e Calls dello statement in [{{ui:shell.nav.queryPerformance}}](/help/query-performance#statement-statistics) prima di intervenire.',
+                'Confrontala con {{ui:queries.common.meanTime}} e {{ui:findings.evidence.calls}} dello statement in [{{ui:shell.nav.queryPerformance}}](/help/query-performance#statement-statistics) prima di intervenire.',
             },
             {
-              term: 'samples across ticks',
+              term: 'campioni sui tick',
               meaning:
                 'Numero di campioni presi per la query, e dei tick di campionamento dell’intervallo.',
             },
             {
-              term: 'No top queries',
+              term: '{{ui:ash.top.emptyTitle}}',
               meaning: 'Nessun query id è stato campionato nell’intervallo selezionato.',
               action:
                 'Allarga l’intervallo, poi leggi l’avviso sui query id in [Risoluzione dei problemi](/help/wait-events#troubleshooting).',
@@ -510,32 +510,32 @@ export const waitEventsTopic: HelpTopic = {
           kind: 'terms',
           items: [
             {
-              term: '{{ui:shell.crumb.ash}} sampling disabled.',
+              term: 'Campionamento ASH disattivato.',
               meaning:
-                'L’agent ha il campionamento {{ui:shell.crumb.ash}} disattivato, quindi la pagina non ha campioni. L’avviso dice: The configuration key checks.ash.enabled in the agent configuration file is off.',
+                'L’agent ha il campionamento {{ui:shell.crumb.ash}} disattivato, quindi la pagina non ha campioni. L’avviso indica la chiave spenta, `checks.ash.enabled`, nel file di configurazione dell’agent.',
               action:
                 'Imposta `checks.ash.enabled` a true nel file di configurazione dell’agent. Tenere {{ui:shell.crumb.ash}} disattivato evita il suo costo di campionamento, ma toglie la visibilità sull’analisi delle attese.',
             },
             {
-              term: '{{ui:shell.crumb.ash}} sampling warning:',
+              term: '{{ui:ash.warning.title}}',
               meaning:
                 'L’avviso del server per l’intervallo: compare quando l’intervallo contiene meno di 60 tick di campionamento, uno per ogni secondo in cui l’agent ha campionato. È seguito dal numero di campioni di backend raccolti, uno per backend non idle per tick. La pagina indica che le conclusioni non sono affidabili.',
             },
             {
-              term: 'No non-null query_id was observed in this {{ui:shell.crumb.ash}} range',
+              term: 'In questo intervallo ASH non è stato osservato alcun query_id non nullo',
               meaning:
-                'Il livello {{ui:shell.crumb.queries}} non ha query id. L’avviso riporta il motivo e Required: `compute_query_id=on`. Quando `compute_query_id` è off, l’avviso rimanda alla Readiness tab dell’istanza, che elenca la voce e il suo rimedio.',
+                'Il livello {{ui:shell.crumb.queries}} non ha query id. L’avviso riporta il motivo e ciò che serve: `compute_query_id=on`. Quando `compute_query_id` è off, l’avviso rimanda alla {{ui:ash.queryId.readinessLink}} dell’istanza, che elenca la voce e il suo rimedio.',
               action:
                 'Imposta `compute_query_id` a on, oppure ad auto con un modulo come `pg_stat_statements` caricato.',
             },
             {
-              term: 'No wait event types observed',
+              term: '{{ui:ash.empty.waitEventType}}',
               meaning: 'Mostrato quando il livello selezionato non ha serie per l’intervallo.',
               action:
                 'Allarga l’intervallo. Se resta vuoto, verifica gli avvisi di campionamento {{ui:shell.crumb.ash}} sopra.',
             },
             {
-              term: 'No wait events observed',
+              term: '{{ui:ash.empty.waitEvent}}',
               meaning:
                 'Lo stesso avviso al livello {{ui:shell.nav.waitEvents}}, quando il tipo selezionato non ha serie per l’intervallo.',
             },

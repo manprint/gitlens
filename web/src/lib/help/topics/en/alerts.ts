@@ -8,7 +8,7 @@ export const alertsTopic: HelpTopic = {
     'The alerts raised by the alert rules across the fleet: what is firing now, what resolved, what is silenced, and what to do with each one.',
   page: {
     path: '/alerts',
-    label: 'Open Alerts',
+    label: 'Open {{ui:alerts.section.alerts}}',
   },
   sections: [
     {
@@ -24,7 +24,7 @@ export const alertsTopic: HelpTopic = {
           items: [
             'Open the page from the {{ui:shell.nav.alerting}} group of the sidebar. It has two tabs: {{ui:alerts.section.alerts}} and {{ui:alerts.section.delivery}}.',
             'Start with {{ui:alerts.column.state}} set to {{ui:alerts.filter.firing}} and with the summary tiles: those are the alerts that need action now.',
-            'Select a row to open Alert detail, then follow its rule in [{{ui:shell.nav.alertRules}}](/help/alert-rules#rules-table).',
+            'Select a row to open {{ui:alerts.detail.helpLabel}}, then follow its rule in [{{ui:shell.nav.alertRules}}](/help/alert-rules#rules-table).',
             'Silence an alert only to stop noise you know and accept: see [{{ui:shell.nav.silences}}](/help/silences#create).',
           ],
         },
@@ -85,14 +85,14 @@ export const alertsTopic: HelpTopic = {
             {
               term: '{{ui:alerts.summary.criticalFiring}}',
               meaning:
-                'Firing alerts of severity Critical that no silence suppresses. Above zero needs action now.',
+                'Firing alerts of severity {{ui:alerts.filter.critical}} that no silence suppresses. Above zero needs action now.',
               action:
                 'Set {{ui:alerts.column.state}} to {{ui:alerts.filter.firing}} and {{ui:alerts.column.severity}} to {{ui:alerts.filter.critical}}, open each row and follow its rule in [{{ui:shell.nav.alertRules}}](/help/alert-rules#rules-table).',
             },
             {
               term: '{{ui:alerts.summary.warningFiring}}',
               meaning:
-                'Firing alerts of severity Warning that no silence suppresses. Check them after the Critical ones.',
+                'Firing alerts of severity {{ui:alerts.filter.warning}} that no silence suppresses. Check them after the {{ui:alerts.filter.critical}} ones.',
               action:
                 'The same steps as for {{ui:alerts.summary.criticalFiring}}, with {{ui:alerts.column.severity}} set to {{ui:alerts.filter.warning}}.',
             },
@@ -123,7 +123,7 @@ export const alertsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The alerts that match the filters, in this order: firing, then pending, then resolved; Critical, then Warning, then Info; not suppressed before suppressed; then by cluster and key. The page loads the 500 most recently evaluated alerts. When there are more, a notice says so, and narrowing the filters brings the rest into view.',
+          text: 'The alerts that match the filters, in this order: firing, then pending, then resolved; {{ui:alerts.filter.critical}}, then {{ui:alerts.filter.warning}}, then Info; not suppressed before suppressed; then by cluster and key. The page loads the 500 most recently evaluated alerts. When there are more, a notice says so, and narrowing the filters brings the rest into view.',
         },
         {
           kind: 'terms',
@@ -135,12 +135,13 @@ export const alertsTopic: HelpTopic = {
             },
             {
               term: '{{ui:alerts.column.severity}}',
-              meaning: 'Critical, Warning or Info, set by the rule. Critical is the most urgent.',
+              meaning:
+                '{{ui:alerts.filter.critical}}, {{ui:alerts.filter.warning}} or Info, set by the rule. {{ui:alerts.filter.critical}} is the most urgent.',
             },
             {
               term: '{{ui:alerts.column.state}}',
               meaning:
-                'firing: the condition holds now. resolved: it no longer holds. pending is never stored.',
+                '{{ui:alerts.state.firing}}: the condition holds now. {{ui:alerts.state.resolved}}: it no longer holds. {{ui:alerts.state.pending}} is never stored.',
               action:
                 'For firing alerts, follow the rule in [{{ui:shell.nav.alertRules}}](/help/alert-rules#rules-table).',
             },
@@ -150,11 +151,13 @@ export const alertsTopic: HelpTopic = {
             },
             {
               term: '{{ui:alerts.column.cluster}}',
-              meaning: 'The cluster the alert belongs to. Unknown when the alert has none.',
+              meaning:
+                'The cluster the alert belongs to. {{ui:cluster.common.unknown}} when the alert has none.',
             },
             {
               term: '{{ui:alerts.column.instance}}',
-              meaning: 'The instance the alert is for. Unknown when the alert is not tied to one.',
+              meaning:
+                'The instance the alert is for. {{ui:cluster.common.unknown}} when the alert is not tied to one.',
             },
             {
               term: '{{ui:alerts.column.started}}',
@@ -177,7 +180,7 @@ export const alertsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Select a row to open Alert detail above the list. {{ui:alerts.detail.close}} hides it. The detail has four fields: {{ui:alerts.detail.rule}}, {{ui:alerts.column.state}}, {{ui:alerts.detail.labels}} and {{ui:alerts.detail.history}}.',
+          text: 'Select a row to open {{ui:alerts.detail.helpLabel}} above the list. {{ui:alerts.detail.close}} hides it. The detail has four fields: {{ui:alerts.detail.rule}}, {{ui:alerts.column.state}}, {{ui:alerts.detail.labels}} and {{ui:alerts.detail.history}}.',
         },
         {
           kind: 'terms',
@@ -199,7 +202,7 @@ export const alertsTopic: HelpTopic = {
             {
               term: '{{ui:alerts.detail.history}}',
               meaning:
-                'The {{ui:alerts.column.started}}, last evaluated and resolved timestamps. Resolved shows {{ui:alerts.detail.notYet}} while the alert is open.',
+                'The started, last evaluated and resolved timestamps. The last one shows {{ui:alerts.detail.notYet}} while the alert is open.',
             },
           ],
         },
@@ -208,7 +211,7 @@ export const alertsTopic: HelpTopic = {
           items: [
             'Read {{ui:alerts.detail.rule}} and {{ui:alerts.detail.labels}} to find the object the alert is for.',
             'Take the {{ui:alerts.column.started}} time from {{ui:alerts.detail.history}} and look for the cause in the [{{ui:shell.nav.events}}](/help/events#timeline) timeline around it.',
-            'If {{ui:alerts.column.state}} is resolved, read the resolved timestamp to see when it cleared.',
+            'If {{ui:alerts.column.state}} is {{ui:alerts.state.resolved}}, read the resolved timestamp to see when it cleared.',
           ],
         },
         {
@@ -270,7 +273,8 @@ export const alertsTopic: HelpTopic = {
             },
             {
               term: '{{ui:alerts.channel.label.webhook}}',
-              meaning: 'Any HTTP webhook. Variable: `PGLENS_WEBHOOK_URL`.',
+              meaning:
+                'Any HTTP webhook. Variable: `PGLENS_WEBHOOK_URL`, or `PGLENS_WEBHOOK_URL_FILE` to read the address from a file.',
               action:
                 'Set the variable on the server, then send a test from [{{ui:shell.nav.settings}}, {{ui:settings.tabs.notifications}}](/settings?tab=notifications).',
             },
@@ -345,7 +349,7 @@ export const alertsTopic: HelpTopic = {
                 'The filters hide every alert. Clear them, or set {{ui:alerts.column.state}} to {{ui:alerts.filter.allStates}}.',
             },
             {
-              term: 'Suppression details are unavailable; alerts remain visible without silence context.',
+              term: '{{ui:alerts.callout.silencesUnavailable}}',
               meaning:
                 'The silences could not be loaded, so alerts show without the silence context. {{ui:alerts.callout.retry}} loads them again.',
             },
@@ -355,7 +359,7 @@ export const alertsTopic: HelpTopic = {
                 'The list is cut at 500 alerts. Narrow it with {{ui:alerts.column.cluster}}, {{ui:alerts.column.severity}} or {{ui:alerts.filter.suppression}} to reach the others.',
             },
             {
-              term: 'The silence named in this link is not in the current silences list.',
+              term: '{{ui:alerts.silence.missing}}',
               meaning:
                 'The link points to a silence that is not loaded, so the list is empty. {{ui:alerts.list.showAll}} removes the filter.',
             },

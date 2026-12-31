@@ -8,7 +8,7 @@ export const clusterTopic: HelpTopic = {
     'The detail page of one cluster: its replication topology, the replication lag over time, the replication slots, the configuration drift between its instances and the failovers detected. How to read each tab and what to do with a lag or a missing replica.',
   page: {
     path: '/',
-    label: 'Open Fleet',
+    label: 'Open {{ui:shell.nav.fleet}}',
   },
   sections: [
     {
@@ -23,7 +23,7 @@ export const clusterTopic: HelpTopic = {
           kind: 'steps',
           items: [
             'Open the cluster from its card in [{{ui:shell.nav.fleet}}](/help/fleet).',
-            'Read the Cluster identity line and, in the subtitle, the number of monitored instances and the health of the cluster.',
+            'Read the {{ui:cluster.page.identityLabel}} line and, in the subtitle, the number of monitored instances and the health of the cluster.',
             'Choose the tab that answers your question: [{{ui:cluster.tabs.topology}}](/help/cluster#topology), [{{ui:cluster.tabs.lag}}](/help/cluster#lag), [{{ui:cluster.tabs.slots}}](/help/cluster#slots), [{{ui:cluster.tabs.drift}}](/help/cluster#drift) or [{{ui:cluster.tabs.events}}](/help/cluster#events).',
             'If a problem is shown, follow [What to do with a problem](/help/cluster#what-to-do).',
           ],
@@ -100,7 +100,7 @@ export const clusterTopic: HelpTopic = {
                 {
                   term: '{{ui:shell.topology.replayLag}}',
                   meaning:
-                    'On a standby: its replay lag now, in seconds with three decimals; 0 when it has nothing left to replay. Unknown when no reading of the last 60 seconds is in the selected time range.',
+                    'On a standby: its replay lag now, in seconds with three decimals; 0 when it has nothing left to replay. {{ui:cluster.common.unknown}} when no reading of the last 60 seconds is in the selected time range.',
                 },
               ],
             },
@@ -143,13 +143,13 @@ export const clusterTopic: HelpTopic = {
                 {
                   term: '{{ui:cluster.topology.anomalyTitle}}',
                   meaning:
-                    'Alert banner shown when the graph has no primary or more than one primary. It reads either Split brain: more than one primary is reported. or No primary is reported.',
+                    'Alert banner shown when the graph has no primary or more than one primary. It reads either {{ui:cluster.topology.splitBrain}} or {{ui:cluster.topology.noPrimary}}',
                   action: 'See [What to do with a problem](/help/cluster#what-to-do).',
                 },
                 {
                   term: '{{ui:cluster.topology.warningTitle}}',
                   meaning:
-                    'Status banner shown when one or more standbys have no upstream, or one or more edges have low confidence. It reads One or more standbys have no upstream. and, when they apply, One or more edges have low confidence.',
+                    'Status banner shown when one or more standbys have no upstream, or one or more edges have low confidence. It reads {{ui:cluster.topology.orphanStandbys}} and, when they apply, {{ui:cluster.topology.lowConfidence}}',
                   action:
                     'A standby with no upstream is not copying changes from any server; see [What to do with a problem](/help/cluster#what-to-do).',
                 },
@@ -183,7 +183,7 @@ export const clusterTopic: HelpTopic = {
                 {
                   term: '{{ui:cluster.topology.colSync}}',
                   meaning:
-                    'Sync state of the link. {{ui:cluster.common.unknown}} when it is missing.',
+                    '{{ui:cluster.topology.colSync}} of the link. {{ui:cluster.common.unknown}} when it is missing.',
                 },
                 {
                   term: '{{ui:cluster.topology.colConfidence}}',
@@ -196,7 +196,7 @@ export const clusterTopic: HelpTopic = {
                     'A note from the server about the link, when it has one, for example on a low confidence link.',
                 },
                 {
-                  term: 'Type and Sync state filters',
+                  term: '{{ui:cluster.slots.filterType}} and {{ui:cluster.topology.colSync}} filters',
                   meaning:
                     'Two selects narrow the table by link type and by sync state. The search box matches the {{ui:cluster.topology.colFrom}}, {{ui:cluster.topology.colTo}} and {{ui:cluster.topology.colNote}} columns.',
                 },
@@ -250,14 +250,14 @@ export const clusterTopic: HelpTopic = {
             {
               term: '{{ui:cluster.lag.noData}}',
               meaning:
-                'The chart of one link has no sample: the message No replication lag sample was returned for this edge. appears.',
+                'The chart of one link has no sample: the message {{ui:cluster.lag.noSample}} appears.',
             },
           ],
         },
         {
           kind: 'note',
           tone: 'info',
-          text: 'A gap in a line means a missing, unmeasured sample: nothing is filled in. When the selected range is longer than the 30-day raw retention window, the tab shows the notice Selected range exceeds the 30-day raw retention window. Choose a shorter range to see the raw samples.',
+          text: 'A gap in a line means a missing, unmeasured sample: nothing is filled in. When the selected range is longer than the 30-day raw retention window, the tab shows the notice {{ui:cluster.lag.retention}} Choose a shorter range to see the raw samples.',
         },
         {
           kind: 'sql',
@@ -268,7 +268,7 @@ export const clusterTopic: HelpTopic = {
       subsections: [
         {
           id: 'replay-lag-bytes',
-          title: 'Replay lag (bytes)',
+          title: '{{ui:cluster.lag.replayBytes}}',
           blocks: [
             {
               kind: 'terms',
@@ -276,7 +276,7 @@ export const clusterTopic: HelpTopic = {
                 {
                   term: '{{ui:cluster.lag.replayBytes}}',
                   meaning:
-                    'Lag of the standby in bytes, as the primary reports it. It needs a sample from the last 60 seconds. Otherwise a dash (—) appears, whose hover text says No fresh byte lag sample: the primary has not reported this standby in the last 60 seconds.',
+                    'Lag of the standby in bytes, as the primary reports it. It needs a sample from the last 60 seconds. Otherwise a dash (—) appears, whose hover text says {{ui:cluster.lag.noFreshBytes}}',
                   action:
                     'If the dash stays, check that the primary reports this standby; see [What to do with a problem](/help/cluster#what-to-do).',
                 },
@@ -306,8 +306,9 @@ export const clusterTopic: HelpTopic = {
               meaning: 'The instance that holds the slot.',
             },
             {
-              term: 'Type',
-              meaning: 'Slot type as the agent reports it. Unknown when it is missing.',
+              term: '{{ui:cluster.slots.filterType}}',
+              meaning:
+                'Slot type as the agent reports it. {{ui:cluster.common.unknown}} when it is missing.',
             },
             {
               term: '{{ui:cluster.slots.filterActive}}',
@@ -331,7 +332,7 @@ export const clusterTopic: HelpTopic = {
             {
               term: '{{ui:cluster.slots.colSafeWal}}',
               meaning:
-                'Room left before the slot loses WAL, as set by `max_slot_wal_keep_size`. {{ui:cluster.slots.unlimited}} means no value is reported, as when `max_slot_wal_keep_size` is -1. None: required WAL already lost appears when the slot has lost the WAL it needs.',
+                'Room left before the slot loses WAL, as set by `max_slot_wal_keep_size`. {{ui:cluster.slots.unlimited}} means no value is reported, as when `max_slot_wal_keep_size` is -1. {{ui:cluster.slots.safeWalLost}} appears when the slot has lost the WAL it needs.',
             },
             {
               term: '{{ui:cluster.slots.colAge}}',
@@ -434,7 +435,7 @@ export const clusterTopic: HelpTopic = {
               meaning:
                 'Names the old primary and the new primary, each a link to its instance, followed by what to check. For a failover it reads: Check whether the promotion was planned or caused by a primary failure.',
               action:
-                'Check whether the promotion was planned or caused by a primary failure, then confirm in the Topology tab which instance is the primary.',
+                'Check whether the promotion was planned or caused by a primary failure, then confirm in the {{ui:cluster.tabs.topology}} tab which instance is the primary.',
             },
             {
               term: '{{ui:cluster.events.noMatch}}',
@@ -501,14 +502,14 @@ export const clusterTopic: HelpTopic = {
                 'Open the cluster from [{{ui:shell.nav.fleet}}](/help/fleet), and check that the identifier in the address is complete.',
             },
             {
-              term: 'Cluster topology is showing the last successful snapshot while the latest refresh failed.',
+              term: '{{ui:cluster.page.topologyStale}}',
               meaning:
-                'The latest refresh of the topology failed, so the Topology tab shows the last snapshot that loaded. Its values may be old.',
+                'The latest refresh of the topology failed, so the {{ui:cluster.tabs.topology}} tab shows the last snapshot that loaded. Its values may be old.',
               action:
                 'Wait for the next refresh, or reload the page. If it keeps failing, check the server and its logs.',
             },
             {
-              term: 'No replication observed for this cluster.',
+              term: '{{ui:cluster.topology.none}}',
               meaning: 'The graph has no edge, so no replication link is shown.',
               action:
                 'Check that each standby is monitored and reports to the server; see [What to do with a problem](/help/cluster#what-to-do).',

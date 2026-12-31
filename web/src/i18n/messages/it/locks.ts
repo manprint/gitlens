@@ -143,7 +143,7 @@ export const locks: Translation<typeof english> = {
     'ID di transazione usati dall’ultimo congelamento del database più vecchio.',
   'locks.activity.deadlockRate': 'Tasso di deadlock',
   'locks.activity.wraparoundNote':
-    'Transazioni dal congelamento più vecchio: l’advisor segnala una criticità a {threshold}, prima che gli ID di transazione si esauriscano. Il tasso di deadlock è la somma dei tassi più recenti di ogni database; per individuare le istruzioni coinvolte serve l’analisi dei log di PostgreSQL.',
+    'Transazioni dal congelamento più vecchio: l’advisor segnala una criticità a {threshold}, prima che gli ID di transazione si esauriscano. Il tasso di deadlock è la somma dei tassi più recenti di ogni database; la vista degli incidenti catturati mostra le istruzioni dei deadlock visti dall’agent.',
   'locks.activity.xminHolder': 'Blocco più vecchio della pulizia (xmin holder)',
   'locks.activity.holderKind': 'Tipo di holder',
   'locks.activity.ageXids': 'Età in ID di transazione',

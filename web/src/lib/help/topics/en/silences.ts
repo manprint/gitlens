@@ -8,7 +8,7 @@ export const silencesTopic: HelpTopic = {
     'Stored silences that suppress notifications during planned work: their matchers, reason and window, how to create one and check its {{ui:alerts.silenceEditor.preview}}, and how to end one early.',
   page: {
     path: '/alerts/silences',
-    label: 'Open Silences',
+    label: 'Open {{ui:shell.nav.silences}}',
   },
   sections: [
     {
@@ -49,7 +49,7 @@ export const silencesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'A matcher is a name and a value. An alert is silenced when it matches every matcher of the silence, because matchers combine with AND. The value must equal the value of the alert exactly. The name is one of rule_id, severity, cluster_id, instance_id or datname, or any other alert label.',
+          text: 'A matcher is a name and a value. An alert is silenced when it matches every matcher of the silence, because matchers combine with AND. The value must equal the value of the alert exactly. The name is one of `rule_id`, `severity`, `cluster_id`, `instance_id` or `datname`, or any other alert label.',
         },
         {
           kind: 'terms',
@@ -57,7 +57,7 @@ export const silencesTopic: HelpTopic = {
             {
               term: 'Reserved names',
               meaning:
-                'rule_id, severity, cluster_id, instance_id and datname. Each matches the alert field of the same name.',
+                '`rule_id`, `severity`, `cluster_id`, `instance_id` and `datname`. Each matches the alert field of the same name.',
             },
             {
               term: 'Alert label',
@@ -116,7 +116,7 @@ export const silencesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The table lists every stored silence, {{ui:alerts.silences.expired}} ones included, the ones still to end first, from the nearest {{ui:alerts.silences.end}}, then the {{ui:alerts.silences.expired}} ones, the latest first. Columns: {{ui:alerts.silences.matchers}}, {{ui:alerts.silences.reason}}, {{ui:alerts.silences.start}}, {{ui:alerts.silences.end}}, {{ui:alerts.column.state}} and {{ui:alerts.silences.actions}}. {{ui:alerts.silences.start}} and {{ui:alerts.silences.end}} are shown in the console time zone. Each row has an {{ui:alerts.silences.endButton}} button.',
+          text: 'The table lists every stored silence, {{ui:alerts.silences.expired}} ones included, the ones still to end first, from the nearest {{ui:alerts.silences.end}}, then the {{ui:alerts.silences.expired}} ones, the latest first. Columns: {{ui:alerts.silences.matchers}}, {{ui:alerts.silences.reason}}, {{ui:alerts.silences.start}}, {{ui:alerts.silences.end}}, {{ui:alerts.column.state}} and {{ui:alerts.silences.actions}}. {{ui:alerts.silences.start}} and {{ui:alerts.silences.end}} are shown in the console time zone. Each row has an {{ui:alerts.silences.endButton}} button, except the {{ui:alerts.silences.expired}} ones.',
         },
         {
           kind: 'terms',
@@ -124,7 +124,7 @@ export const silencesTopic: HelpTopic = {
             {
               term: '{{ui:alerts.silences.matchers}}',
               meaning:
-                'The matchers of the silence, shown as described in [Matchers](/help/silences#matchers).',
+                'The matchers of the silence, shown as described in [{{ui:alerts.silences.matchers}}](/help/silences#matchers).',
             },
             {
               term: '{{ui:alerts.silences.reason}}',
@@ -197,7 +197,7 @@ export const silencesTopic: HelpTopic = {
                 'The silence would suppress every firing alert. Tick the warning checkbox, then click {{ui:alerts.silenceEditor.submit}} again. N is the number of firing alerts.',
             },
             {
-              term: 'Complete a matcher to see which currently firing alerts would be silenced.',
+              term: '{{ui:alerts.silenceEditor.previewIncomplete}}',
               meaning: 'Shown until every filled matcher has both a name and a value.',
             },
             {
@@ -302,7 +302,7 @@ export const silencesTopic: HelpTopic = {
                 'No silence has been created yet. Create one with [{{ui:alerts.silences.create}}](/help/silences#create).',
             },
             {
-              term: 'Current firing alerts are unavailable; the silence list remains available but creation preview is disabled.',
+              term: '{{ui:alerts.silences.firingUnavailable}}',
               meaning:
                 'The firing alerts could not be read. You can still see and end silences, but the {{ui:alerts.silenceEditor.preview}} cannot verify matches and the warning checkbox does not appear. Check the matchers against the [{{ui:alerts.section.alerts}}](/alerts) page before saving, then click {{ui:alerts.silences.retryFiring}}.',
             },

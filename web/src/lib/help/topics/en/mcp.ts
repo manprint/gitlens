@@ -8,7 +8,7 @@ export const mcpTopic: HelpTopic = {
     'How an AI assistant reads pglens data through the Model Context Protocol: turning the endpoint on, the credential, the client configuration, the tools, the limits and what the assistant can see.',
   page: {
     path: '/settings?tab=audit&view=server',
-    label: 'Open Settings',
+    label: 'Open {{ui:instance.section.settings}}',
   },
   sections: [
     {

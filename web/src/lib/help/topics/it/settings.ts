@@ -5,10 +5,10 @@ export const settingsTopic: HelpTopic = {
   group: 'admin',
   title: 'Impostazioni',
   summary:
-    'Tutto ciò che contiene la pagina Settings: l’inventario di istanze, agent e database con i loro permission tier, le preferenze del browser, la retention dei dati, le regole dell’advisor e le finestre di osservazione, i canali di notifica, i nomi, il command audit e le informazioni sul server.',
+    'Tutto ciò che contiene la pagina {{ui:instance.section.settings}}: l’inventario di istanze, agent e database con i loro livelli di permessi, le preferenze del browser, la retention dei dati, le regole dell’advisor e le finestre di osservazione, i canali di notifica, i nomi, l’audit dei comandi e le informazioni sul server.',
   page: {
     path: '/settings',
-    label: 'Apri Settings',
+    label: 'Apri {{ui:instance.section.settings}}',
   },
   sections: [
     {
@@ -17,7 +17,7 @@ export const settingsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Il titolo della pagina è {{ui:settings.page.title}}. Settings serve a controllare cosa monitora pglens e a impostare il comportamento della console e del server. La pagina ha sette tab. Il tab resta nell’indirizzo come `tab`; il tab predefinito, Inventory, non viene scritto. I tab con viste, cioè Inventory, Advisor rules e Audit & server, tengono la vista nell’indirizzo come `view`.',
+          text: 'Il titolo della pagina è {{ui:settings.page.title}}. {{ui:instance.section.settings}} serve a controllare cosa monitora pglens e a impostare il comportamento della console e del server. La pagina ha sette tab. Il tab resta nell’indirizzo come `tab`; il tab predefinito, {{ui:settings.tabs.inventory}}, non viene scritto. I tab con viste, cioè {{ui:settings.tabs.inventory}}, {{ui:settings.tabs.advisor}} e {{ui:settings.tabs.audit}}, tengono la vista nell’indirizzo come `view`.',
         },
         {
           kind: 'terms',
@@ -25,7 +25,7 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.tabs.inventory}}',
               meaning:
-                'Ciò che pglens monitora: istanze, permission tier, agent e database. Vedi [{{ui:settings.tabs.inventory}}](/help/settings#inventory).',
+                'Ciò che pglens monitora: istanze, livello di permessi, agent e database. Vedi [{{ui:settings.tabs.inventory}}](/help/settings#inventory).',
             },
             {
               term: '{{ui:settings.tabs.preferences}}',
@@ -45,7 +45,7 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.tabs.notifications}}',
               meaning:
-                'Dove vengono consegnati gli alert: Slack, Generic webhook, Google Chat, Microsoft Teams, PagerDuty ed email. Vedi [{{ui:settings.tabs.notifications}}](/help/settings#notifications).',
+                'Dove vengono consegnati gli alert: Slack, {{ui:alerts.channel.label.webhook}}, Google Chat, Microsoft Teams, PagerDuty ed email. Vedi [{{ui:settings.tabs.notifications}}](/help/settings#notifications).',
             },
             {
               term: '{{ui:settings.tabs.names}}',
@@ -77,7 +77,7 @@ export const settingsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'Una riga per ogni istanza PostgreSQL monitorata, con {{ui:settings.inventory.colCluster}}, {{ui:settings.inventory.colRole}}, versione di PostgreSQL, {{ui:settings.inventory.colPermTier}}, {{ui:settings.inventory.colLastSeen}}, {{ui:settings.inventory.colState}} e {{ui:settings.inventory.colHostMetrics}}. La ricerca corrisponde a indirizzo, cluster, ruolo, tier e instance ID; i filtri Role e State restringono ulteriormente le righe. {{ui:settings.inventory.clearFilter}} ripristina tutte le righe.',
+              text: 'Una riga per ogni istanza PostgreSQL monitorata, con {{ui:settings.inventory.colCluster}}, {{ui:settings.inventory.colRole}}, versione di PostgreSQL, {{ui:settings.inventory.colPermTier}}, {{ui:settings.inventory.colLastSeen}}, {{ui:settings.inventory.colState}} e {{ui:settings.inventory.colHostMetrics}}. La ricerca corrisponde a indirizzo, cluster, ruolo, tier e instance ID; i filtri {{ui:settings.names.colRole}} e {{ui:settings.audit.colState}} restringono ulteriormente le righe. {{ui:settings.inventory.clearFilter}} ripristina tutte le righe.',
             },
             {
               kind: 'terms',
@@ -94,7 +94,7 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.inventory.colCluster}}',
                   meaning:
-                    'Il cluster che possiede l’istanza. Not assigned significa che nessun cluster possiede ancora l’istanza.',
+                    'Il cluster che possiede l’istanza. {{ui:settings.inventory.notAssigned}} significa che nessun cluster possiede ancora l’istanza.',
                 },
                 {
                   term: '{{ui:settings.inventory.colRole}}',
@@ -125,7 +125,7 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.inventory.colHostMetrics}}',
                   meaning:
-                    '{{ui:settings.inventory.hostAvailable}}: le host metrics sono state caricate. {{ui:settings.inventory.hostAvailableStale}}: sono state caricate, ma il server le segnala come stale. {{ui:settings.inventory.hostUnavailable}}: l’endpoint delle host metrics non è stato caricato.',
+                    '{{ui:settings.inventory.hostAvailable}}: le metriche dell’host sono state caricate. {{ui:settings.inventory.hostAvailableStale}}: sono state caricate, ma il server le segnala come non aggiornate. {{ui:settings.inventory.hostUnavailable}}: l’endpoint delle metriche dell’host non è stato caricato.',
                   action:
                     'Per {{ui:settings.inventory.hostUnavailable}}, verifica l’agent sull’host: il suo endpoint delle host metrics non è stato caricato.',
                 },
@@ -136,7 +136,7 @@ export const settingsTopic: HelpTopic = {
               items: [
                 'Apri il tab {{ui:settings.tabs.inventory}}, vista {{ui:settings.views.instances}}.',
                 'Digita un indirizzo, un cluster, un ruolo, un tier o un instance ID nella casella di ricerca.',
-                'Restringi le righe con i filtri Role e State.',
+                'Restringi le righe con i filtri {{ui:settings.names.colRole}} e {{ui:settings.audit.colState}}.',
                 'Clicca {{ui:settings.inventory.clearFilter}} per mostrare di nuovo ogni riga.',
               ],
             },
@@ -148,7 +148,7 @@ export const settingsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'Un permission tier stabilisce cosa può fare l’agent di un’istanza oltre a leggere le statistiche. La sezione {{ui:settings.views.tiers}} descrive i tre tier, T0, T1 e T2, ed elenca le istanze di ciascuno. Il pulsante {{ui:settings.inventory.showList}} le apre.',
+              text: 'Un livello di permessi stabilisce cosa può fare l’agent di un’istanza oltre a leggere le statistiche. La sezione {{ui:settings.views.tiers}} descrive i tre livelli, T0, T1 e T2, ed elenca le istanze di ciascuno. Il pulsante {{ui:settings.inventory.showList}} le apre.',
             },
             {
               kind: 'terms',
@@ -203,7 +203,7 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.inventory.colState}}',
                   meaning:
-                    '{{ui:settings.inventory.down}} quando l’istanza non ha riportato entro 60 secondi, o quando è aperto un alert agent-down per essa. Altrimenti {{ui:settings.inventory.reporting}}.',
+                    '{{ui:settings.inventory.down}} quando l’istanza non ha riportato entro 60 secondi, o quando è aperto un alert `agent_down` per essa. Altrimenti {{ui:settings.inventory.reporting}}.',
                   action:
                     'Verifica che l’agent sia in esecuzione sull’host e che raggiunga il server. L’alert `Agent down` è descritto in [{{ui:shell.nav.alerts}}](/help/alerts).',
                 },
@@ -221,7 +221,7 @@ export const settingsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'La vista elenca i database che l’agent di un’istanza riporta. Scegli l’istanza con il selettore Databases instance, che compare con almeno due istanze; la scelta resta nell’indirizzo come `dbInstance`. I database non monitorati compaiono per primi, quindi quelli da verificare sono in cima.',
+              text: 'La vista elenca i database che l’agent di un’istanza riporta. Scegli l’istanza con il selettore {{ui:settings.inventory.databasesInstance}}, che compare con almeno due istanze; la scelta resta nell’indirizzo come `dbInstance`. I database non monitorati compaiono per primi, quindi quelli da verificare sono in cima.',
             },
             {
               kind: 'terms',
@@ -307,7 +307,7 @@ export const settingsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Il tab {{ui:settings.tabs.retention}} imposta quanti giorni di storico conserva ogni famiglia di metriche. La tabella, {{ui:settings.retention.tableLabel}}, ha una riga per famiglia, con {{ui:settings.retention.colNow}}, il campo {{ui:settings.retention.colNew}}, {{ui:settings.retention.colPreview}} e {{ui:settings.retention.colApply}}. La cancellazione non è immediata: la policy di retention elimina i chunk interi più vecchi della retention alla sua esecuzione giornaliera, fino a un giorno dopo Apply.',
+          text: 'Il tab {{ui:settings.tabs.retention}} imposta quanti giorni di storico conserva ogni famiglia di metriche. La tabella, {{ui:settings.retention.tableLabel}}, ha una riga per famiglia, con {{ui:settings.retention.colNow}}, il campo {{ui:settings.retention.colNew}}, {{ui:settings.retention.colPreview}} e {{ui:settings.retention.colApply}}. La cancellazione non è immediata: la policy di retention elimina i chunk interi più vecchi della retention alla sua esecuzione giornaliera, fino a un giorno dopo {{ui:settings.retention.apply}}.',
         },
         {
           kind: 'text',
@@ -324,17 +324,17 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.retention.colFamily}}',
               meaning:
-                'Il gruppo di metriche controllato dalla riga. Le famiglie sono Instance and database metrics, Statement statistics, Active session history, Replication lag and slots, Table statistics, Index statistics e Bloat estimates; i rollup orari sono {{ui:settings.lib.retention.family.metrics1h}}, {{ui:settings.lib.retention.family.metricsStatements1h}} e {{ui:settings.lib.retention.family.metricsAsh1h}}.',
+                'Il gruppo di metriche controllato dalla riga. Le famiglie sono {{ui:settings.lib.retention.family.metrics}}, {{ui:settings.lib.retention.family.metricsStatements}}, {{ui:settings.lib.retention.family.metricsAsh}}, {{ui:settings.lib.retention.family.metricsReplication}}, {{ui:settings.lib.retention.family.metricsTables}}, {{ui:settings.lib.retention.family.metricsIndexes}} e {{ui:settings.lib.retention.family.metricsBloat}}; i rollup orari sono {{ui:settings.lib.retention.family.metrics1h}}, {{ui:settings.lib.retention.family.metricsStatements1h}} e {{ui:settings.lib.retention.family.metricsAsh1h}}.',
             },
             {
               term: '{{ui:settings.retention.colNow}}',
               meaning:
-                'I giorni che la famiglia conserva ora, con un badge `default` o `custom`. Il default è 30 giorni, e 90 giorni per Bloat estimates; `custom` significa che il valore è diverso. Set outside pglens: la policy è stata impostata da qualcosa di diverso da pglens, e la riga la mostra. No policy: keeps all history: non viene cancellato nulla.',
+                'I giorni che la famiglia conserva ora, con un badge {{ui:settings.retention.sourceDefault}} o {{ui:settings.retention.sourceCustom}}. Il valore predefinito è 30 giorni, e 90 giorni per {{ui:settings.lib.retention.family.metricsBloat}}; {{ui:settings.retention.sourceCustom}} significa che il valore è diverso. {{ui:settings.retention.setOutside}}: la policy è stata impostata da qualcosa di diverso da pglens, e la riga la mostra. {{ui:settings.retention.noPolicy}}: non viene cancellato nulla.',
             },
             {
               term: '{{ui:settings.retention.colNew}}',
               meaning:
-                'Il numero intero di giorni digitato. Il server stabilisce l’intervallo accettato, e il valore massimo è 365 giorni per i dati grezzi e 1825 giorni per un rollup orario. Gli errori spiegano il motivo: Enter a number of days, Enter a whole number of days oppure Enter between X and Y days.',
+                'Il numero intero di giorni digitato. Il server stabilisce l’intervallo accettato, e il valore massimo è 365 giorni per i dati grezzi e 1825 giorni per un rollup orario. Gli errori spiegano il motivo: {{ui:settings.lib.retention.days.empty}} {{ui:settings.lib.retention.days.whole}} Oppure indicano l’intervallo accettato.',
             },
             {
               term: '{{ui:settings.retention.colPreview}}',
@@ -357,7 +357,7 @@ export const settingsTopic: HelpTopic = {
             'Apri {{ui:settings.tabs.retention}} e trova la riga della famiglia.',
             'Digita il nuovo numero di giorni in {{ui:settings.retention.colNew}}.',
             'Clicca {{ui:settings.retention.preview}} e leggi il risultato.',
-            'Clicca {{ui:settings.retention.apply}}, spunta la casella I understand that this history is deleted permanently at the next policy run, poi clicca {{ui:settings.retention.confirmDelete}}.',
+            'Clicca {{ui:settings.retention.apply}}, spunta la casella “{{ui:settings.retention.acknowledge}}”, poi clicca {{ui:settings.retention.confirmDelete}}.',
           ],
         },
       ],
@@ -368,7 +368,7 @@ export const settingsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Il tab {{ui:settings.tabs.advisor}} controlla quali regole dell’advisor girano e fino a quanto indietro guardano due controlli. Ha due viste, scelte con `view`: {{ui:settings.views.rules}} (la predefinita) e {{ui:settings.views.windows}}. Una regola che non gira non produce finding.',
+          text: 'Il tab {{ui:settings.tabs.advisor}} controlla quali regole dell’advisor girano e fino a quanto indietro guardano due controlli. Ha due viste, scelte con `view`: {{ui:settings.views.rules}} (la predefinita) e {{ui:settings.views.windows}}. Una regola che non gira non produce segnalazioni.',
         },
       ],
       subsections: [
@@ -378,7 +378,7 @@ export const settingsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'Una riga per regola, con {{ui:settings.advisor.colRule}} (il suo id), {{ui:settings.advisor.colCategory}}, {{ui:settings.advisor.colSeverity}}, {{ui:settings.advisor.colScope}}, {{ui:settings.advisor.colMinTier}} ed {{ui:settings.advisor.enabled}}. La categoria è la parte dell’id della regola prima del primo punto. I filtri {{ui:settings.advisor.colCategory}}, {{ui:settings.advisor.colSeverity}} e {{ui:settings.advisor.filterRuns}} restringono la lista; {{ui:settings.advisor.filterRuns}} offre {{ui:settings.advisor.enabled}} e {{ui:settings.advisor.disabled}}. Un contatore mostra All rules run quando nessuna regola è disabilitata.',
+              text: 'Una riga per regola, con {{ui:settings.advisor.colRule}} (il suo id), {{ui:settings.advisor.colCategory}}, {{ui:settings.advisor.colSeverity}}, {{ui:settings.advisor.colScope}}, {{ui:settings.advisor.colMinTier}} ed {{ui:settings.advisor.enabled}}. La categoria è la parte dell’id della regola prima del primo punto. I filtri {{ui:settings.advisor.colCategory}}, {{ui:settings.advisor.colSeverity}} e {{ui:settings.advisor.filterRuns}} restringono la lista; {{ui:settings.advisor.filterRuns}} offre {{ui:settings.advisor.enabled}} e {{ui:settings.advisor.disabled}}. Un contatore mostra {{ui:settings.advisor.allRun}} quando nessuna regola è disabilitata.',
             },
             {
               kind: 'terms',
@@ -389,7 +389,8 @@ export const settingsTopic: HelpTopic = {
                 },
                 {
                   term: '{{ui:settings.advisor.colSeverity}}',
-                  meaning: 'Quanto sono gravi i finding della regola, come li definisce l’advisor.',
+                  meaning:
+                    'Quanto sono gravi le segnalazioni della regola, come le definisce l’advisor.',
                 },
                 {
                   term: '{{ui:settings.advisor.colScope}}',
@@ -403,9 +404,9 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.advisor.enabled}}',
                   meaning:
-                    'Lo switch decide se la regola gira. Off: la regola non viene valutata, e i suoi finding vengono risolti alla valutazione successiva. Di nuovo On: la regola gira di nuovo alla valutazione successiva.',
+                    'L’interruttore decide se la regola gira. Spento: la regola non viene valutata, e le sue segnalazioni vengono risolte alla valutazione successiva. Di nuovo acceso: la regola gira di nuovo alla valutazione successiva.',
                   action:
-                    'Disattiva una regola solo se i suoi finding non valgono per questa flotta. I suoi finding aperti si risolvono alla valutazione successiva.',
+                    'Disattiva una regola solo se le sue segnalazioni non valgono per questa flotta. Le sue segnalazioni aperte si risolvono alla valutazione successiva.',
                 },
                 {
                   term: '{{ui:settings.advisor.custom}}',
@@ -419,8 +420,8 @@ export const settingsTopic: HelpTopic = {
               items: [
                 'Apri {{ui:settings.tabs.advisor}}; la vista {{ui:settings.views.rules}} è quella predefinita.',
                 'Cerca la regola, o restringi la lista con {{ui:settings.advisor.colCategory}}, {{ui:settings.advisor.colSeverity}} o {{ui:settings.advisor.filterRuns}}.',
-                'Porta {{ui:settings.advisor.enabled}} su Off. L’etichetta diventa {{ui:settings.advisor.disabled}} e la riga mostra {{ui:settings.advisor.custom}}.',
-                'Per ripristinare la regola, riporta {{ui:settings.advisor.enabled}} su On.',
+                'Spegni {{ui:settings.advisor.enabled}}. L’etichetta diventa {{ui:settings.advisor.disabled}} e la riga mostra {{ui:settings.advisor.custom}}.',
+                'Per ripristinare la regola, riaccendi {{ui:settings.advisor.enabled}}.',
               ],
             },
           ],
@@ -431,7 +432,7 @@ export const settingsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'Due controlli guardano indietro nello storico. {{ui:settings.lib.advisor.window.label.unusedIndex}} stabilisce da quanto tempo un indice deve restare senza scansioni prima che il controllo degli indici inutilizzati lo segnali. {{ui:settings.lib.advisor.window.label.backupHistory}} stabilisce da quanto tempo un’istanza deve essere monitorata prima che i controlli di backup leggano `no base backup seen` come finding. Una finestra corta segnala prima e può generare falsi positivi.',
+              text: 'Due controlli guardano indietro nello storico. {{ui:settings.lib.advisor.window.label.unusedIndex}} stabilisce da quanto tempo un indice deve restare senza scansioni prima che il controllo degli indici inutilizzati lo segnali. {{ui:settings.lib.advisor.window.label.backupHistory}} stabilisce da quanto tempo un’istanza deve essere monitorata prima che i controlli di backup leggano `no base backup seen` come segnalazione. Una finestra corta segnala prima e può generare falsi positivi.',
             },
             {
               kind: 'terms',
@@ -444,16 +445,16 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.lib.advisor.window.label.backupHistory}}',
                   meaning:
-                    'Da quanto tempo un’istanza deve essere monitorata prima che i controlli di backup leggano `no base backup seen` come finding, e non come storico insufficiente. Predefinito: 7 giorni.',
+                    'Da quanto tempo un’istanza deve essere monitorata prima che i controlli di backup leggano `no base backup seen` come segnalazione, e non come storico insufficiente. Predefinito: 7 giorni.',
                 },
                 {
-                  term: 'Unit',
+                  term: '{{ui:instance.settings.col.unit}}',
                   meaning: 'Hours o days. Il campo accetta solo numeri interi.',
                 },
                 {
-                  term: 'Between 1 hour and 90 days',
+                  term: 'Tra 1 ora e 90 giorni',
                   meaning:
-                    'L’intervallo mostrato sotto ogni campo. Un valore fuori da questo intervallo viene rifiutato con Enter window between 1 hour and 90 days.',
+                    'L’intervallo mostrato sotto ogni campo. Un valore fuori da questo intervallo viene rifiutato, e l’errore ripete l’intervallo.',
                 },
                 {
                   term: '{{ui:settings.advisor.saveWindows}}',
@@ -469,7 +470,7 @@ export const settingsTopic: HelpTopic = {
             {
               kind: 'note',
               tone: 'warning',
-              text: 'Le finestre corte possono generare falsi positivi. Una finestra più corta del default di 7 giorni mostra: Shorter than the 7-day default: more findings, some of them false positives.',
+              text: 'Le finestre corte possono generare falsi positivi. Una finestra più corta del default di 7 giorni mostra: {{ui:settings.advisor.shortWindow}}',
             },
             {
               kind: 'steps',
@@ -502,7 +503,8 @@ export const settingsTopic: HelpTopic = {
             },
             {
               term: '{{ui:alerts.channel.label.webhook}}',
-              meaning: 'Invia gli alert a un URL a scelta. Si imposta con `PGLENS_WEBHOOK_URL`.',
+              meaning:
+                'Invia gli alert a un URL a scelta. Si imposta con `PGLENS_WEBHOOK_URL` o `PGLENS_WEBHOOK_URL_FILE`.',
             },
             {
               term: 'Google Chat',
@@ -527,7 +529,7 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.notifications.setBy}}',
               meaning:
-                'Environment: l’URL arriva dall’ambiente del server. Console: un URL è stato salvato da questa pagina, e prevale sull’ambiente.',
+                '{{ui:alerts.channel.source.env}}: l’URL arriva dall’ambiente del server. Console: un URL è stato salvato da questa pagina, e prevale sull’ambiente.',
             },
             {
               term: '{{ui:settings.notifications.host}}',
@@ -537,7 +539,7 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.notifications.sendTest}}',
               meaning:
-                'Invia il messaggio `pglens test notification` attraverso il canale usato dagli alert, e mostra se è stato consegnato entro 10 secondi. Il risultato è {{ui:alerts.channel.result.delivered}}, No answer within 10 s oppure {{ui:alerts.channel.result.failed}} con il motivo. Non viene salvato nulla.',
+                'Invia il messaggio `pglens test notification` attraverso il canale usato dagli alert, e mostra se è stato consegnato entro 10 secondi. Il risultato è {{ui:alerts.channel.result.delivered}}, {{ui:alerts.channel.result.timeout}} oppure {{ui:alerts.channel.result.failed}} con il motivo. Non viene salvato nulla.',
             },
             {
               term: '{{ui:settings.notifications.setUrl}} / {{ui:settings.notifications.replaceUrl}}',
@@ -547,7 +549,7 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.notifications.removeUrl}}',
               meaning:
-                'Elimina l’URL salvato. Il canale torna a usare l’URL dell’ambiente del server, oppure resta not configured se l’ambiente non ne ha uno.',
+                'Elimina l’URL salvato. Il canale torna a usare l’URL dell’ambiente del server, oppure resta {{ui:settings.notifications.notConfigured}} se l’ambiente non ne ha uno.',
             },
             {
               term: '{{ui:settings.notifications.language}}',
@@ -604,14 +606,14 @@ export const settingsTopic: HelpTopic = {
               meaning: 'Il nome mostrato per un’istanza, al posto del suo indirizzo.',
             },
             {
-              term: 'Cluster id / Address',
+              term: '{{ui:settings.names.colClusterId}} / {{ui:settings.names.colAddress}}',
               meaning:
-                'L’identificativo di un cluster e l’indirizzo di un’istanza. Rename non li modifica.',
+                'L’identificativo di un cluster e l’indirizzo di un’istanza. {{ui:settings.names.colRename}} non li modifica.',
             },
             {
               term: '{{ui:settings.names.colRename}}',
               meaning:
-                'Apre la finestra di rinomina della riga, Cluster o Instance, con un campo di al massimo 64 caratteri. {{ui:settings.rename.save}} salva il nome; {{ui:settings.rename.cancel}} mantiene quello precedente. Un nome vuoto ripristina l’etichetta predefinita.',
+                'Apre la finestra di rinomina della riga, Cluster o {{ui:settings.picker.instance}}, con un campo di al massimo 64 caratteri. {{ui:settings.rename.save}} salva il nome; {{ui:settings.rename.cancel}} mantiene quello precedente. Un nome vuoto ripristina l’etichetta predefinita.',
               action: 'Se un nome viene rifiutato, usa al massimo 64 caratteri.',
             },
           ],
@@ -633,7 +635,7 @@ export const settingsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Il tab {{ui:settings.tabs.audit}} ha due viste, scelte con `view`: {{ui:settings.views.commands}} (la predefinita) e {{ui:settings.views.server}}. {{ui:settings.views.commands}} registra ogni comando che il server ha chiesto a un agent di eseguire, con il suo esito. {{ui:settings.views.server}} mostra build, API contract, scadenza della sessione, limiti del prodotto e come si accede alla console.',
+          text: 'Il tab {{ui:settings.tabs.audit}} ha due viste, scelte con `view`: {{ui:settings.views.commands}} (la predefinita) e {{ui:settings.views.server}}. {{ui:settings.views.commands}} registra ogni comando che il server ha chiesto a un agent di eseguire, con il suo esito. {{ui:settings.views.server}} mostra build, {{ui:settings.server.apiContract}}, scadenza della sessione, limiti del prodotto e come si accede alla console.',
         },
       ],
       subsections: [
@@ -643,7 +645,7 @@ export const settingsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'Ogni riga è un evento di un’istanza: una richiesta, il suo esito o la sua scadenza. Scegli l’istanza con il selettore Command audit instance, che compare con almeno due istanze; la scelta resta nell’indirizzo come `auditInstance`. La tabella mostra le ultime 100 voci, con orari nel fuso orario della console. La casella di ricerca e i filtri State e Command le restringono.',
+              text: 'Ogni riga è un evento di un’istanza: una richiesta, il suo esito o la sua scadenza. Scegli l’istanza con il selettore {{ui:settings.audit.pickerLabel}}, che compare con almeno due istanze; la scelta resta nell’indirizzo come `auditInstance`. La tabella mostra le ultime 100 voci, con orari nel fuso orario della console. La casella di ricerca e i filtri {{ui:settings.audit.colState}} e {{ui:settings.audit.colCommand}} le restringono.',
             },
             {
               kind: 'terms',
@@ -668,21 +670,21 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.audit.colState}}',
                   meaning:
-                    'requested, ok, error, rejected o expired. requested: la richiesta attende l’agent. ok o error: l’esito restituito dall’agent. rejected: la richiesta è stata rifiutata. expired: è scaduta senza un esito.',
+                    '`requested`: la richiesta attende l’agent. `ok` o `error`: l’esito restituito dall’agent. `rejected`: la richiesta è stata rifiutata. `expired`: è scaduta senza un esito.',
                   action:
-                    'Una richiesta che resta requested, o finisce expired, non è stata presa in carico dall’agent. Verifica l’agent in [{{ui:settings.views.agents}}](/help/settings#agents).',
+                    'Una richiesta che resta `requested`, o finisce `expired`, non è stata presa in carico dall’agent. Verifica l’agent in [{{ui:settings.views.agents}}](/help/settings#agents).',
                 },
                 {
                   term: '{{ui:settings.audit.colTiming}}',
                   meaning:
-                    'Quando la richiesta è stata fatta, quando l’agent l’ha presa in carico e quando scade, con il dettaglio dell’esito. Expired mostra quando la richiesta è scaduta.',
+                    'Quando la richiesta è stata fatta, quando l’agent l’ha presa in carico e quando scade, con il dettaglio dell’esito. {{ui:settings.audit.expired}} mostra quando la richiesta è scaduta.',
                 },
               ],
             },
             {
               kind: 'note',
               tone: 'info',
-              text: 'Quando l’istanza non ha voci, la tabella mostra No command activity.',
+              text: 'Quando l’istanza non ha voci, la tabella mostra {{ui:settings.audit.emptyTitle}}.',
             },
           ],
         },
@@ -692,7 +694,7 @@ export const settingsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: '{{ui:settings.views.server}} descrive la release in uso: build, API contract e limiti, seguiti da come si accede alla console e dai link di riferimento.',
+              text: '{{ui:settings.views.server}} descrive la release in uso: build, {{ui:settings.server.apiContract}} e limiti, seguiti da come si accede alla console e dai link di riferimento.',
             },
             {
               kind: 'terms',
@@ -709,7 +711,7 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.server.sessionExpiry}}',
                   meaning:
-                    'Quando scade la tua sessione di login. Se il server non indica una scadenza, il valore dice The session endpoint did not provide an expiry.',
+                    'Quando scade la tua sessione di login. Se il server non indica una scadenza, il valore dice {{ui:settings.server.sessionUnknown}}',
                 },
                 {
                   term: '{{ui:settings.limits.rawRetention.label}}',
@@ -753,7 +755,7 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.server.refsTitle}}',
                   meaning:
-                    'Link alla API reference, ad {{ui:shell.nav.alertRules}}, a {{ui:shell.nav.silences}} e alla documentazione dei Product limits.',
+                    'Link a {{ui:settings.server.apiReference}}, {{ui:shell.nav.alertRules}}, a {{ui:shell.nav.silences}} e alla documentazione dei {{ui:settings.server.limitsTitle}}.',
                 },
               ],
             },
@@ -781,7 +783,8 @@ export const settingsTopic: HelpTopic = {
             },
             {
               term: '{{ui:settings.inventory.emptyAgentsTitle}}',
-              meaning: 'La vista Agents non ha istanze monitorate da cui derivare un agent.',
+              meaning:
+                'La vista {{ui:settings.views.agents}} non ha istanze monitorate da cui derivare un agent.',
             },
             {
               term: '{{ui:settings.inventory.noMatchTitle}}',
@@ -795,7 +798,7 @@ export const settingsTopic: HelpTopic = {
           items: [
             'Apri {{ui:settings.tabs.inventory}}, vista {{ui:settings.views.instances}}. Un’istanza non {{ui:settings.inventory.up}} non ha riportato negli ultimi 60 secondi.',
             'Apri {{ui:settings.views.agents}}: uno stato {{ui:settings.inventory.down}} mostra il motivo nella colonna {{ui:settings.inventory.colReason}}.',
-            'Verifica {{ui:settings.inventory.colHostMetrics}}: {{ui:settings.inventory.hostUnavailable}} significa che l’endpoint delle host metrics non è stato caricato.',
+            'Verifica {{ui:settings.inventory.colHostMetrics}}: {{ui:settings.inventory.hostUnavailable}} significa che l’endpoint delle metriche dell’host non è stato caricato.',
             'Apri {{ui:settings.views.databases}}: un database non monitorato mostra il suo motivo nella colonna {{ui:settings.inventory.colSkipReason}}.',
           ],
         },

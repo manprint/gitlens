@@ -8,7 +8,7 @@ export const alertRulesTopic: HelpTopic = {
     'Ogni regola che può generare un alert: cosa rileva, soglia e durata predefinite, cosa controllare quando scatta, e come un operatore può cambiarne soglia, durata, severità e stato di abilitazione.',
   page: {
     path: '/alerts/rules',
-    label: 'Apri Alert rules',
+    label: 'Apri {{ui:alerts.rules.title}}',
   },
   sections: [
     {
@@ -17,7 +17,7 @@ export const alertRulesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'La pagina {{ui:alerts.rules.title}} elenca ogni regola che può generare un alert, con livello, severità, soglia, durata e stato di abilitazione. Una regola è la condizione; un alert è la regola in firing per un cluster o una istanza. Ci sono due livelli. Le regole T0 sono integrate nel server: sono sempre attive e non si modificano. Le regole T1 sono inserite dal server con valori predefiniti e possono essere modificate da un operatore. Per impostazione predefinita le regole vengono valutate ogni 30 secondi.',
+          text: 'La pagina {{ui:alerts.rules.title}} elenca ogni regola che può generare un alert, con livello, severità, soglia, durata e stato di abilitazione. Una regola è la condizione; un alert è la regola in corso per un cluster o una istanza. Ci sono due livelli. Le regole T0 sono integrate nel server: sono sempre attive e non si modificano. Le regole T1 sono inserite dal server con valori predefiniti e possono essere modificate da un operatore. Per impostazione predefinita le regole vengono valutate ogni 30 secondi.',
         },
         {
           kind: 'steps',
@@ -43,7 +43,8 @@ export const alertRulesTopic: HelpTopic = {
                 },
                 {
                   term: '{{ui:alerts.rules.enabled}}',
-                  meaning: 'Limita l’elenco alle regole Yes (abilitate) o No (disabilitate).',
+                  meaning:
+                    'Limita l’elenco alle regole {{ui:alerts.rules.yes}} (abilitate) o {{ui:alerts.rules.no}} (disabilitate).',
                 },
               ],
             },
@@ -79,7 +80,7 @@ export const alertRulesTopic: HelpTopic = {
             {
               term: '{{ui:alerts.rules.threshold}}',
               meaning:
-                'La condizione in parole. Esempi: "above 30 s" per un ritardo in secondi; "above 80% max_connections" per le connessioni; "below 15% free" per lo spazio su disco; "any deadlock" per il tasso di deadlock; "on event" per le regole su evento, e "no report" per agent_down.',
+                'La condizione in parole. Esempi: "oltre 30 s" per un ritardo in secondi; "oltre 80% di max_connections" per le connessioni; "meno di 15% libero" per lo spazio su disco; "un deadlock" per il tasso di deadlock; "all’evento" per le regole su evento, e "nessun report" per agent_down.',
             },
             {
               term: '{{ui:alerts.rules.duration}}',
@@ -89,12 +90,12 @@ export const alertRulesTopic: HelpTopic = {
             {
               term: '{{ui:alerts.rules.enabled}}',
               meaning:
-                'Yes o No. Una regola T1 disabilitata non viene valutata. Una regola T0 è sempre attiva.',
+                '{{ui:alerts.rules.yes}} o {{ui:alerts.rules.no}}. Una regola T1 disabilitata non viene valutata. Una regola T0 è sempre attiva.',
             },
             {
               term: '{{ui:alerts.column.action}}',
               meaning:
-                'Per una regola T0 la cella riporta {{ui:alerts.rules.alwaysOn}}. Per una regola T1 è il pulsante Edit seguito dall’id della regola, che apre l’editor.',
+                'Per una regola T0 la cella riporta {{ui:alerts.rules.alwaysOn}}. Per una regola T1 è il pulsante {{ui:workbook.edit}} seguito dall’id della regola, che apre l’editor.',
             },
           ],
         },
@@ -106,7 +107,7 @@ export const alertRulesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Le regole integrate sono sempre attive, e la colonna {{ui:alerts.column.action}} riporta {{ui:alerts.rules.alwaysOn}}. Cinque regole leggono una metrica e sei leggono un evento. Una regola su evento può essere di due tipi. Una spell, come `slot_inactive`, resta in firing finché la sua condizione vale. Una pulse, come `failover_detected`, è una singola occorrenza: si risolve alla prima valutazione che non trova una nuova occorrenza, e una occorrenza successiva la riporta in firing. Una regola su metrica si chiude solo dopo 10 minuti senza campioni, quindi brevi vuoti nei suoi dati non la risolvono.',
+          text: 'Le regole integrate sono sempre attive, e la colonna {{ui:alerts.column.action}} riporta {{ui:alerts.rules.alwaysOn}}. Cinque regole leggono una metrica e sei leggono un evento. Una regola su evento può essere di due tipi. Una condizione che dura, come `slot_inactive`, resta in corso finché vale. Un evento singolo, come `failover_detected`, si risolve alla prima valutazione che non trova una nuova occorrenza, e una occorrenza successiva lo riporta in corso. Una regola su metrica si chiude solo dopo 10 minuti senza campioni, quindi brevi vuoti nei suoi dati non la risolvono.',
         },
         {
           kind: 'terms',
@@ -134,8 +135,8 @@ export const alertRulesTopic: HelpTopic = {
             {
               term: 'no_primary_in_cluster',
               meaning:
-                'Predefinito: critical, ambito cluster, generato dall’evento con lo stesso nome. Nessuna istanza del cluster dichiara il ruolo di primary.',
-              action: 'Indaga perché nessuna istanza è primary, e promuovi uno standby se serve.',
+                'Predefinito: critical, ambito cluster, generato dall’evento con lo stesso nome. Nessuna istanza del cluster dichiara il ruolo di primario.',
+              action: 'Indaga perché nessuna istanza è primaria, e promuovi uno standby se serve.',
             },
             {
               term: 'agent_buffer_full',
@@ -161,20 +162,20 @@ export const alertRulesTopic: HelpTopic = {
             {
               term: 'failover_detected',
               meaning:
-                'Predefinito: critical, ambito cluster, generato dall’evento con lo stesso nome. È stato osservato un failover: un’altra istanza è diventata primary.',
+                'Predefinito: critical, ambito cluster, generato dall’evento con lo stesso nome. È stato osservato un failover: un’altra istanza è diventata primaria.',
               action:
-                'Verifica se la promozione era pianificata o causata da un guasto del primary.',
+                'Verifica se la promozione era pianificata o causata da un guasto del primario.',
             },
             {
               term: 'split_brain_detected',
               meaning:
-                'Predefinito: critical, ambito cluster, generato dall’evento con lo stesso nome. Più di un’istanza del cluster dichiara il ruolo di primary.',
-              action: 'Individua il primary autorevole e degrada l’altro primary.',
+                'Predefinito: critical, ambito cluster, generato dall’evento con lo stesso nome. Più di un’istanza del cluster dichiara il ruolo di primario.',
+              action: 'Individua il primario autorevole e degrada l’altro primario.',
             },
             {
               term: 'slot_inactive',
               meaning:
-                'Predefinito: warning, ambito istanza, generato dall’evento con lo stesso nome, come spell. Uno slot di replica è inattivo e trattiene WAL sul primary.',
+                'Predefinito: warning, ambito istanza, generato dall’evento con lo stesso nome, come spell. Uno slot di replica è inattivo e trattiene WAL sul primario.',
               action:
                 'Verifica se lo standby è spento o disconnesso e va ricollegato. Il controllo degli slot è in [Controlli di sola lettura](/help/alert-rules#checks).',
             },
@@ -203,7 +204,7 @@ export const alertRulesTopic: HelpTopic = {
             {
               term: 'replica.lag_high',
               meaning:
-                'Predefinito: warning, ambito istanza. Ritardo sopra 30 secondi per 120 secondi. Uno standby è più di 30 secondi indietro rispetto al suo primary.',
+                'Predefinito: warning, ambito istanza. Ritardo sopra 30 secondi per 120 secondi. Uno standby è più di 30 secondi indietro rispetto al suo primario.',
               action:
                 'Misura il ritardo di replay sullo standby con il controllo in [Controlli di sola lettura](/help/alert-rules#checks). Poi verifica la rete tra i nodi e le query lunghe sullo standby, che possono trattenere il replay.',
             },
@@ -212,14 +213,14 @@ export const alertRulesTopic: HelpTopic = {
               meaning:
                 'Predefinito: critical, ambito cluster. Ritardo sopra 30 secondi per 120 secondi. Ogni standby del cluster è più di 30 secondi indietro.',
               action:
-                'Un ritardo su ogni standby indica il primary o la rete, non un singolo standby. Controlla il carico di scrittura sul primary e il percorso di rete verso gli standby.',
+                'Un ritardo su ogni standby indica il primario o la rete, non un singolo standby. Controlla il carico di scrittura sul primario e il percorso di rete verso gli standby.',
             },
             {
               term: 'replica.no_sync_standby',
               meaning:
                 'Predefinito: critical, ambito cluster. Meno di 1 standby sincrono per 60 secondi. Il cluster non ha alcuno standby sincrono.',
               action:
-                'Controlla `synchronous_standby_names` sul primary e il `sync_state` degli standby con i controlli in [Controlli di sola lettura](/help/alert-rules#checks).',
+                'Controlla `synchronous_standby_names` sul primario e il `sync_state` degli standby con i controlli in [Controlli di sola lettura](/help/alert-rules#checks).',
             },
             {
               term: 'conn.near_max',
@@ -336,12 +337,12 @@ export const alertRulesTopic: HelpTopic = {
             },
             {
               kind: 'sql',
-              label: 'Standby e loro stato (eseguire sul primary)',
+              label: 'Standby e loro stato (eseguire sul primario)',
               code: 'SELECT application_name, state, sync_state, replay_lag FROM pg_stat_replication;',
             },
             {
               kind: 'sql',
-              label: 'Impostazione dello standby sincrono (eseguire sul primary)',
+              label: 'Impostazione dello standby sincrono (eseguire sul primario)',
               code: 'SHOW synchronous_standby_names;',
             },
             {
@@ -389,13 +390,13 @@ export const alertRulesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Solo le regole T1 si possono modificare. La cella {{ui:alerts.column.action}} di una riga T1 riporta Edit seguito dall’id della regola. L’editor si apre sopra l’elenco con i valori attuali della regola, e {{ui:alerts.ruleEditor.cancel}} lo chiude senza salvare. L’editor modifica quattro campi: {{ui:alerts.rules.threshold}}, {{ui:alerts.rules.duration}}, {{ui:alerts.column.severity}} ed {{ui:alerts.rules.enabled}}.',
+          text: 'Solo le regole T1 si possono modificare. La cella {{ui:alerts.column.action}} di una riga T1 riporta {{ui:workbook.edit}} seguito dall’id della regola. L’editor si apre sopra l’elenco con i valori attuali della regola, e {{ui:alerts.ruleEditor.cancel}} lo chiude senza salvare. L’editor modifica quattro campi: {{ui:alerts.rules.threshold}}, {{ui:alerts.rules.duration}}, {{ui:alerts.column.severity}} ed {{ui:alerts.rules.enabled}}.',
         },
         {
           kind: 'steps',
           items: [
             'Trova la regola in [{{ui:alerts.rules.configured}}](/help/alert-rules#rules-table) e verifica che il suo {{ui:alerts.rules.tier}} sia T1.',
-            'Clicca Edit seguito dall’id della regola nella colonna {{ui:alerts.column.action}}.',
+            'Clicca {{ui:workbook.edit}} seguito dall’id della regola nella colonna {{ui:alerts.column.action}}.',
             'Cambia {{ui:alerts.rules.threshold}}, {{ui:alerts.ruleEditor.duration}}, {{ui:alerts.column.severity}} o {{ui:alerts.rules.enabled}}.',
             'Clicca {{ui:alerts.ruleEditor.save}}. Una conferma indica la regola e la sua nuova soglia, durata e severità.',
             'Per uscire senza salvare, clicca {{ui:alerts.ruleEditor.cancel}}.',
@@ -421,7 +422,7 @@ export const alertRulesTopic: HelpTopic = {
             {
               term: '{{ui:alerts.rules.enabled}}',
               meaning:
-                'Yes o No. Una regola T1 disabilitata non viene valutata, quindi non genera nuovi alert.',
+                '{{ui:alerts.rules.yes}} o {{ui:alerts.rules.no}}. Una regola T1 disabilitata non viene valutata, quindi non genera nuovi alert.',
             },
             {
               term: '{{ui:alerts.ruleEditor.thresholdInvalid}}',

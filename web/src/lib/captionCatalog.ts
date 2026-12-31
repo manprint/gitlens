@@ -316,7 +316,7 @@ export const columnHelp = {
   'relations.last-analyze':
     'Newer of the manual and the automatic analyze time; auto marks an automatic one.',
   'relations.last-scan':
-    'When a query last used the index since the statistics were reset; PostgreSQL 15 does not report it.',
+    'When a query last used the index since the statistics were reset; PostgreSQL before 16 does not report it.',
   'relations.valid':
     'An index that is not valid is not used by queries, for example after a failed concurrent build.',
   'relations.real-size': 'Size of the table or index on disk when the agent measured it.',

@@ -5,10 +5,10 @@ export const clusterTopic: HelpTopic = {
   group: 'monitoring',
   title: 'Dettaglio cluster',
   summary:
-    'La pagina di dettaglio di un cluster: topologia di replica, replication lag nel tempo, slot di replica, drift di configurazione tra le sue istanze e i failover rilevati. Come leggere ogni tab e cosa fare con un lag o una replica mancante.',
+    'La pagina di dettaglio di un cluster: topologia di replica, ritardo di replica nel tempo, slot di replica, drift di configurazione tra le sue istanze e i failover rilevati. Come leggere ogni tab e cosa fare con un lag o una replica mancante.',
   page: {
     path: '/',
-    label: 'Apri Fleet',
+    label: 'Apri {{ui:shell.nav.fleet}}',
   },
   sections: [
     {
@@ -23,7 +23,7 @@ export const clusterTopic: HelpTopic = {
           kind: 'steps',
           items: [
             'Apri il cluster dalla sua card in [{{ui:shell.nav.fleet}}](/help/fleet).',
-            'Leggi la riga Cluster identity e, nel sottotitolo, il numero di istanze monitorate e la salute del cluster.',
+            'Leggi la riga {{ui:cluster.page.identityLabel}} e, nel sottotitolo, il numero di istanze monitorate e la salute del cluster.',
             'Scegli la tab che risponde alla tua domanda: [{{ui:cluster.tabs.topology}}](/help/cluster#topology), [{{ui:cluster.tabs.lag}}](/help/cluster#lag), [{{ui:cluster.tabs.slots}}](/help/cluster#slots), [{{ui:cluster.tabs.drift}}](/help/cluster#drift) o [{{ui:cluster.tabs.events}}](/help/cluster#events).',
             'Se viene mostrato un problema, segui [Cosa fare in caso di problema](/help/cluster#what-to-do).',
           ],
@@ -38,12 +38,12 @@ export const clusterTopic: HelpTopic = {
               kind: 'terms',
               items: [
                 {
-                  term: 'Time range',
+                  term: 'Intervallo di tempo',
                   meaning:
-                    "Il time range picker nell'header imposta la finestra dei grafici di replication lag.",
+                    "Il selettore dell'intervallo nell'header imposta la finestra dei grafici del ritardo di replica.",
                 },
                 {
-                  term: 'Cluster identity',
+                  term: 'Identità del cluster',
                   meaning:
                     "L'identificatore del cluster, mostrato come codice e seguito dalla sua fonte. Quando deriva dall'identificatore di sistema di PostgreSQL (`system_identifier`), pglens lo usa per distinguere i cluster. Quando la fonte è `manual`, deriva da un nome di cluster fornito dall'utente e non dall'identificatore di sistema.",
                   action:
@@ -75,7 +75,7 @@ export const clusterTopic: HelpTopic = {
                 {
                   term: 'Badge del ruolo',
                   meaning:
-                    "Ruolo dell'istanza. `primary` è il primary; `standby` è una copia di sola lettura. `unresolved` indica un estremo di arco che non è un'istanza nota, e `unknown` indica un'istanza di cui manca il ruolo.",
+                    "Ruolo dell'istanza. `primary` è il primario; `standby` è una copia di sola lettura. `unresolved` indica un estremo di arco che non è un'istanza nota, e `unknown` indica un'istanza di cui manca il ruolo.",
                 },
                 {
                   term: '{{ui:shell.topology.state.down}}, {{ui:shell.topology.state.up}} o {{ui:shell.topology.state.unknown}}',
@@ -100,7 +100,7 @@ export const clusterTopic: HelpTopic = {
                 {
                   term: '{{ui:shell.topology.replayLag}}',
                   meaning:
-                    "Su uno standby: il suo replay lag attuale, in secondi con tre decimali; 0 quando non ha più nulla da riprodurre. Unknown quando nell'intervallo selezionato non c'è una lettura degli ultimi 60 secondi.",
+                    "Su uno standby: il suo ritardo di replay attuale, in secondi con tre decimali; 0 quando non ha più nulla da riprodurre. {{ui:cluster.common.unknown}} quando nell'intervallo selezionato non c'è una lettura degli ultimi 60 secondi.",
                 },
               ],
             },
@@ -116,7 +116,7 @@ export const clusterTopic: HelpTopic = {
                 {
                   term: "Etichetta dell'arco",
                   meaning:
-                    'Lo sync state dello standby con il suo upstream, come lo riporta il primary. {{ui:cluster.common.unknown}} quando manca.',
+                    'Lo sync state dello standby con il suo upstream, come lo riporta il primario. {{ui:cluster.common.unknown}} quando manca.',
                 },
                 {
                   term: 'Arco tratteggiato',
@@ -143,13 +143,13 @@ export const clusterTopic: HelpTopic = {
                 {
                   term: '{{ui:cluster.topology.anomalyTitle}}',
                   meaning:
-                    'Banner di alert mostrato quando il grafico non ha primary o ne ha più di uno. Riporta Split brain: more than one primary is reported. oppure No primary is reported.',
+                    'Banner di alert mostrato quando il grafico non ha primario o ne ha più di uno. Riporta {{ui:cluster.topology.splitBrain}} oppure {{ui:cluster.topology.noPrimary}}',
                   action: 'Vedi [Cosa fare in caso di problema](/help/cluster#what-to-do).',
                 },
                 {
                   term: '{{ui:cluster.topology.warningTitle}}',
                   meaning:
-                    'Banner di stato mostrato quando uno o più standby non hanno un upstream, oppure uno o più archi hanno confidenza bassa. Riporta One or more standbys have no upstream. e, quando serve, One or more edges have low confidence.',
+                    'Banner di stato mostrato quando uno o più standby non hanno un upstream, oppure uno o più archi hanno confidenza bassa. Riporta {{ui:cluster.topology.orphanStandbys}} e, quando serve, {{ui:cluster.topology.lowConfidence}}',
                   action:
                     'Uno standby senza upstream non copia modifiche da nessun server; vedi [Cosa fare in caso di problema](/help/cluster#what-to-do).',
                 },
@@ -183,7 +183,7 @@ export const clusterTopic: HelpTopic = {
                 {
                   term: '{{ui:cluster.topology.colSync}}',
                   meaning:
-                    'Sync state del collegamento. {{ui:cluster.common.unknown}} quando manca.',
+                    '{{ui:cluster.topology.colSync}} del collegamento. {{ui:cluster.common.unknown}} quando manca.',
                 },
                 {
                   term: '{{ui:cluster.topology.colConfidence}}',
@@ -196,9 +196,9 @@ export const clusterTopic: HelpTopic = {
                     'Una nota del server sul collegamento, quando ne ha una, per esempio su un collegamento a confidenza bassa.',
                 },
                 {
-                  term: 'Filtri Type e Sync state',
+                  term: 'Filtri {{ui:cluster.slots.filterType}} e {{ui:cluster.topology.colSync}}',
                   meaning:
-                    'Due select restringono la tabella per tipo di collegamento e per sync state. Il campo di ricerca cerca nelle colonne {{ui:cluster.topology.colFrom}}, {{ui:cluster.topology.colTo}} e {{ui:cluster.topology.colNote}}.',
+                    'Due select restringono la tabella per tipo di collegamento e per stato di sync. Il campo di ricerca cerca nelle colonne {{ui:cluster.topology.colFrom}}, {{ui:cluster.topology.colTo}} e {{ui:cluster.topology.colNote}}.',
                 },
                 {
                   term: '{{ui:cluster.topology.noEdges}}',
@@ -218,7 +218,7 @@ export const clusterTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: "La tab {{ui:cluster.tabs.lag}} disegna un grafico per ogni standby e per il suo upstream, sull'intervallo di tempo selezionato. Ogni grafico indica il collegamento dallo standby al suo upstream, con il suo sync state, e traccia tre linee in secondi: write lag, flush lag e replay lag. Un intervallo fino a circa 4 ore mostra ogni lettura, una ogni 10 secondi; uno più lungo mostra il lag più alto di ogni passo, così un picco resta visibile. I grafici coprono al massimo 30 giorni.",
+          text: "La tab {{ui:cluster.tabs.lag}} disegna un grafico per ogni standby e per il suo upstream, sull'intervallo di tempo selezionato. Ogni grafico indica il collegamento dallo standby al suo upstream, con il suo sync state, e traccia tre linee in secondi: write lag, flush lag e ritardo di replay. Un intervallo fino a circa 4 ore mostra ogni lettura, una ogni 10 secondi; uno più lungo mostra il lag più alto di ogni passo, così un picco resta visibile. I grafici coprono al massimo 30 giorni.",
         },
         {
           kind: 'terms',
@@ -236,39 +236,39 @@ export const clusterTopic: HelpTopic = {
             {
               term: 'replay_lag_sec',
               meaning:
-                "Secondi tra il flush del WAL sull'upstream e la conferma da parte dello standby che lo ha replayato. Quando lo standby lo riporta da solo, il replay lag è una stima.",
+                "Secondi tra il flush del WAL sull'upstream e la conferma da parte dello standby che lo ha riprodotto. Quando lo standby lo riporta da solo, il ritardo di replay è una stima.",
               action:
-                'Se il replay lag resta sopra 30 secondi, lo standby è indietro; vedi [Cosa fare in caso di problema](/help/cluster#what-to-do).',
+                'Se il ritardo di replay resta sopra 30 secondi, lo standby è indietro; vedi [Cosa fare in caso di problema](/help/cluster#what-to-do).',
             },
             {
               term: '{{ui:cluster.lag.noneTitle}}',
               meaning:
-                "Nessun dato di lag in questo intervallo, quindi non c'è nulla da disegnare. Il lag viene registrato per ogni standby che copia le modifiche da un primary di questo cluster.",
+                "Nessun dato di lag in questo intervallo, quindi non c'è nulla da disegnare. Il lag viene registrato per ogni standby che copia le modifiche da un primario di questo cluster.",
               action:
-                "Allarga il time range nell'header, oppure controlla lo standby; vedi [Cosa fare in caso di problema](/help/cluster#what-to-do).",
+                "Allarga l'intervallo nell'header, oppure controlla lo standby; vedi [Cosa fare in caso di problema](/help/cluster#what-to-do).",
             },
             {
               term: '{{ui:cluster.lag.noData}}',
               meaning:
-                'Il grafico di un collegamento non ha campioni: compare il messaggio No replication lag sample was returned for this edge.',
+                'Il grafico di un collegamento non ha campioni: compare il messaggio {{ui:cluster.lag.noSample}}',
             },
           ],
         },
         {
           kind: 'note',
           tone: 'info',
-          text: "Un buco in una linea indica un campione mancante, non misurato: nulla viene riempito. Quando l'intervallo selezionato è più lungo della finestra di conservazione grezza di 30 giorni, la tab mostra l'avviso Selected range exceeds the 30-day raw retention window. Scegli un intervallo più corto per vedere i campioni grezzi.",
+          text: "Un buco in una linea indica un campione mancante, non misurato: nulla viene riempito. Quando l'intervallo selezionato è più lungo della finestra di conservazione grezza di 30 giorni, la tab mostra l'avviso {{ui:cluster.lag.retention}} Scegli un intervallo più corto per vedere i campioni grezzi.",
         },
         {
           kind: 'sql',
-          label: 'Lag di replica come lo vede il primary (eseguire sul primary)',
+          label: 'Lag di replica come lo vede il primario (eseguire sul primario)',
           code: 'SELECT application_name, client_addr, state, sync_state, write_lag, flush_lag, replay_lag FROM pg_stat_replication;',
         },
       ],
       subsections: [
         {
           id: 'replay-lag-bytes',
-          title: 'Replay lag (bytes)',
+          title: '{{ui:cluster.lag.replayBytes}}',
           blocks: [
             {
               kind: 'terms',
@@ -276,9 +276,9 @@ export const clusterTopic: HelpTopic = {
                 {
                   term: '{{ui:cluster.lag.replayBytes}}',
                   meaning:
-                    'Lag dello standby in byte, come lo riporta il primary. Serve un campione degli ultimi 60 secondi. Altrimenti compare un trattino (—), il cui testo al passaggio del mouse dice No fresh byte lag sample: the primary has not reported this standby in the last 60 seconds.',
+                    'Lag dello standby in byte, come lo riporta il primario. Serve un campione degli ultimi 60 secondi. Altrimenti compare un trattino (—), il cui testo al passaggio del mouse dice {{ui:cluster.lag.noFreshBytes}}',
                   action:
-                    'Se il trattino resta, verifica che il primary riporti questo standby; vedi [Cosa fare in caso di problema](/help/cluster#what-to-do).',
+                    'Se il trattino resta, verifica che il primario riporti questo standby; vedi [Cosa fare in caso di problema](/help/cluster#what-to-do).',
                 },
               ],
             },
@@ -306,15 +306,16 @@ export const clusterTopic: HelpTopic = {
               meaning: "L'istanza che contiene lo slot.",
             },
             {
-              term: 'Type',
-              meaning: "Tipo dello slot come lo riporta l'agent. Unknown quando manca.",
+              term: '{{ui:cluster.slots.filterType}}',
+              meaning:
+                "Tipo dello slot come lo riporta l'agent. {{ui:cluster.common.unknown}} quando manca.",
             },
             {
               term: '{{ui:cluster.slots.filterActive}}',
               meaning:
                 '{{ui:cluster.slots.stateActive}} quando un consumer è collegato allo slot, {{ui:cluster.slots.stateInactive}} quando nessuno lo è, {{ui:cluster.common.unknown}} quando non è riportato.',
               action:
-                'Per uno slot inattivo, verifica se lo standby o il subscriber dietro di esso è down o disconnesso, e riconnettilo.',
+                'Per uno slot inattivo, verifica se lo standby o il subscriber dietro di esso non è raggiungibile o è disconnesso, e riconnettilo.',
             },
             {
               term: '{{ui:cluster.slots.filterWal}}',
@@ -324,14 +325,14 @@ export const clusterTopic: HelpTopic = {
             {
               term: '{{ui:cluster.slots.colRetained}}',
               meaning:
-                'WAL conservato su disco per lo slot, a partire dalla sua posizione di riavvio. Sopra 1 GiB il valore è evidenziato: uno standby disconnesso trattiene il WAL e può riempire il disco del primary.',
+                'WAL conservato su disco per lo slot, a partire dalla sua posizione di riavvio. Sopra 1 GiB il valore è evidenziato: uno standby disconnesso trattiene il WAL e può riempire il disco del primario.',
               action:
                 'Riporta in linea lo standby, oppure verifica se lo slot serve ancora prima di rimuoverlo. Rimuovere uno slot non può essere annullato.',
             },
             {
               term: '{{ui:cluster.slots.colSafeWal}}',
               meaning:
-                'Spazio rimasto prima che lo slot perda il WAL, come impostato da `max_slot_wal_keep_size`. {{ui:cluster.slots.unlimited}} significa che non è riportato alcun valore, come quando `max_slot_wal_keep_size` è -1. None: required WAL already lost compare quando lo slot ha già perso il WAL che gli serve.',
+                'Spazio rimasto prima che lo slot perda il WAL, come impostato da `max_slot_wal_keep_size`. {{ui:cluster.slots.unlimited}} significa che non è riportato alcun valore, come quando `max_slot_wal_keep_size` è -1. {{ui:cluster.slots.safeWalLost}} compare quando lo slot ha già perso il WAL che gli serve.',
             },
             {
               term: '{{ui:cluster.slots.colAge}}',
@@ -343,11 +344,11 @@ export const clusterTopic: HelpTopic = {
         {
           kind: 'note',
           tone: 'warning',
-          text: 'Il WAL trattenuto può riempire il disco del primary. Guarda prima i {{ui:cluster.slots.colRetained}} degli slot inattivi.',
+          text: 'Il WAL trattenuto può riempire il disco del primario. Guarda prima i {{ui:cluster.slots.colRetained}} degli slot inattivi.',
         },
         {
           kind: 'sql',
-          label: 'Slot e WAL trattenuto da ciascuno (eseguire sul primary)',
+          label: 'Slot e WAL trattenuto da ciascuno (eseguire sul primario)',
           code: 'SELECT slot_name, slot_type, active, wal_status, pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) AS retained FROM pg_replication_slots;',
         },
       ],
@@ -376,7 +377,7 @@ export const clusterTopic: HelpTopic = {
             {
               term: 'Cella evidenziata',
               meaning:
-                "Un valore diverso dal riferimento. In caso di parità il riferimento è il valore del primary; senza primary, il valore dell'istanza con l'id più basso.",
+                "Un valore diverso dal riferimento. In caso di parità il riferimento è il valore del primario; senza primario, il valore dell'istanza con l'id più basso.",
               action:
                 "Verifica se la differenza è attesa per quell'istanza. Se non lo è, allinea l'impostazione su quell'istanza.",
             },
@@ -406,7 +407,7 @@ export const clusterTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'La tab {{ui:cluster.tabs.events}} elenca i failover rilevati in questo cluster, dal più recente, con il vecchio e il nuovo primary. Questa tab mostra solo eventi di failover, quindi il suo filtro {{ui:cluster.events.typeLabel}} contiene solo quel tipo. Per gli altri tipi di evento, apri la pagina {{ui:shell.nav.events}} su `/events`.',
+          text: 'La tab {{ui:cluster.tabs.events}} elenca i failover rilevati in questo cluster, dal più recente, con il vecchio e il nuovo primario. Questa tab mostra solo eventi di failover, quindi il suo filtro {{ui:cluster.events.typeLabel}} contiene solo quel tipo. Per gli altri tipi di evento, apri la pagina {{ui:shell.nav.events}} su `/events`.',
         },
         {
           kind: 'terms',
@@ -433,9 +434,9 @@ export const clusterTopic: HelpTopic = {
             {
               term: '{{ui:cluster.events.colDetails}}',
               meaning:
-                'Indica il vecchio primary e il nuovo primary, ciascuno con un link alla sua istanza, seguiti da cosa verificare. Per un failover dice: Check whether the promotion was planned or caused by a primary failure.',
+                'Indica il vecchio primario e il nuovo primario, ciascuno con un link alla sua istanza, seguiti da cosa verificare. Per un failover dice: Verifica se la promozione era pianificata o causata da un guasto del primario.',
               action:
-                'Verifica se la promozione era pianificata o causata da un guasto del primary, poi conferma nella tab Topology quale istanza è il primary.',
+                'Verifica se la promozione era pianificata o causata da un guasto del primario, poi conferma nella tab {{ui:cluster.tabs.topology}} quale istanza è il primario.',
             },
             {
               term: '{{ui:cluster.events.noMatch}}',
@@ -463,8 +464,8 @@ export const clusterTopic: HelpTopic = {
           kind: 'steps',
           items: [
             'Apri la tab {{ui:cluster.tabs.topology}} e leggi il banner, se ne compare uno.',
-            'Zero primary: scopri perché nessuna istanza è primary, e promuovi uno standby se serve.',
-            "Due o più primary: individua il primary autorevole, e retrocedi l'altro.",
+            'Zero primari: scopri perché nessuna istanza è primaria, e promuovi uno standby se serve.',
+            "Due o più primari: individua il primario autorevole, e retrocedi l'altro.",
             'Standby senza upstream, o arco tratteggiato: verifica che lo standby riceva dati dal suo upstream, poi controlla il suo agent in [{{ui:shell.nav.fleet}}](/help/fleet).',
             'Lag sopra 30 secondi: apri la tab {{ui:cluster.tabs.lag}} e verifica se il lag continua a crescere.',
             'Slot inattivo con {{ui:cluster.slots.colRetained}} elevati: controlla lo standby dietro di esso e riconnettilo.',
@@ -472,7 +473,7 @@ export const clusterTopic: HelpTopic = {
         },
         {
           kind: 'sql',
-          label: 'Ruolo di questa istanza (eseguire su ogni istanza): false su un primary',
+          label: 'Ruolo di questa istanza (eseguire su ogni istanza): false su un primario',
           code: 'SELECT pg_is_in_recovery();',
         },
         {
@@ -502,14 +503,14 @@ export const clusterTopic: HelpTopic = {
                 "Apri il cluster da [{{ui:shell.nav.fleet}}](/help/fleet) e verifica che l'identificatore nell'indirizzo sia completo.",
             },
             {
-              term: 'Cluster topology is showing the last successful snapshot while the latest refresh failed.',
+              term: '{{ui:cluster.page.topologyStale}}',
               meaning:
-                "L'ultimo aggiornamento della topologia è fallito, quindi la tab Topology mostra l'ultimo snapshot caricato. I suoi valori potrebbero essere vecchi.",
+                "L'ultimo aggiornamento della topologia è fallito, quindi la tab {{ui:cluster.tabs.topology}} mostra l'ultimo snapshot caricato. I suoi valori potrebbero essere vecchi.",
               action:
                 'Attendi il prossimo aggiornamento, oppure ricarica la pagina. Se continua a fallire, controlla il server e i suoi log.',
             },
             {
-              term: 'No replication observed for this cluster.',
+              term: '{{ui:cluster.topology.none}}',
               meaning:
                 'Il grafico non ha archi, quindi non viene mostrato alcun collegamento di replica.',
               action:

@@ -5,10 +5,10 @@ export const gettingStartedTopic: HelpTopic = {
   group: 'start',
   title: 'Per iniziare',
   summary:
-    'Cos’è pglens, come è organizzata la console e come leggere qualsiasi pagina: la sidebar, l’header, il time range, il badge di freschezza, la ricerca, le tabelle, il login e questa guida.',
+    'Cos’è pglens, come è organizzata la console e come leggere qualsiasi pagina: la barra laterale, l’header, l’intervallo di tempo, il badge di freschezza, la ricerca, le tabelle, il login e questa guida.',
   page: {
     path: '/',
-    label: 'Apri Fleet',
+    label: 'Apri {{ui:shell.nav.fleet}}',
   },
   sections: [
     {
@@ -17,7 +17,7 @@ export const gettingStartedTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'pglens monitora PostgreSQL. Un agent gira su ogni host PostgreSQL, legge le sue statistiche a intervalli regolari e invia gli snapshot al server pglens. Il server conserva gli snapshot, ne ricava finding e alert e serve questa console. La maggior parte delle pagine mostra questi snapshot conservati. Il server può anche chiedere a un agent di eseguire un comando, come un piano di query o un’azione su una sessione, ma solo sulle istanze il cui permission tier lo consente, e ogni richiesta viene registrata.',
+          text: 'pglens monitora PostgreSQL. Un agent gira su ogni host PostgreSQL, legge le sue statistiche a intervalli regolari e invia gli snapshot al server pglens. Il server conserva gli snapshot, ne ricava segnalazioni e alert e serve questa console. La maggior parte delle pagine mostra questi snapshot conservati. Il server può anche chiedere a un agent di eseguire un comando, come un piano di query o un’azione su una sessione, ma solo sulle istanze il cui livello di permessi lo consente, e ogni richiesta viene registrata.',
         },
         {
           kind: 'text',
@@ -29,29 +29,29 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: 'Agent',
               meaning:
-                'Il collettore su un host PostgreSQL. Il suo nome deriva dall’istanza che riporta; il server non tiene una lista separata di agent. Lo stato, {{ui:settings.inventory.reporting}} o Down, è mostrato in {{ui:shell.nav.settings}}, tab {{ui:settings.tabs.inventory}}, vista {{ui:settings.views.agents}}.',
+                'Il collettore su un host PostgreSQL. Il suo nome deriva dall’istanza che riporta; il server non tiene una lista separata di agent. Lo stato, {{ui:settings.inventory.reporting}} o {{ui:settings.inventory.down}}, è mostrato in {{ui:shell.nav.settings}}, tab {{ui:settings.tabs.inventory}}, vista {{ui:settings.views.agents}}.',
               action:
-                'Se lo stato è Down, verifica che il processo dell’agent sia in esecuzione sull’host e che raggiunga il server.',
+                'Se lo stato è {{ui:settings.inventory.down}}, verifica che il processo dell’agent sia in esecuzione sull’host e che raggiunga il server.',
             },
             {
               term: 'Server',
               meaning:
-                'Il server pglens. Conserva gli snapshot in TimescaleDB, calcola finding e alert e serve la console. Il login avviene su questo server.',
+                'Il server pglens. Conserva gli snapshot in TimescaleDB, calcola segnalazioni e alert e serve la console. Il login avviene su questo server.',
             },
             {
               term: 'Cluster',
               meaning:
-                'Un gruppo di istanze mostrate insieme, per esempio un primary e le sue repliche. Ogni card di {{ui:shell.nav.fleet}} è un cluster. Un’istanza che nessun cluster possiede ancora è mostrata come {{ui:settings.inventory.notAssigned}}.',
+                'Un gruppo di istanze mostrate insieme, per esempio un primario e le sue repliche. Ogni card di {{ui:shell.nav.fleet}} è un cluster. Un’istanza che nessun cluster possiede ancora è mostrata come {{ui:settings.inventory.notAssigned}}.',
             },
             {
-              term: 'Instance',
+              term: '{{ui:shell.nav.instance}}',
               meaning:
                 'Un server PostgreSQL riportato da un agent, identificato da indirizzo e porta. Le pagine di istanza mostrano una istanza alla volta. Dove è impostato un nome, il nome sostituisce l’indirizzo: vedi [{{ui:shell.nav.settings}}](/help/settings#names).',
             },
             {
               term: 'Database',
               meaning:
-                'Un database all’interno di un’istanza. Per impostazione predefinita l’agent monitora al massimo 10 database per istanza; gli altri sono elencati con una skip reason: vedi [{{ui:shell.nav.settings}}](/help/settings#databases).',
+                'Un database all’interno di un’istanza. Per impostazione predefinita l’agent monitora al massimo 10 database per istanza; gli altri sono elencati con il motivo dell’esclusione: vedi [{{ui:shell.nav.settings}}](/help/settings#databases).',
             },
           ],
         },
@@ -63,7 +63,7 @@ export const gettingStartedTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'La sidebar elenca le pagine nei gruppi {{ui:shell.nav.monitoring}}, Instance, {{ui:shell.nav.alerting}} e {{ui:shell.nav.inlineHelp}}, con {{ui:shell.nav.settings}} in fondo. Il gruppo Instance compare quando è scelto un server. {{ui:shell.nav.slowestQueries}} e {{ui:shell.nav.indexAnalysis}} indicano il loro server nell’indirizzo, con il parametro `instance`. Sugli schermi stretti la sidebar è nascosta: il pulsante {{ui:shell.header.openNavigation}} nell’header la apre.',
+          text: 'La barra laterale elenca le pagine nei gruppi {{ui:shell.nav.monitoring}}, {{ui:shell.nav.instance}}, {{ui:shell.nav.alerting}} e {{ui:shell.nav.inlineHelp}}, con {{ui:shell.nav.settings}} in fondo. Il gruppo {{ui:shell.nav.instance}} compare quando è scelto un server. {{ui:shell.nav.slowestQueries}} e {{ui:shell.nav.indexAnalysis}} indicano il loro server nell’indirizzo, con il parametro `instance`. Sugli schermi stretti la barra laterale è nascosta: il pulsante {{ui:shell.header.openNavigation}} nell’header la apre.',
         },
         {
           kind: 'terms',
@@ -91,7 +91,7 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: '{{ui:shell.nav.findings}}',
               meaning:
-                'Problemi rilevati dall’advisor, una riga per finding. Dettagli in [{{ui:shell.nav.findings}}](/help/findings).',
+                'Problemi rilevati dall’advisor, una riga per segnalazione. Dettagli in [{{ui:shell.nav.findings}}](/help/findings).',
             },
             {
               term: '{{ui:shell.nav.instanceOverview}}',
@@ -134,7 +134,7 @@ export const gettingStartedTopic: HelpTopic = {
                 'I {{ui:shell.nav.silences}} silenziano gli alert che corrispondono. Dettagli in [{{ui:shell.nav.silences}}](/help/silences).',
             },
             {
-              term: 'User guide',
+              term: '{{ui:shell.nav.userGuide}}',
               meaning: 'Apre questa guida, con i capitoli di ogni pagina.',
             },
             {
@@ -152,7 +152,7 @@ export const gettingStartedTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'L’header è sopra ogni pagina. Contiene il time range picker, il pulsante del tema, l’indicatore di connessione, le scorciatoie da tastiera e {{ui:shell.header.signOut}}.',
+          text: 'L’header è sopra ogni pagina. Contiene il selettore dell’intervallo di tempo, il pulsante del tema, l’indicatore di connessione, le scorciatoie da tastiera e {{ui:shell.header.signOut}}.',
         },
         {
           kind: 'terms',
@@ -165,9 +165,9 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: 'Connection indicator',
               meaning:
-                'Mostra se il browser raggiunge il server: reachable, not reachable o browser is offline. Riporta anche l’orario dell’ultima risposta riuscita, oppure No successful response yet.',
+                'Mostra se il browser raggiunge il server: {{ui:shell.header.status.up}}, {{ui:shell.header.status.down}} o {{ui:shell.header.status.offline}}. Riporta anche l’orario dell’ultima risposta riuscita, oppure {{ui:shell.header.noSuccess}}',
               action:
-                'Se dice not reachable, verifica che il server sia in esecuzione e che questo browser lo raggiunga.',
+                'Se dice {{ui:shell.header.status.down}}, verifica che il server sia in esecuzione e che questo browser lo raggiunga.',
             },
             {
               term: '{{ui:shell.header.shortcuts}}',
@@ -189,7 +189,7 @@ export const gettingStartedTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Il time range picker nell’header imposta la finestra temporale che grafici e tabelle leggono. La finestra resta nell’indirizzo come `range` (un preset, per esempio `1h`), oppure come `from` e `to` (un intervallo assoluto, sempre in UTC), così un link condiviso apre la stessa finestra. Ogni orario a schermo è nel fuso orario della console, impostato in [{{ui:shell.nav.settings}}](/help/settings#preferences). Un range nell’indirizzo prevale sul default impostato in [{{ui:shell.nav.settings}}](/help/settings#preferences).',
+          text: 'Il selettore nell’header imposta l’intervallo di tempo che grafici e tabelle leggono. La finestra resta nell’indirizzo come `range` (un preset, per esempio `1h`), oppure come `from` e `to` (un intervallo assoluto, sempre in UTC), così un link condiviso apre la stessa finestra. Ogni orario a schermo è nel fuso orario della console, impostato in [{{ui:shell.nav.settings}}](/help/settings#preferences). Un intervallo nell’indirizzo prevale su quello predefinito impostato in [{{ui:shell.nav.settings}}](/help/settings#preferences).',
         },
         {
           kind: 'terms',
@@ -197,17 +197,17 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: '{{ui:shell.range.preset}}',
               meaning:
-                'Il select con i preset: {{ui:shell.range.15m}}, {{ui:shell.range.1h}} (il default), {{ui:shell.range.2h}}, {{ui:shell.range.4h}}, {{ui:shell.range.6h}}, {{ui:shell.range.8h}}, {{ui:shell.range.24h}}, {{ui:shell.range.3d}}, {{ui:shell.range.7d}}, {{ui:shell.range.14d}} e {{ui:shell.range.30d}}. L’elenco arriva fino a 30 giorni.',
+                'La lista degli intervalli pronti: {{ui:shell.range.15m}}, {{ui:shell.range.1h}} (il default), {{ui:shell.range.2h}}, {{ui:shell.range.4h}}, {{ui:shell.range.6h}}, {{ui:shell.range.8h}}, {{ui:shell.range.24h}}, {{ui:shell.range.3d}}, {{ui:shell.range.7d}}, {{ui:shell.range.14d}} e {{ui:shell.range.30d}}. L’elenco arriva fino a 30 giorni.',
             },
             {
-              term: 'Custom time range',
+              term: 'Intervallo personalizzato',
               meaning:
-                'Apre il modulo assoluto, intitolato con il fuso orario della console (per esempio Custom time range (Europe/Rome)), con From e To in quel fuso, applicati con {{ui:shell.range.apply}}. La fine deve essere successiva all’inizio, e l’intervallo non può superare 30 giorni.',
+                'Apre il modulo assoluto, intitolato con il fuso orario della console (per esempio Intervallo personalizzato (Europe/Rome)), con {{ui:shell.range.from}} e {{ui:shell.range.to}} in quel fuso, applicati con {{ui:shell.range.apply}}. La fine deve essere successiva all’inizio, e l’intervallo non può superare 30 giorni.',
             },
             {
               term: '{{ui:shell.range.zoomOutTitle}}',
               meaning:
-                'Per un range predefinito, passa al preset successivo più lungo, fino a {{ui:shell.range.30d}}.',
+                'Per un intervallo della lista, passa a quello successivo più lungo, fino a {{ui:shell.range.30d}}.',
             },
           ],
         },
@@ -219,13 +219,13 @@ export const gettingStartedTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'L’header della pagina mostra quanto sono vecchi i dati della pagina. La soglia oltre la quale i dati sono stale dipende dalla pagina. Le pagine si ricaricano con il proprio intervallo, salvo che {{ui:settings.preferences.refreshInterval}} in [{{ui:shell.nav.settings}}](/help/settings#preferences) lo cambi.',
+          text: 'L’header della pagina mostra quanto sono vecchi i dati della pagina. La soglia oltre la quale i dati non sono più aggiornati dipende dalla pagina. Le pagine si ricaricano con il proprio intervallo, salvo che {{ui:settings.preferences.refreshInterval}} in [{{ui:shell.nav.settings}}](/help/settings#preferences) lo cambi.',
         },
         {
           kind: 'terms',
           items: [
             {
-              term: 'Updated <age> ago',
+              term: '{{ui:shell.fresh.updatedBefore}} <età> fa',
               meaning:
                 'Da quanto tempo la pagina ha ricevuto dati dal server l’ultima volta. Un’età piccola è quella attesa finché gli agent riportano.',
             },
@@ -248,7 +248,7 @@ export const gettingStartedTopic: HelpTopic = {
         {
           kind: 'note',
           tone: 'info',
-          text: 'Un {{ui:settings.preferences.refreshInterval}} di Off ferma il ricaricamento delle pagine che si ricaricano ogni 15 secondi o più lentamente, e nasconde il loro avviso di stale. Locks, grafici delle metriche, events e comandi in esecuzione mantengono il loro ricaricamento più rapido.',
+          text: 'Un {{ui:settings.preferences.refreshInterval}} impostato su {{ui:settings.preferences.refreshInterval.off}} ferma il ricaricamento delle pagine che si ricaricano ogni 15 secondi o più lentamente, e nasconde il loro avviso di dati non aggiornati. {{ui:shell.crumb.locks}}, grafici delle metriche, eventi e comandi in esecuzione mantengono il loro ricaricamento più rapido.',
         },
       ],
     },
@@ -266,7 +266,7 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: '{{ui:indexes.search.box}}',
               meaning:
-                'Trova gli indici, le tabelle, le colonne e le query che corrispondono a tutte le parole digitate. I risultati sono raggruppati come Indexes, Tables, Columns e Queries. {{ui:indexes.search.noMatch}} significa che nulla corrisponde; {{ui:indexes.search.clear}} svuota il campo.',
+                'Trova gli indici, le tabelle, le colonne e le query che corrispondono a tutte le parole digitate. I risultati sono raggruppati come {{ui:indexes.search.groupIndexes}}, {{ui:indexes.search.groupTables}}, {{ui:shell.table.columns}} e {{ui:indexes.search.groupQueries}}. {{ui:indexes.search.noMatch}} significa che nulla corrisponde; {{ui:indexes.search.clear}} svuota il campo.',
             },
             {
               term: '{{ui:settings.inventory.clearFilter}}',
@@ -305,12 +305,12 @@ export const gettingStartedTopic: HelpTopic = {
               kind: 'terms',
               items: [
                 {
-                  term: 'Rows per page',
+                  term: '{{ui:shell.table.rowsPerPage}}',
                   meaning:
-                    'Può essere 20, 50 o 100. Il default arriva da [{{ui:shell.nav.settings}}](/help/settings#preferences), Table page size; il controllo sotto una tabella cambia solo quella tabella.',
+                    'Può essere 20, 50 o 100. Il default arriva da [{{ui:shell.nav.settings}}](/help/settings#preferences), {{ui:settings.preferences.tablePageSize}}; il controllo sotto una tabella cambia solo quella tabella.',
                 },
                 {
-                  term: 'First page, Previous page, Next page, Last page',
+                  term: '{{ui:shell.table.firstPage}}, {{ui:shell.table.previousPage}}, {{ui:shell.table.nextPage}}, {{ui:shell.table.lastPage}}',
                   meaning: 'Spostano la visualizzazione tra le pagine della tabella.',
                 },
               ],
@@ -325,9 +325,9 @@ export const gettingStartedTopic: HelpTopic = {
               kind: 'terms',
               items: [
                 {
-                  term: 'Show details',
+                  term: '{{ui:shell.table.showDetails}}',
                   meaning:
-                    'Apre i dettagli di una riga sotto di essa; Hide details li chiude. Una riga aperta resta aperta quando la tabella viene riordinata. Cambiare pagina chiude tutte le righe aperte.',
+                    'Apre i dettagli di una riga sotto di essa; {{ui:shell.table.hideDetails}} li chiude. Una riga aperta resta aperta quando la tabella viene riordinata. Cambiare pagina chiude tutte le righe aperte.',
                 },
               ],
             },
@@ -341,13 +341,13 @@ export const gettingStartedTopic: HelpTopic = {
               kind: 'terms',
               items: [
                 {
-                  term: 'Columns',
+                  term: '{{ui:shell.table.columns}}',
                   meaning: 'Il menu che mostra o nasconde le colonne della tabella.',
                 },
                 {
                   term: 'Info button',
                   meaning:
-                    'Apre la caption di un valore o di una colonna: cos’è e, dove previsti, Source, Unit, Window, How to read e Thresholds. Un clic o un tocco lo tiene aperto; Escape lo chiude.',
+                    'Apre la caption di un valore o di una colonna: cos’è e, dove previsti, {{ui:shell.hint.source}}, {{ui:shell.hint.unit}}, {{ui:shell.hint.window}}, {{ui:shell.hint.howToRead}} e {{ui:shell.hint.thresholds}}. Un clic o un tocco lo tiene aperto; Escape lo chiude.',
                 },
               ],
             },
@@ -371,7 +371,7 @@ export const gettingStartedTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'La console chiede una password condivisa, nella pagina Sign in to pglens. La password è impostata sul server con `PGLENS_UI_PASSWORD`. Non esistono account utente: chi conosce la password ha lo stesso accesso.',
+          text: 'La console chiede una password condivisa, nella pagina {{ui:auth.login.title}}. La password è impostata sul server con `PGLENS_UI_PASSWORD`. Non esistono account utente: chi conosce la password ha lo stesso accesso.',
         },
         {
           kind: 'terms',
@@ -379,7 +379,7 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: 'Password',
               meaning:
-                'La password condivisa. Troppi tentativi bloccano il login per qualche minuto: la pagina chiede di attendere e riprovare. Una password errata mostra Invalid password.',
+                'La password condivisa. Troppi tentativi bloccano il login per qualche minuto: la pagina chiede di attendere e riprovare. Una password errata mostra {{ui:auth.error.invalid}}',
               action:
                 'Se il login continua a fallire, verifica la password impostata con `PGLENS_UI_PASSWORD` sul server.',
             },
@@ -409,23 +409,23 @@ export const gettingStartedTopic: HelpTopic = {
           kind: 'terms',
           items: [
             {
-              term: 'Search the guide',
+              term: '{{ui:help.page.search}}',
               meaning:
-                'Filtra le sezioni di tutti i capitoli in base alle parole digitate. In italiano trova anche le etichette inglesi che la console mostra.',
+                'Filtra le sezioni di tutti i capitoli in base alle parole digitate. Le etichette della console si cercano nella lingua in cui la console le mostra.',
             },
             {
-              term: 'On this page',
+              term: '{{ui:help.page.onThisPage}}',
               meaning: 'Elenca le sezioni del capitolo aperto, in ordine.',
             },
             {
-              term: 'Link to this section',
+              term: 'Link a questa sezione',
               meaning:
                 'L’icona # accanto a un titolo rimanda a quella sezione; il suo indirizzo può essere condiviso.',
             },
             {
-              term: 'Help language',
+              term: 'Lingua della guida',
               meaning:
-                'Il selettore English / Italiano. Il testo dei capitoli cambia lingua, mentre le etichette della console restano in inglese.',
+                'La guida è nella lingua della console, scelta in [{{ui:shell.nav.settings}}](/help/settings#preferences), {{ui:settings.preferences.language}}. Le etichette citate sono quelle che la console mostra in quella lingua.',
             },
           ],
         },
@@ -435,7 +435,7 @@ export const gettingStartedTopic: HelpTopic = {
             'Apri il capitolo della pagina dal link nell’header, o dal menu di questa guida.',
             'Leggi il riepilogo del capitolo, poi la sezione dell’area che stai guardando.',
             'Verifica ogni termine: significato, unità, soglie e azione.',
-            'Usa Search the guide per una parola che non è nel menu.',
+            'Usa {{ui:help.page.search}} per una parola che non è nel menu.',
           ],
         },
       ],
@@ -447,21 +447,21 @@ export const gettingStartedTopic: HelpTopic = {
         {
           kind: 'steps',
           items: [
-            'Leggi il badge di freschezza della pagina: [{{ui:shell.fresh.noData}}](/help/getting-started#freshness) o [Stale](/help/getting-started#freshness) indicano dati assenti o vecchi.',
-            'Verifica il time range: un range breve può non contenere campioni. Vedi [Time range](/help/getting-started#time-range).',
-            'Apri [{{ui:shell.nav.settings}}](/help/settings#agents), {{ui:settings.tabs.inventory}}, {{ui:settings.views.agents}}: lo stato Down significa nessuna segnalazione dell’agent entro l’intervallo atteso. La colonna Reason spiega il motivo.',
-            'Apri [{{ui:shell.nav.settings}}](/help/settings#instances), {{ui:settings.tabs.inventory}}, Instances: un’istanza che non è Up non ha riportato negli ultimi 60 secondi.',
+            'Leggi il badge di freschezza della pagina: [{{ui:shell.fresh.noData}}](/help/getting-started#freshness) o [Non aggiornati](/help/getting-started#freshness) indicano dati assenti o vecchi.',
+            'Verifica l’intervallo di tempo: uno breve può non contenere campioni. Vedi [Intervallo di tempo](/help/getting-started#time-range).',
+            'Apri [{{ui:shell.nav.settings}}](/help/settings#agents), {{ui:settings.tabs.inventory}}, {{ui:settings.views.agents}}: lo stato {{ui:settings.inventory.down}} significa nessun report dell’agent entro l’intervallo atteso. La colonna {{ui:alerts.silences.reason}} spiega il motivo.',
+            'Apri [{{ui:shell.nav.settings}}](/help/settings#instances), {{ui:settings.tabs.inventory}}, {{ui:settings.inventory.instancesLabel}} un’istanza che non è {{ui:settings.inventory.up}} non ha riportato negli ultimi 60 secondi.',
           ],
         },
         {
           kind: 'terms',
           items: [
             {
-              term: 'Partial · N warnings',
+              term: 'Parziale · N avvisi',
               meaning:
-                'La readiness di un’istanza è partial: manca parte dei dati che potrebbe raccogliere. Full significa che non manca nulla. Il banner Some features have less data than they could. See what is missing and how to fix it. compare dove una pagina ha istanze in questa condizione.',
+                'La readiness di un’istanza è partial: manca parte dei dati che potrebbe raccogliere. {{ui:readiness.badge.full}} significa che non manca nulla. Il banner {{ui:readiness.banner.body}} compare dove una pagina ha istanze in questa condizione.',
               action:
-                'Apri la sezione readiness dell’istanza. Ogni warning ha un fix con il suo snippet e un pulsante Copy. Un fix marcato Requires restart ha effetto solo dopo un riavvio.',
+                'Apri la sezione readiness dell’istanza. Ogni warning ha un fix con il suo snippet e un pulsante {{ui:shell.copy.label}}. Un fix marcato {{ui:readiness.fix.requiresRestart}} ha effetto solo dopo un riavvio.',
             },
           ],
         },

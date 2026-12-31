@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { messages as english } from '@/i18n/messages/en'
+import { messages as italianMessages } from '@/i18n/messages/it'
 import { refreshLocale, setServerLanguage } from '@/i18n/store'
+import { DOCUMENTED_EVENT_TYPES, describeEvent } from '@/lib/events'
 import { FLAG_GUIDE, FLAG_LABELS, type FlagLabel } from '@/lib/indexGuide'
 
 import {
@@ -38,6 +40,8 @@ const sources = import.meta.glob<string>(
 
 const APP_PATHS =
   /^\/(?:$|\?|queries|indexes|findings|alerts|events|settings|instances|clusters|help)/
+
+const italian: Readonly<Record<string, string>> = italianMessages
 
 const HELP: Record<HelpLang, readonly HelpTopic[]> = { en: HELP_TOPICS, it: [] }
 
@@ -149,8 +153,9 @@ describe('Inline Help content', () => {
     }
   })
 
-  it('HELP-004 the index flags read as their badge tooltips (FLAG_GUIDE), in every language', () => {
+  it('HELP-004 the index flags read as their badge tooltips (FLAG_GUIDE), in every language', async () => {
     for (const lang of HELP_LANGS) {
+      await setServerLanguage(lang)
       const topic = HELP[lang].find((candidate) => candidate.id === 'indexes')!
       const terms = allSections(topic)
         .filter((section) => section.id === 'flags-problems' || section.id === 'flags-kinds')
@@ -159,10 +164,42 @@ describe('Inline Help content', () => {
       expect(terms.map((item) => item.term).sort(), lang).toEqual([...FLAG_LABELS].sort())
       for (const item of terms) {
         const guide = FLAG_GUIDE[item.term as FlagLabel]
-        expect(item.meaning, `${lang} ${item.term}`).toBe(guide.meaning[lang])
-        expect(item.action, `${lang} ${item.term}`).toBe(guide.action[lang])
+        expect(resolveUi(item.meaning, lang), `${lang} ${item.term}`).toBe(guide.meaning[lang])
+        expect(resolveUi(item.action!, lang), `${lang} ${item.term}`).toBe(guide.action[lang])
       }
     }
+    await setServerLanguage(undefined)
+  })
+
+  it('I18N-007 a console label is marked, so the help shows it in the language of the console', () => {
+    // Labels of two words or more: a single word can be ordinary text.
+    const inEnglish = new Set(Object.keys(english).filter((key) => italian[key] === english[key]))
+    const kept = new Set([...inEnglish].map((key) => english[key as keyof typeof english]))
+    const labels = Object.values(english).filter(
+      (label) => /^[A-Z]\S* \S/.test(label) && !label.includes('{') && !kept.has(label),
+    )
+    const bare = everyText('it').flatMap(({ where, text }) => {
+      const plain = text
+        .replace(/\{\{ui:[\w.-]+\}\}|`[^`]+`/g, '\u0000')
+        .replace(/\]\([^)\s]+\)/g, ']')
+      return labels.filter((label) => plain.includes(label)).map((label) => `${where}: ${label}`)
+    })
+    expect([...new Set(bare)]).toEqual([])
+  })
+
+  it('HELP-012 the event kinds are named and ordered as the Events page names them', async () => {
+    for (const lang of HELP_LANGS) {
+      await setServerLanguage(lang)
+      const topic = HELP[lang].find((candidate) => candidate.id === 'events')!
+      const section = allSections(topic).find((candidate) => candidate.id === 'event-kinds')!
+      const terms = section.blocks.flatMap((block) =>
+        block.kind === 'terms' ? block.items.map((item) => item.term) : [],
+      )
+      expect(terms, lang).toEqual(
+        [...DOCUMENTED_EVENT_TYPES, 'an_unknown_type'].map((type) => describeEvent(type).title),
+      )
+    }
+    await setServerLanguage(undefined)
   })
 
   it('HELP-005 every link inside the help points to an existing help section or console page', () => {
@@ -270,7 +307,7 @@ describe('Inline Help helpers', () => {
         (hit) => hit.topic.id === 'indexes' && hit.section.id === 'dead-rows',
       )
     expect(found('dead rows', 'en')).toBe(true)
-    expect(found('tab dead rows', 'it')).toBe(true)
+    expect(found('righe morte', 'it')).toBe(true)
     expect(searchHelp('zzzz-no-such-word')).toEqual([])
   })
 })

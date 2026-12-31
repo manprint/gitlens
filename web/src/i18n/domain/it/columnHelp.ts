@@ -49,7 +49,7 @@ export const columnHelp: Readonly<Record<ColumnHelpId, string>> = {
   'relations.last-analyze':
     'Il più recente tra l’analyze manuale e quello automatico; auto indica un analyze automatico.',
   'relations.last-scan':
-    'Quando una query ha usato l’indice l’ultima volta dal reset delle statistiche; PostgreSQL 15 non lo riporta.',
+    'Quando una query ha usato l’indice l’ultima volta dal reset delle statistiche; PostgreSQL prima della 16 non lo riporta.',
   'relations.valid':
     'Un indice non valido non viene usato dalle query, per esempio dopo una costruzione concorrente fallita.',
   'relations.real-size':

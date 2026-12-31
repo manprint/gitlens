@@ -8,7 +8,7 @@ export const silencesTopic: HelpTopic = {
     'I silenziamenti salvati che sopprimono le notifiche durante il lavoro pianificato: matcher, motivo e finestra, come crearne uno e controllarne l’{{ui:alerts.silenceEditor.preview}}, e come terminarne uno in anticipo.',
   page: {
     path: '/alerts/silences',
-    label: 'Apri Silences',
+    label: 'Apri {{ui:shell.nav.silences}}',
   },
   sections: [
     {
@@ -49,7 +49,7 @@ export const silencesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Un matcher è un nome e un valore. Un alert è silenziato quando corrisponde a tutti i matcher del silenziamento, perché i matcher si combinano con AND. Il valore deve essere esattamente uguale al valore dell’alert. Il nome è uno tra rule_id, severity, cluster_id, instance_id o datname, oppure una qualsiasi altra etichetta dell’alert.',
+          text: 'Un matcher è un nome e un valore. Un alert è silenziato quando corrisponde a tutti i matcher del silenziamento, perché i matcher si combinano con AND. Il valore deve essere esattamente uguale al valore dell’alert. Il nome è uno tra `rule_id`, `severity`, `cluster_id`, `instance_id` o `datname`, oppure una qualsiasi altra etichetta dell’alert.',
         },
         {
           kind: 'terms',
@@ -57,10 +57,10 @@ export const silencesTopic: HelpTopic = {
             {
               term: 'Reserved names',
               meaning:
-                'rule_id, severity, cluster_id, instance_id e datname. Ognuno corrisponde al campo dell’alert con lo stesso nome.',
+                '`rule_id`, `severity`, `cluster_id`, `instance_id` e `datname`. Ognuno corrisponde al campo dell’alert con lo stesso nome.',
             },
             {
-              term: 'Alert label',
+              term: 'Etichetta dell’alert',
               meaning:
                 'Ogni altro nome corrisponde a un’etichetta dell’alert con lo stesso valore.',
             },
@@ -117,7 +117,7 @@ export const silencesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'La tabella elenca ogni silenziamento salvato, compresi quelli con stato {{ui:alerts.silences.expired}}, prima quelli ancora da terminare, dalla {{ui:alerts.silences.end}} più vicina, poi quelli con stato {{ui:alerts.silences.expired}}, dal più recente. Colonne: {{ui:alerts.silences.matchers}}, {{ui:alerts.silences.reason}}, {{ui:alerts.silences.start}}, {{ui:alerts.silences.end}}, {{ui:alerts.column.state}} e {{ui:alerts.silences.actions}}. {{ui:alerts.silences.start}} e {{ui:alerts.silences.end}} sono mostrati nel fuso orario della console. Ogni riga ha il pulsante {{ui:alerts.silences.endButton}}.',
+          text: 'La tabella elenca ogni silenziamento salvato, compresi quelli con stato {{ui:alerts.silences.expired}}, prima quelli ancora da terminare, dalla {{ui:alerts.silences.end}} più vicina, poi quelli con stato {{ui:alerts.silences.expired}}, dal più recente. Colonne: {{ui:alerts.silences.matchers}}, {{ui:alerts.silences.reason}}, {{ui:alerts.silences.start}}, {{ui:alerts.silences.end}}, {{ui:alerts.column.state}} e {{ui:alerts.silences.actions}}. {{ui:alerts.silences.start}} e {{ui:alerts.silences.end}} sono mostrati nel fuso orario della console. Ogni riga ha il pulsante {{ui:alerts.silences.endButton}}, tranne quelle con stato {{ui:alerts.silences.expired}}.',
         },
         {
           kind: 'terms',
@@ -125,7 +125,7 @@ export const silencesTopic: HelpTopic = {
             {
               term: '{{ui:alerts.silences.matchers}}',
               meaning:
-                'I matcher del silenziamento, mostrati come descritto in [Matchers](/help/silences#matchers).',
+                'I matcher del silenziamento, mostrati come descritto in [{{ui:alerts.silences.matchers}}](/help/silences#matchers).',
             },
             {
               term: '{{ui:alerts.silences.reason}}',
@@ -160,8 +160,8 @@ export const silencesTopic: HelpTopic = {
             'Compila Matcher 1 name e Matcher 1 value. {{ui:alerts.silenceEditor.addMatcher}} aggiunge una riga. {{ui:alerts.silenceEditor.remove}}, su una riga, la elimina; {{ui:alerts.silenceEditor.remove}} appare solo con due o più righe.',
             'Inserisci il {{ui:alerts.silences.reason}}: spiega perché le notifiche vanno soppresse.',
             'Imposta {{ui:alerts.silences.start}} e {{ui:alerts.silences.end}}, oppure clicca un preset: 1 hour, 4 hours o 24 hours imposta {{ui:alerts.silences.start}} su adesso e {{ui:alerts.silences.end}} quel numero di ore dopo.',
-            'Leggi l’{{ui:alerts.silenceEditor.preview}}. Elenca gli alert firing che questo silenziamento sopprimerebbe.',
-            'Se compare l’avviso, spunta la sua casella, con etichetta I understand this will suppress notifications for all N currently firing alerts, dove N è il numero di alert firing.',
+            'Leggi l’{{ui:alerts.silenceEditor.preview}}. Elenca gli alert in corso che questo silenziamento sopprimerebbe.',
+            'Se compare l’avviso, spunta la sua casella, con cui confermi che le notifiche di tutti gli alert in corso vengono soppresse. L’etichetta ne riporta il numero.',
             'Clicca {{ui:alerts.silenceEditor.submit}}. Mentre la richiesta è in corso il pulsante mostra {{ui:alerts.silenceEditor.creating}}. In caso di successo l’editor si chiude e sopra la tabella compare il messaggio {{ui:alerts.silences.created}}',
             'Per uscire senza salvare, clicca {{ui:alerts.silenceEditor.cancel}}.',
           ],
@@ -193,22 +193,22 @@ export const silencesTopic: HelpTopic = {
                 '{{ui:alerts.silences.end}} non è successivo a {{ui:alerts.silences.start}}. Sposta {{ui:alerts.silences.end}} a un orario più tardi.',
             },
             {
-              term: 'Confirm that this silence will suppress all N currently firing alerts.',
+              term: 'Conferma che questo silenziamento sopprimerà tutti gli alert attualmente in corso.',
               meaning:
-                'Il silenziamento sopprimerebbe tutti gli alert firing. Spunta la casella di avviso, poi clicca di nuovo {{ui:alerts.silenceEditor.submit}}. N è il numero di alert firing.',
+                'Il silenziamento sopprimerebbe tutti gli alert in corso. Spunta la casella di avviso, poi clicca di nuovo {{ui:alerts.silenceEditor.submit}}. Il messaggio riporta il numero di alert.',
             },
             {
-              term: 'Complete a matcher to see which currently firing alerts would be silenced.',
+              term: '{{ui:alerts.silenceEditor.previewIncomplete}}',
               meaning: 'Mostrato finché ogni matcher compilato non ha sia il nome sia il valore.',
             },
             {
-              term: 'Would suppress notifications for N currently firing alert(s):',
-              meaning: 'Gli alert firing che questo silenziamento sopprimerebbe, elencati sotto.',
+              term: 'Sopprimerebbe le notifiche per N alert attualmente in corso:',
+              meaning: 'Gli alert in corso che questo silenziamento sopprimerebbe, elencati sotto.',
             },
             {
               term: '{{ui:alerts.silenceEditor.noMatch}}',
               meaning:
-                'Nessun alert firing corrisponde. Il silenziamento viene comunque salvato e sopprime gli alert che corrispondono in seguito.',
+                'Nessun alert in corso corrisponde. Il silenziamento viene comunque salvato e sopprime gli alert che corrispondono in seguito.',
             },
           ],
         },
@@ -220,7 +220,7 @@ export const silencesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Un silenziamento sopprime solo le notifiche. Un alert che il silenziamento corrisponde resta in firing e rimane nell’elenco di [{{ui:alerts.section.alerts}}](/alerts), dove è mostrato come [{{ui:alerts.status.suppressed}}](/help/alerts#suppression). La sua regola continua a valutarlo. La soppressione viene calcolata a ogni lettura degli alert, con i silenziamenti attivi in quel momento.',
+          text: 'Un silenziamento sopprime solo le notifiche. Un alert che corrisponde al silenziamento resta in corso e rimane nell’elenco di [{{ui:alerts.section.alerts}}](/alerts), dove è mostrato come [{{ui:alerts.status.suppressed}}](/help/alerts#suppression). La sua regola continua a valutarlo. La soppressione viene calcolata a ogni lettura degli alert, con i silenziamenti attivi in quel momento.',
         },
         {
           kind: 'terms',
@@ -228,7 +228,7 @@ export const silencesTopic: HelpTopic = {
             {
               term: 'FIRING',
               meaning:
-                'Una notifica è inviata quando un alert inizia a firing, non a ogni valutazione. Mentre un silenziamento corrisponde all’alert, questa notifica non viene inviata.',
+                'Una notifica è inviata quando un alert inizia, non a ogni valutazione. Mentre un silenziamento corrisponde all’alert, questa notifica non viene inviata.',
             },
             {
               term: 'RESOLVED',
@@ -256,7 +256,7 @@ export const silencesTopic: HelpTopic = {
           items: [
             'In [{{ui:alerts.silences.stored}}](/help/silences#list) trova la riga e clicca {{ui:alerts.silences.endButton}}.',
             'Conferma la finestra di dialogo. Chiede di terminare il silenziamento e avvisa che le notifiche non saranno più soppresse.',
-            'Leggi il messaggio sopra la tabella: Ended silence, seguito dall’id del silenziamento.',
+            'Leggi il messaggio sopra la tabella: conferma che il silenziamento è terminato, con il suo id.',
           ],
         },
         {
@@ -303,9 +303,9 @@ export const silencesTopic: HelpTopic = {
                 'Nessun silenziamento è ancora stato creato. Creane uno con [{{ui:alerts.silences.create}}](/help/silences#create).',
             },
             {
-              term: 'Current firing alerts are unavailable; the silence list remains available but creation preview is disabled.',
+              term: '{{ui:alerts.silences.firingUnavailable}}',
               meaning:
-                'Non è stato possibile leggere gli alert firing. Puoi ancora vedere e terminare i silenziamenti, ma l’{{ui:alerts.silenceEditor.preview}} non può verificare le corrispondenze e la casella di avviso non compare. Controlla i matcher nella pagina [{{ui:alerts.section.alerts}}](/alerts) prima di salvare, poi clicca {{ui:alerts.silences.retryFiring}}.',
+                'Non è stato possibile leggere gli alert in corso. Puoi ancora vedere e terminare i silenziamenti, ma l’{{ui:alerts.silenceEditor.preview}} non può verificare le corrispondenze e la casella di avviso non compare. Controlla i matcher nella pagina [{{ui:alerts.section.alerts}}](/alerts) prima di salvare, poi clicca {{ui:alerts.silences.retryFiring}}.',
             },
             {
               term: 'Il silenziamento non sopprime un alert',

@@ -101,7 +101,7 @@ describe('ActivitySection', () => {
 
     expect(screen.getByRole('article', { name: 'Deadlock rate' })).toHaveTextContent('0.25')
     expect(
-      screen.getByText(/identifying involved statements requires PostgreSQL log analysis/i),
+      screen.getByText(/Captured incidents shows the statements of the deadlocks the agent saw/i),
     ).toBeInTheDocument()
   })
 

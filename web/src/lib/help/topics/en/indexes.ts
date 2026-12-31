@@ -8,7 +8,7 @@ export const indexesTopic: HelpTopic = {
     'Everything about the indexes of a server: what exists, what is missing, what can be dropped, what vacuum leaves behind and what the indexes cost on every write. Each value is explained with how to read it and what to do.',
   page: {
     path: '/indexes',
-    label: 'Open Index analysis',
+    label: 'Open {{ui:shell.nav.indexAnalysis}}',
   },
   sections: [
     {
@@ -63,7 +63,7 @@ export const indexesTopic: HelpTopic = {
                     'Limits every tab to one database; {{ui:indexes.page.allDatabases}} shows them together.',
                 },
                 {
-                  term: 'Updated … ago',
+                  term: '{{ui:shell.fresh.updatedBefore}} … ago',
                   meaning: 'Age of the data on screen. The page refreshes by itself.',
                 },
               ],
@@ -106,11 +106,11 @@ export const indexesTopic: HelpTopic = {
     },
     {
       id: 'inventory',
-      title: 'Indexes tab',
+      title: '{{ui:indexes.page.tabIndexes}} tab',
       blocks: [
         {
           kind: 'text',
-          text: 'The inventory: one row per index. Use it to see what already exists on a table before adding an index, and to find the flagged ones. Click a row to expand it: definition, charts, findings and "What to do".',
+          text: 'The inventory: one row per index. Use it to see what already exists on a table before adding an index, and to find the flagged ones. Click a row to expand it: definition, charts, findings and "{{ui:indexes.missing.whatToDo}}".',
         },
       ],
       subsections: [
@@ -134,7 +134,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.panel.colFlags}}',
                   meaning:
-                    'Labels on the index. Grey and outlined ones describe it (primary, unique, partial…); orange and red ones are problems. Problems come first. Hover a flag for its meaning and fix; all of them are explained in [Flags](/help/indexes#flags).',
+                    'Labels on the index. Grey and outlined ones describe it (primary, unique, partial…); orange and red ones are problems. Problems come first. Hover a flag for its meaning and fix; all of them are explained in [{{ui:indexes.panel.colFlags}}](/help/indexes#flags).',
                 },
                 {
                   term: '{{ui:indexes.panel.colSize}}',
@@ -166,7 +166,7 @@ export const indexesTopic: HelpTopic = {
         },
         {
           id: 'inventory-views',
-          title: 'Views of the Indexes tab',
+          title: 'Views of the {{ui:indexes.page.tabIndexes}} tab',
           blocks: [
             {
               kind: 'terms',
@@ -202,7 +202,7 @@ export const indexesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The flags of the Indexes tab. Problems are listed first: each says what it means and exactly what to do.',
+          text: 'The flags of the {{ui:indexes.page.tabIndexes}} tab. Problems are listed first: each says what it means and exactly what to do.',
         },
       ],
       subsections: [
@@ -225,14 +225,14 @@ export const indexesTopic: HelpTopic = {
                   meaning:
                     'The advisor saw no scan of this index, on this server and on its standbys, for the whole unused-index window (7 days by default).',
                   action:
-                    'Make sure no rare job (month-end report, yearly batch) needs it, then drop it from the Cleanup tab. Keep its CREATE statement to undo.',
+                    'Make sure no rare job (month-end report, yearly batch) needs it, then drop it from the {{ui:indexes.page.tabCleanup}} tab. Keep its CREATE statement to undo.',
                 },
                 {
                   term: 'duplicate',
                   meaning:
                     'Another index of the same table has exactly the same definition: both are updated on every write, but only one is needed.',
                   action:
-                    'Keep one (the Cleanup tab names which) and drop the other. If both are unique, drop the one that does not back a constraint.',
+                    'Keep one (the {{ui:indexes.page.tabCleanup}} tab names which) and drop the other. If both are unique, drop the one that does not back a constraint.',
                 },
                 {
                   term: 'redundant prefix',
@@ -305,7 +305,7 @@ export const indexesTopic: HelpTopic = {
     },
     {
       id: 'missing',
-      title: 'Missing indexes tab',
+      title: '{{ui:indexes.page.tabMissing}} tab',
       blocks: [
         {
           kind: 'text',
@@ -476,7 +476,7 @@ export const indexesTopic: HelpTopic = {
                 '{{ui:indexes.lib.missing.step.title.check}}: run the check query and keep its output.',
                 '{{ui:indexes.lib.missing.step.title.create}}: run the CREATE INDEX CONCURRENTLY statement in psql, off-peak, alone (not inside BEGIN … COMMIT). It does not block reads or writes but takes longer, and needs free disk about the size of the index.',
                 '{{ui:indexes.lib.missing.step.title.verify}}: run the verify query. The plan must show an Index Scan or Bitmap Index Scan on the new index; after a day the index must have scans.',
-                '{{ui:indexes.lib.missing.step.title.undo}}: if the plan does not change, or writes slow down, drop the index with the Undo statement.',
+                '{{ui:indexes.lib.missing.step.title.undo}}: if the plan does not change, or writes slow down, drop the index with the {{ui:indexes.lib.missing.step.title.undo}} statement.',
               ],
             },
             {
@@ -510,7 +510,7 @@ export const indexesTopic: HelpTopic = {
     },
     {
       id: 'cleanup',
-      title: 'Cleanup tab',
+      title: '{{ui:indexes.page.tabCleanup}} tab',
       blocks: [
         {
           kind: 'text',
@@ -550,7 +550,7 @@ export const indexesTopic: HelpTopic = {
                   meaning:
                     'The advisor saw no scan of this index, on this server and on its standbys, for the whole unused-index window (7 days by default).',
                   action:
-                    'Make sure no rare job (month-end report, yearly batch) needs it, then drop it from the Cleanup tab. Keep its CREATE statement to undo.',
+                    'Make sure no rare job (month-end report, yearly batch) needs it, then drop it from the {{ui:indexes.page.tabCleanup}} tab. Keep its CREATE statement to undo.',
                 },
                 {
                   term: 'never scanned',
@@ -608,7 +608,7 @@ export const indexesTopic: HelpTopic = {
     },
     {
       id: 'dead-rows',
-      title: 'Dead rows tab',
+      title: '{{ui:indexes.page.tabDeadRows}} tab',
       blocks: [
         {
           kind: 'text',
@@ -672,7 +672,7 @@ export const indexesTopic: HelpTopic = {
     },
     {
       id: 'tax',
-      title: 'Index tax tab',
+      title: '{{ui:indexes.page.tabTax}} tab',
       blocks: [
         {
           kind: 'text',

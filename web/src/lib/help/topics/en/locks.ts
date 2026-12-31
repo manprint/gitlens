@@ -17,13 +17,13 @@ export const locksTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: '{{ui:shell.nav.locks}} shows the sessions of one PostgreSQL server, the locks they wait on and the chains of blocking between them. The agent samples locks and activity every 10 seconds, and the page shows the latest sample. Open the page from the {{ui:shell.nav.locks}} tab under the instance header. The open view is kept in the address as `?view=`.',
+          text: '{{ui:shell.nav.locks}} shows the sessions of one PostgreSQL server, the locks they wait on and the chains of blocking between them. The agent samples locks and activity every 10 seconds, and the page shows the latest sample. Open the page from the {{ui:shell.nav.locks}} entry in the {{ui:shell.nav.instance}} group of the sidebar. The open view is kept in the address as `?view=`.',
         },
         {
           kind: 'terms',
           items: [
             {
-              term: 'Blocking',
+              term: '{{ui:locks.view.overview}}',
               meaning:
                 'The blocking tree of the latest lock sample, described in [{{ui:locks.blocking.title}}](/help/locks#blocking-tree).',
             },
@@ -38,9 +38,9 @@ export const locksTopic: HelpTopic = {
                 'The sessions that pglens itself opens on the server, shown in the same table layout, described in [Sessions](/help/locks#sessions).',
             },
             {
-              term: 'Activity',
+              term: '{{ui:locks.activity.title}}',
               meaning:
-                'Connection counts, prepared transactions, the deadlock rate and the oldest cleanup blocker, described in [Activity](/help/locks#activity-tiles).',
+                'Connection counts, prepared transactions, the deadlock rate and the oldest cleanup blocker, described in [{{ui:locks.activity.title}}](/help/locks#activity-tiles).',
             },
             {
               term: '{{ui:locks.incidents.title}}',
@@ -75,7 +75,7 @@ export const locksTopic: HelpTopic = {
           kind: 'terms',
           items: [
             {
-              term: 'User',
+              term: '{{ui:locks.sessions.user}}',
               meaning: 'The role of the session.',
             },
             {
@@ -91,7 +91,7 @@ export const locksTopic: HelpTopic = {
               meaning: 'The PIDs of the sessions that block this one.',
             },
             {
-              term: 'State',
+              term: '{{ui:locks.sessions.state}}',
               meaning:
                 'The state of the session, as PostgreSQL reports it, for example `active` or `idle in transaction`.',
             },
@@ -125,12 +125,12 @@ export const locksTopic: HelpTopic = {
             {
               term: '{{ui:locks.blocking.rootBlocker}}',
               meaning:
-                'A session that blocks others and is not blocked itself. The row reads blocks the sessions below; not itself blocked.',
+                'A session that blocks others and is not blocked itself. The row reads: {{ui:locks.blocking.rootRole}}.',
             },
             {
               term: '{{ui:locks.blocking.cycle}}',
               meaning:
-                'The blocking relationship forms a cycle. The tree stops expanding at this session, and the row reads The blocking relationship forms a cycle; expansion stops at this marker.',
+                'The blocking relationship forms a cycle. The tree stops expanding at this session, and the row reads {{ui:locks.blocking.cycleNote}}',
             },
             {
               term: 'Also waits on this blocker',
@@ -140,7 +140,7 @@ export const locksTopic: HelpTopic = {
             {
               term: '{{ui:locks.blocking.emptyTitle}}',
               meaning:
-                'The empty state when the latest sample has no blocked session. Its text reads No blocked sessions were present in the most recent 10-second sample.',
+                'The empty state when the latest sample has no blocked session. Its text says that the latest 10-second sample had no blocked session.',
               action:
                 'This is not an error. A blocking episode shorter than the sampling interval can fall between two samples, so check [{{ui:shell.nav.waitEvents}}](/help/wait-events) for the waits over time.',
             },
@@ -154,7 +154,7 @@ export const locksTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'Each node of the tree is a tree item. Arrow Right expands a collapsed node that has children, Arrow Left collapses an expanded node, and Arrow Down and Arrow Up move to the next and previous visible node. A node with children has an Expand or Collapse button, named Expand lock session or Collapse lock session followed by the {{ui:locks.sessions.pid}}.',
+              text: 'Each node of the tree is a tree item. Arrow Right expands a collapsed node that has children, Arrow Left collapses an expanded node, and Arrow Down and Arrow Up move to the next and previous visible node. A node with children has a button that expands or collapses it, with the {{ui:locks.sessions.pid}} of the session in its name.',
             },
           ],
         },
@@ -162,11 +162,11 @@ export const locksTopic: HelpTopic = {
     },
     {
       id: 'activity-tiles',
-      title: 'Activity',
+      title: '{{ui:locks.activity.title}}',
       blocks: [
         {
           kind: 'text',
-          text: 'The Activity view summarises the connections and the transactions of the instance, sampled every 10 seconds. Breakdowns show the connections per state and per database, and per application when the agent reports it.',
+          text: 'The {{ui:locks.activity.title}} view summarises the connections and the transactions of the instance, sampled every 10 seconds. Breakdowns show the connections per state and per database, and per application when the agent reports it.',
         },
         {
           kind: 'terms',
@@ -178,7 +178,7 @@ export const locksTopic: HelpTopic = {
             {
               term: '{{ui:locks.activity.saturation}}',
               meaning:
-                'Connections in use as a share of `max_connections`. The status reads Near max_connections. above the 80 % threshold of the advisor rule `conn.saturation`, and Below the saturation threshold. below it. Without a limit sample the tile reads {{ui:locks.activity.noLimitSample}}',
+                'Connections in use as a share of `max_connections`. The status reads {{ui:locks.activity.saturationNear}} above the 80 % threshold of the advisor rule `conn.saturation`, and {{ui:locks.activity.saturationBelow}} below it. Without a limit sample the tile reads {{ui:locks.activity.noLimitSample}}',
               action:
                 'Look for idle sessions in the {{ui:locks.sessions.applicationTitle}} view. When many are idle, put a connection pooler in front of the server. Raise `max_connections` only when the server memory allows it.',
             },
@@ -230,14 +230,14 @@ export const locksTopic: HelpTopic = {
             {
               term: '{{ui:locks.activity.deadlockRate}}',
               meaning:
-                'Deadlocks per second, the sum of each database’s latest rate. Identifying the statements involved requires PostgreSQL log analysis.',
+                'Deadlocks per second, the sum of each database’s latest rate. [{{ui:locks.incidents.title}}](/help/locks#captured-incidents) shows the sessions and statements of the deadlocks the agent saw.',
               action:
                 'Read the deadlock reports in the PostgreSQL log. [{{ui:shell.nav.instanceOverview}}](/help/instance-overview#summary-tiles) describes the {{ui:instance.overview.tile.deadlocksInRange}} tile.',
             },
             {
               term: '{{ui:locks.activity.byApplication}}',
               meaning:
-                'The connections of the instance grouped by application name. When the agent does not report per-application counts, the block shows Disabled, names the feature Per-application activity counts and the setting `checks.activity.by_application`.',
+                'The connections of the instance grouped by application name. When the agent does not report per-application counts, the block says so: it names the feature {{ui:locks.activity.disabledFeature}} and the setting `checks.activity.by_application`.',
             },
           ],
         },
@@ -267,12 +267,12 @@ export const locksTopic: HelpTopic = {
             {
               term: '{{ui:locks.activity.holderKind}}',
               meaning:
-                'What holds the horizon: a Session, a Replication slot, a Standby or a Prepared transaction.',
+                'What holds the horizon: a {{ui:locks.xmin.kind.session}}, a {{ui:locks.xmin.kind.slot}}, a Standby or a {{ui:locks.xmin.kind.prepared}}.',
             },
             {
               term: '{{ui:locks.sessions.pid}}',
               meaning:
-                'The identity of the holder, named by its kind: {{ui:locks.sessions.pid}} for a Session, {{ui:cluster.slots.colName}} for a Replication slot, application_name for a Standby, Transaction gid for a Prepared transaction.',
+                'The identity of the holder, named by its kind: {{ui:locks.sessions.pid}} for a {{ui:locks.xmin.kind.session}}, {{ui:cluster.slots.colName}} for a {{ui:locks.xmin.kind.slot}}, application_name for a Standby, {{ui:locks.xmin.identity.prepared}} for a {{ui:locks.xmin.kind.prepared}}.',
               action:
                 'End the session from [Signal actions](/help/locks#signal-actions) when its transaction can be lost, or let the application commit it.',
             },
@@ -284,19 +284,19 @@ export const locksTopic: HelpTopic = {
             {
               term: '{{ui:locks.activity.timeSinceStart}}',
               meaning:
-                'How long the holder has existed: for a Session the start of its transaction, for a Prepared transaction the prepare time. The cell reads not measured for this holder kind when the agent gives no start time.',
+                'How long the holder has existed: for a {{ui:locks.xmin.kind.session}} the start of its transaction, for a {{ui:locks.xmin.kind.prepared}} the prepare time. The cell reads {{ui:locks.activity.notMeasured}} when the agent gives no start time.',
             },
             {
-              term: 'xmin holder unknown: no activity snapshot',
+              term: '{{ui:locks.xmin.pending}}',
               meaning:
                 'The block shows this when there is no activity snapshot to name the holder.',
             },
             {
-              term: 'Replication slot',
+              term: '{{ui:locks.xmin.kind.slot}}',
               meaning:
                 'A replication slot holds the horizon while its consumer has not confirmed the changes. When the consumer is gone, the slot keeps the horizon and the WAL.',
               action:
-                'Check the WAL that the slot keeps in [WAL directory](/help/instance-overview#wal-directory), and the bloat it causes in [Tables and indexes](/help/instance-overview#relations).',
+                'Check the WAL that the slot keeps in [{{ui:instance.internals.walDirectory}}](/help/instance-overview#wal-directory), and the bloat it causes in [{{ui:instance.relations.section}}](/help/instance-overview#relations).',
             },
           ],
         },
@@ -323,7 +323,7 @@ export const locksTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The {{ui:locks.sessions.applicationTitle}} view and the pglens sessions view each show one table of sessions, with the columns {{ui:locks.sessions.pid}}, User, {{ui:locks.sessions.application}}, {{ui:locks.sessions.database}}, {{ui:locks.sessions.client}}, State, {{ui:locks.sessions.wait}}, {{ui:locks.sessions.transactionAge}}, {{ui:locks.sessions.queryAge}} and {{ui:locks.sessions.query}}. The table is sorted by {{ui:locks.sessions.transactionAge}}, largest first, so the oldest transactions come first. Its empty states read {{ui:locks.sessions.applicationEmpty}} and {{ui:locks.sessions.pglensEmpty}}.',
+          text: 'The {{ui:locks.sessions.applicationTitle}} view and the pglens sessions view each show one table of sessions, with the columns {{ui:locks.sessions.pid}}, {{ui:locks.sessions.user}}, {{ui:locks.sessions.application}}, {{ui:locks.sessions.database}}, {{ui:locks.sessions.client}}, {{ui:locks.sessions.state}}, {{ui:locks.sessions.wait}}, {{ui:locks.sessions.transactionAge}}, {{ui:locks.sessions.queryAge}} and {{ui:locks.sessions.query}}. The table is sorted by {{ui:locks.sessions.transactionAge}}, largest first, so the oldest transactions come first. Its empty states read {{ui:locks.sessions.applicationEmpty}} and {{ui:locks.sessions.pglensEmpty}}.',
         },
         {
           kind: 'terms',
@@ -333,7 +333,7 @@ export const locksTopic: HelpTopic = {
               meaning: 'The process ID of the session.',
             },
             {
-              term: 'User',
+              term: '{{ui:locks.sessions.user}}',
               meaning: 'The role of the session.',
             },
             {
@@ -349,7 +349,7 @@ export const locksTopic: HelpTopic = {
               meaning: 'The client address of the session.',
             },
             {
-              term: 'State',
+              term: '{{ui:locks.sessions.state}}',
               meaning: 'The state of the session, as PostgreSQL reports it.',
             },
             {
@@ -362,7 +362,7 @@ export const locksTopic: HelpTopic = {
               meaning:
                 'How long the current transaction has been open. A high value on a session that is idle in transaction keeps its locks and holds back cleanup.',
               action:
-                'Open the session details and read its State. Use [Signal actions](/help/locks#signal-actions) only after you have checked the application.',
+                'Open the session details and read its {{ui:locks.sessions.state}}. Use [Signal actions](/help/locks#signal-actions) only after you have checked the application.',
             },
             {
               term: '{{ui:locks.sessions.queryAge}}',
@@ -493,7 +493,7 @@ export const locksTopic: HelpTopic = {
                 'Whether the session is an application connection or a pglens connection, shown by the origin badge.',
             },
             {
-              term: 'State',
+              term: '{{ui:locks.sessions.state}}',
               meaning: 'The state of the session, as PostgreSQL reports it.',
             },
             {
@@ -530,7 +530,7 @@ export const locksTopic: HelpTopic = {
               meaning: 'The application name of the session.',
             },
             {
-              term: 'User',
+              term: '{{ui:locks.sessions.user}}',
               meaning: 'The role of the session.',
             },
             {
@@ -547,7 +547,7 @@ export const locksTopic: HelpTopic = {
               meaning: 'The PIDs of the sessions that block this one.',
             },
             {
-              term: 'Blocking',
+              term: '{{ui:locks.view.overview}}',
               meaning: 'The PIDs of the sessions this one blocks.',
             },
             {
@@ -568,7 +568,7 @@ export const locksTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Two actions act on one session. They appear in the {{ui:locks.blocking.title}}, in the session details and under the oldest cleanup blocker. {{ui:locks.signal.cancelQuery}} asks the server to cancel the query the session runs, with `pg_cancel_backend`, and the session stays connected. {{ui:locks.signal.terminateBackend}} ends the session, with `pg_terminate_backend`. Both act only on client backends. For a process that is not a client backend the actions are unavailable, and the note reads Signal actions unavailable: {{ui:locks.sessions.pid}} … is not a client backend.',
+          text: 'Two actions act on one session. They appear in the {{ui:locks.blocking.title}}, in the session details and under the oldest cleanup blocker. {{ui:locks.signal.cancelQuery}} asks the server to cancel the query the session runs, with `pg_cancel_backend`, and the session stays connected. {{ui:locks.signal.terminateBackend}} ends the session, with `pg_terminate_backend`. Both act only on client backends. For a process that is not a client backend the actions are unavailable, and the note says so, with the {{ui:locks.sessions.pid}}.',
         },
         {
           kind: 'terms',
@@ -622,7 +622,7 @@ export const locksTopic: HelpTopic = {
         {
           kind: 'steps',
           items: [
-            'Find the session in the {{ui:locks.blocking.title}}, and read its State, {{ui:locks.blocking.waitDuration}} and {{ui:locks.sessions.query}}.',
+            'Find the session in the {{ui:locks.blocking.title}}, and read its {{ui:locks.sessions.state}}, {{ui:locks.blocking.waitDuration}} and {{ui:locks.sessions.query}}.',
             'Choose {{ui:locks.signal.cancelQuery}} for a running query you want to stop, or {{ui:locks.signal.terminateBackend}} when the session itself must end.',
             'Read the dialog, then confirm with the button of the same name, or choose {{ui:locks.signal.keepRunning}}.',
             'Check the result in {{ui:locks.signal.viewAudit}}.',
@@ -641,7 +641,7 @@ export const locksTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The agent watcher reads `pg_locks` and `pg_stat_activity`, read-only, when ASH sees a lock wait, a long transaction or a long query, and files what it finds as an event. The {{ui:locks.incidents.title}} view lists those events of the last 7 days for this server, newest first, at most 100. Select one to read it in full: the table and the row (ctid), the lock mode, the longest wait, who waited for whom, and every session with its user, application, client, state, timing, the row and tables it held, and its statement, which Copy copies. The alert notification names the same table and the first statements.',
+          text: 'The agent watcher reads `pg_locks` and `pg_stat_activity`, read-only, when ASH sees a lock wait, a long transaction or a long query, and files what it finds as an event. The {{ui:locks.incidents.title}} view lists those events of the last 7 days for this server, newest first, at most 100. Select one to read it in full: the table and the row (ctid), the lock mode, the longest wait, who waited for whom, and every session with its user, application, client, state, timing, the row and tables it held, and its statement, which {{ui:shell.copy.label}} copies. The alert notification names the same table and the first statements.',
         },
         {
           kind: 'text',
@@ -672,21 +672,21 @@ export const locksTopic: HelpTopic = {
               term: '{{ui:locks.blocking.selectInstance}}',
               meaning: 'The page shows this when no instance is selected.',
               action:
-                'Open the page from the {{ui:shell.nav.locks}} tab under the header of an instance.',
+                'Open an instance, then the {{ui:shell.nav.locks}} entry in the {{ui:shell.nav.instance}} group of the sidebar.',
             },
             {
               term: 'No lock sample has been stored for this instance yet.',
               meaning:
                 'The blocking tree has no sample yet. Locks are sampled every 10 seconds, and shorter episodes can be missed.',
               action:
-                'Check that the agent runs and reaches the server. The header of [{{ui:shell.nav.instanceOverview}}](/help/instance-overview#header) shows the Last seen time.',
+                'Check that the agent runs and reaches the server. The header of [{{ui:shell.nav.instanceOverview}}](/help/instance-overview#header) shows the {{ui:instance.header.label.lastSeen}} time.',
             },
             {
               term: '{{ui:locks.blocking.staleData}}',
               meaning:
                 'The latest lock sample is older than 20 seconds. The signal actions stay disabled.',
               action:
-                'Check the Last seen value in the header of the instance. A Last seen that stops moving means the agent is not reporting.',
+                'Check the {{ui:instance.header.label.lastSeen}} value in the header of the instance. A {{ui:instance.header.label.lastSeen}} that stops moving means the agent is not reporting.',
             },
             {
               term: '{{ui:locks.activity.staleData}}',
@@ -709,7 +709,8 @@ export const locksTopic: HelpTopic = {
             },
             {
               term: '{{ui:locks.activity.noSamples}}',
-              meaning: 'A breakdown of the Activity view has no rows in the sample.',
+              meaning:
+                'A breakdown of the {{ui:locks.activity.title}} view has no rows in the sample.',
               action:
                 'Check that the agent runs and reports the instance. See [{{ui:shell.nav.instanceOverview}}](/help/instance-overview#header).',
             },

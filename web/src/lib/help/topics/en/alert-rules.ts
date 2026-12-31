@@ -8,7 +8,7 @@ export const alertRulesTopic: HelpTopic = {
     'Every rule that can raise an alert: what it detects, its default threshold and duration, what to check when it fires, and how an operator can change its threshold, duration, severity and enabled state.',
   page: {
     path: '/alerts/rules',
-    label: 'Open Alert rules',
+    label: 'Open {{ui:alerts.rules.title}}',
   },
   sections: [
     {
@@ -43,7 +43,8 @@ export const alertRulesTopic: HelpTopic = {
                 },
                 {
                   term: '{{ui:alerts.rules.enabled}}',
-                  meaning: 'Limits the list to rules that are Yes (enabled) or No (disabled).',
+                  meaning:
+                    'Limits the list to rules that are {{ui:alerts.rules.yes}} (enabled) or {{ui:alerts.rules.no}} (disabled).',
                 },
               ],
             },
@@ -88,12 +89,13 @@ export const alertRulesTopic: HelpTopic = {
             },
             {
               term: '{{ui:alerts.rules.enabled}}',
-              meaning: 'Yes or No. A disabled T1 rule is not evaluated. A T0 rule is always on.',
+              meaning:
+                '{{ui:alerts.rules.yes}} or {{ui:alerts.rules.no}}. A disabled T1 rule is not evaluated. A T0 rule is always on.',
             },
             {
               term: '{{ui:alerts.column.action}}',
               meaning:
-                'For a T0 rule the cell reads {{ui:alerts.rules.alwaysOn}}. For a T1 rule it is the button Edit followed by the rule id, which opens the editor.',
+                'For a T0 rule the cell reads {{ui:alerts.rules.alwaysOn}}. For a T1 rule it is the button {{ui:workbook.edit}} followed by the rule id, which opens the editor.',
             },
           ],
         },
@@ -387,13 +389,13 @@ export const alertRulesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Only T1 rules can be edited. The {{ui:alerts.column.action}} cell of a T1 row reads Edit followed by the rule id. The editor opens above the list with the rule current values, and {{ui:alerts.ruleEditor.cancel}} closes it without saving. The editor changes four fields: {{ui:alerts.rules.threshold}}, {{ui:alerts.rules.duration}}, {{ui:alerts.column.severity}} and {{ui:alerts.rules.enabled}}.',
+          text: 'Only T1 rules can be edited. The {{ui:alerts.column.action}} cell of a T1 row reads {{ui:workbook.edit}} followed by the rule id. The editor opens above the list with the rule current values, and {{ui:alerts.ruleEditor.cancel}} closes it without saving. The editor changes four fields: {{ui:alerts.rules.threshold}}, {{ui:alerts.rules.duration}}, {{ui:alerts.column.severity}} and {{ui:alerts.rules.enabled}}.',
         },
         {
           kind: 'steps',
           items: [
             'Find the rule in [{{ui:alerts.rules.configured}}](/help/alert-rules#rules-table) and check that its {{ui:alerts.rules.tier}} is T1.',
-            'Click Edit followed by the rule id in the {{ui:alerts.column.action}} column.',
+            'Click {{ui:workbook.edit}} followed by the rule id in the {{ui:alerts.column.action}} column.',
             'Change {{ui:alerts.rules.threshold}}, {{ui:alerts.ruleEditor.duration}}, {{ui:alerts.column.severity}} or {{ui:alerts.rules.enabled}}.',
             'Click {{ui:alerts.ruleEditor.save}}. A confirmation names the rule and its new threshold, duration and severity.',
             'To leave without saving, click {{ui:alerts.ruleEditor.cancel}}.',
@@ -419,7 +421,7 @@ export const alertRulesTopic: HelpTopic = {
             {
               term: '{{ui:alerts.rules.enabled}}',
               meaning:
-                'Yes or No. A disabled T1 rule is not evaluated, so it raises no new alerts.',
+                '{{ui:alerts.rules.yes}} or {{ui:alerts.rules.no}}. A disabled T1 rule is not evaluated, so it raises no new alerts.',
             },
             {
               term: '{{ui:alerts.ruleEditor.thresholdInvalid}}',

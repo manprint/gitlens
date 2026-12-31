@@ -89,7 +89,7 @@ export const queries = {
     'No automatic samples for this plan. pglens collects them when the agent reads the PostgreSQL log and these settings are on:',
   'queries.planSamples.setupAgent': 'and checks.logs.enabled: true in the agent configuration.',
   'queries.planHistory.intro':
-    'Every plan requested above, and every plan auto_explain wrote to the PostgreSQL log when the agent reads it, is kept here. pglens fingerprints each plan’s shape: its operations, tables, indexes and conditions, not its costs or times. When the shape changes, PostgreSQL has started to run the statement another way, after a new index, fresh statistics or other parameter values: compare the two captures to see where. Select one capture to read it, two to compare them.',
+    'Every plan requested above, and every plan auto_explain wrote to the PostgreSQL log when the agent reads it, is kept here. pglens fingerprints each plan’s shape: its operations, tables, indexes and conditions, not its costs, times or the constants in the conditions. When the shape changes, PostgreSQL has started to run the statement another way, after a new index, fresh statistics or other parameter values: compare the two captures to see where. Select one capture to read it, two to compare them.',
   'queries.planHistory.noHistory':
     'No plan history yet. Request a plan above, or let the agent read the plans auto_explain writes to the PostgreSQL log.',
   'queries.planHistory.summary':

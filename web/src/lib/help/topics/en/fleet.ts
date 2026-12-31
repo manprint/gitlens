@@ -5,7 +5,7 @@ export const fleetTopic: HelpTopic = {
   group: 'monitoring',
   title: 'Fleet',
   summary:
-    'The Fleet page: every monitored PostgreSQL cluster with its health, instances and replication lag. How to read the summary tiles and the cluster cards, what to do with an unhealthy cluster, and why a value can be stale.',
+    'The {{ui:shell.nav.fleet}} page: every monitored PostgreSQL cluster with its health, instances and replication lag. How to read the summary tiles and the cluster cards, what to do with an unhealthy cluster, and why a value can be stale.',
   page: {
     path: '/',
     label: 'Open {{ui:shell.nav.fleet}}',
@@ -69,7 +69,7 @@ export const fleetTopic: HelpTopic = {
               meaning:
                 'The cause given by the agent or by the firing alert, in plain words: the `cause:` or `reason:` prefix is removed and underscores become spaces. Without a cause the console says: {{ui:fleet.health.notReported}}',
               action:
-                'Check the agent logs on that host, the agent container, the network path to the server and the server itself. The same checks apply to an {{ui:settings.inventory.colAgent}} down or {{ui:alerts.column.instance}} unreachable alert.',
+                'Check the agent logs on that host, the agent container, the network path to the server and the server itself. The same checks apply to an `agent_down` or `instance_unreachable` alert.',
             },
             {
               term: '{{ui:findings.table.lastSeen}}',
@@ -120,14 +120,14 @@ export const fleetTopic: HelpTopic = {
                     'Clusters with health `ok`: exactly one primary, every instance up and a largest standby replay lag of 30 seconds or less. A cluster with no lag reading is not penalised. Selecting it lists only these clusters.',
                 },
                 {
-                  term: 'Degraded',
+                  term: '{{ui:fleet.summary.degraded}}',
                   meaning:
                     'Clusters with exactly one primary where an instance is down (no report for 60 seconds) or the largest standby replay lag is above 30 seconds. Selecting it lists only these clusters.',
                   action:
                     'Open the card to see which instance is down or how large the lag is. See [What to do with an unhealthy cluster](/help/fleet#unhealthy-cluster).',
                 },
                 {
-                  term: 'Critical',
+                  term: '{{ui:fleet.summary.critical}}',
                   meaning:
                     'Clusters that report no primary, or more than one primary (split brain). Only the number of primaries counts here, not the lag.',
                   action:
@@ -170,7 +170,7 @@ export const fleetTopic: HelpTopic = {
                 {
                   term: '{{ui:fleet.summary.firingAlerts}}',
                   meaning:
-                    'Alerts firing now across the fleet, counted from the alert list. Selecting it keeps the clusters with a firing alert, matched by cluster or by instance. When the list was cut, a notice appears and the number is a lower bound. When the alert list cannot be loaded, the tile shows Unavailable and cannot be selected.',
+                    'Alerts firing now across the fleet, counted from the alert list. Selecting it keeps the clusters with a firing alert, matched by cluster or by instance. When the list was cut, a notice appears and the number is a lower bound. When the alert list cannot be loaded, the tile shows {{ui:fleet.summary.unavailable}} and cannot be selected.',
                   action:
                     'Open the [{{ui:shell.nav.alerts}}](/alerts) page to see the rule and the state of each alert.',
                 },
@@ -194,7 +194,7 @@ export const fleetTopic: HelpTopic = {
             {
               term: 'ok',
               meaning:
-                'Healthy: a single primary, every instance up and replay lag within 30 seconds. Same rule as the Healthy tile.',
+                'Healthy: a single primary, every instance up and replay lag within 30 seconds. Same rule as the {{ui:fleet.summary.healthy}} tile.',
             },
             {
               term: 'degraded',
@@ -221,7 +221,7 @@ export const fleetTopic: HelpTopic = {
                 {
                   term: '{{ui:fleet.card.primary}}',
                   meaning:
-                    'Name of the instance reported as primary, with its address on hover. A dash (—) whose hover text says No primary address is available. means no primary address is known.',
+                    'Name of the instance reported as primary, with its address on hover. A dash (—) whose hover text says {{ui:fleet.card.noPrimary}} means no primary address is known.',
                   action:
                     'With no primary the cluster is critical; see [What to do with an unhealthy cluster](/help/fleet#unhealthy-cluster).',
                 },
@@ -230,19 +230,19 @@ export const fleetTopic: HelpTopic = {
                   meaning: 'Number of instances in the cluster.',
                 },
                 {
-                  term: 'Standbys',
+                  term: '{{ui:fleet.card.standbys}}',
                   meaning:
                     'Number of standby instances: read-only copies that receive changes from a primary. Shown as 0 when no count is reported.',
                 },
                 {
                   term: '{{ui:fleet.card.maxReplayLag}}',
                   meaning:
-                    'Largest replay lag, in seconds, that any standby reported in the last 60 seconds. A dash (—) whose hover text says No standby has reported replay lag. means no standby reported one. Above 30 seconds the cluster is degraded.',
+                    'Largest replay lag, in seconds, that any standby reported in the last 60 seconds. A dash (—) whose hover text says {{ui:fleet.card.noLag}} means no standby reported one. Above 30 seconds the cluster is degraded.',
                   action:
                     'Open the cluster and read the {{ui:cluster.tabs.lag}} tab to see which standby is behind and whether the lag keeps growing; see [Cluster detail](/help/cluster).',
                 },
                 {
-                  term: 'Permission tiers',
+                  term: '{{ui:fleet.card.permissionTiers}}',
                   meaning:
                     'Permission tier the agent holds on each instance, listed once per cluster. T0 reads statistics, T1 also runs EXPLAIN for query plans, T2 also cancels or ends sessions. A higher tier includes the lower ones. A dash (—) means no tier has been reported.',
                   action:
@@ -325,7 +325,7 @@ export const fleetTopic: HelpTopic = {
               action: 'Identify the authoritative primary and demote the other one.',
             },
             {
-              term: '{{ui:alerts.column.instance}} down',
+              term: 'Instance down',
               meaning: 'An instance has not reported for 60 seconds, so the cluster is degraded.',
               action:
                 'Check the agent logs, the agent container, the network reachability and the server.',
@@ -352,13 +352,13 @@ export const fleetTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The grid refreshes every 15 seconds. The page badge shows the age of the data on screen after the word Updated, and turns to Stale when that age exceeds 45 seconds. A card marks its health badge and its {{ui:fleet.card.maxReplayLag}} as Stale when an instance of the cluster has not reported for 45 seconds or more.',
+          text: 'The grid refreshes every 15 seconds. The page badge shows the age of the data on screen after the word {{ui:shell.fresh.updatedBefore}}, and turns to Stale when that age exceeds 45 seconds. A card marks its health badge and its {{ui:fleet.card.maxReplayLag}} as Stale when an instance of the cluster has not reported for 45 seconds or more.',
         },
         {
           kind: 'terms',
           items: [
             {
-              term: 'Updated … ago',
+              term: '{{ui:shell.fresh.updatedBefore}} … ago',
               meaning:
                 'Age of the data on screen. It drops back at each refresh, which runs every 15 seconds.',
               action:
@@ -383,23 +383,23 @@ export const fleetTopic: HelpTopic = {
           kind: 'terms',
           items: [
             {
-              term: 'No monitored clusters yet',
+              term: '{{ui:fleet.page.noClustersTitle}}',
               meaning:
-                'The grid is empty because no cluster has reported yet. The message reads: Set up the pglens agent on a PostgreSQL host to add your first cluster.',
+                'The grid is empty because no cluster has reported yet. The message reads: {{ui:fleet.page.noClustersDescription}}',
               action:
                 "Install and start the agent on a PostgreSQL host. The cluster appears after the agent's first report.",
             },
             {
-              term: 'No clusters match these filters',
+              term: '{{ui:fleet.page.noMatchTitle}}',
               meaning:
                 'The search or a tile filter hides every cluster. The message suggests clearing the search or changing the active filters.',
               action:
                 'Clear the search field, or select {{ui:alerts.events.allClusters}} to clear the health filter. Select the active {{ui:fleet.summary.instancesUp}}, {{ui:fleet.summary.instancesDown}} or {{ui:fleet.summary.firingAlerts}} tile again to clear it.',
             },
             {
-              term: 'Alert counts unavailable.',
+              term: '{{ui:fleet.page.alertsUnavailable}}',
               meaning:
-                'The firing alerts could not be loaded, but the cluster grid stays available. The alert tile reads Unavailable.',
+                'The firing alerts could not be loaded, but the cluster grid stays available. The alert tile reads {{ui:fleet.summary.unavailable}}.',
               action:
                 'Select {{ui:fleet.page.retryAlerts}} in the banner. Until the alerts load, the cards show {{ui:fleet.card.alertsUnavailable}}.',
             },
