@@ -384,3 +384,30 @@ func TestDispatcher_WithholdsAnErrorWithACredentialSign(t *testing.T) {
 		})
 	}
 }
+
+// deadlineTarget records the deadline its capability refresh runs under.
+type deadlineTarget struct {
+	dispatcherTarget
+	left time.Duration
+}
+
+func (t *deadlineTarget) RefreshCapabilities(ctx context.Context) error {
+	if deadline, ok := ctx.Deadline(); ok {
+		t.left = time.Until(deadline)
+	}
+	return errors.New("no answer")
+}
+
+// TestDispatcher_CapabilityRefreshIsBounded: one loop serves every target, so a
+// target that swallows packets must not hold the commands of the others.
+func TestDispatcher_CapabilityRefreshIsBounded(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+	defer server.Close()
+	instanceID := uuid.New()
+	target := &deadlineTarget{}
+	d := NewDispatcher(server.URL, "token", uuid.New(), true)
+	d.AddTarget(instanceID, target, false, true)
+	require.NoError(t, d.dispatch(context.Background(), polledFor(instanceID, command.KindCancel, command.Args{PID: intPtr(42)})))
+	require.Positive(t, target.left)
+	require.LessOrEqual(t, target.left, commandRefreshLimit)
+}

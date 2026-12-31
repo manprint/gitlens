@@ -24,16 +24,18 @@ type VacuumRun struct {
 }
 
 var (
-	vacuumHeader  = regexp.MustCompile(`^automatic (aggressive )?(vacuum|analyze) (to prevent wraparound )?of table "([^"]+)"(?:: index scans: (\d+))?`)
-	vacuumPages   = regexp.MustCompile(`^pages: (\d+) removed, (\d+) remain, (\d+) scanned`)
+	vacuumHeader = regexp.MustCompile(`^automatic (aggressive )?(vacuum|analyze) (to prevent wraparound )?of table "([^"]+)"(?:: index scans: (\d+))?`)
+	// PostgreSQL 13 and 14 write "skipped due to pins" where 15 writes "scanned".
+	vacuumPages   = regexp.MustCompile(`^pages: (\d+) removed, (\d+) remain(?:, (\d+) scanned)?`)
 	vacuumTuples  = regexp.MustCompile(`^tuples: (\d+) removed, (\d+) remain, (\d+) are dead but not yet removable`)
 	vacuumBuffers = regexp.MustCompile(`^buffer usage: (\d+) hits, (\d+) (?:misses|reads), (\d+) dirtied`)
 	vacuumWAL     = regexp.MustCompile(`^WAL usage: (\d+) records, (\d+) full page images, (\d+) bytes`)
-	vacuumCPU     = regexp.MustCompile(`^system usage: CPU: user: ([0-9.]+) s, system: ([0-9.]+) s, elapsed: ([0-9.]+) s`)
+	// PostgreSQL 13 writes the usage of an analyze on its header line.
+	vacuumCPU = regexp.MustCompile(`(?:^|" )system usage: CPU: user: ([0-9.]+) s, system: ([0-9.]+) s, elapsed: ([0-9.]+) s`)
 )
 
 // ParseAutovacuum reads an autovacuum or autoanalyze message; false when its
-// first line is not such a header. Each further line is matched alone.
+// first line is not such a header. Each line is matched alone.
 func ParseAutovacuum(message string) (VacuumRun, bool) {
 	lines := strings.Split(message, "\n")
 	h := vacuumHeader.FindStringSubmatch(strings.TrimSpace(lines[0]))
@@ -45,8 +47,11 @@ func ParseAutovacuum(message string) (VacuumRun, bool) {
 	if h[5] != "" {
 		r.IndexScans = parseInt(h[5])
 	}
-	for _, line := range lines[1:] {
+	for i, line := range lines {
 		line = strings.TrimSpace(line)
+		if i == 0 && r.Kind != "analyze" {
+			continue
+		}
 		if m := vacuumPages.FindStringSubmatch(line); m != nil {
 			r.PagesRemoved, r.PagesRemain, r.PagesScanned = parseInt(m[1]), parseInt(m[2]), parseInt(m[3])
 		} else if m := vacuumTuples.FindStringSubmatch(line); m != nil {

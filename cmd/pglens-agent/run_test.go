@@ -310,3 +310,35 @@ func TestRequeueSkips_KeepsTheNewerSkipPerCheck(t *testing.T) {
 		{Check: "io", SkipReason: "requires PG >= 16.0, got 0.0"},
 	}, pending["hung"])
 }
+
+// TestRequeueSkips_KeepsWhatNoLaterCycleCanRead: log lines and activity samples
+// are read once, so a cycle that cannot reach the target puts them back, in
+// front of what was collected since. Results a later run repeats, and errors,
+// are dropped as before, and the kept ones are bounded.
+func TestRequeueSkips_KeepsWhatNoLaterCycleCanRead(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	ash := func(i int) wire.Result {
+		return wire.Result{Check: "ash", TS: at.Add(time.Duration(i) * time.Second), Metrics: []wire.Metric{{Name: "ash_samples", Kind: "gauge", Value: 1}}}
+	}
+	logs := wire.Result{Check: logsCheck, TS: at, Facts: []wire.Fact{{Kind: "log_event", Key: "s/1"}}}
+	pending := map[string][]wire.Result{"t": {ash(10)}}
+	requeueSkips(&mu, pending, "t", []wire.Result{
+		logs, ash(1),
+		{Check: "ash", TS: at, Error: "none of the ticks succeeded"},
+		{Check: "activity", TS: at, Metrics: []wire.Metric{{Name: "pg_connections", Kind: "gauge", Value: 1}}},
+		{Check: logsCheck, TS: at},
+	})
+	require.Equal(t, []wire.Result{logs, ash(1), ash(10)}, pending["t"])
+
+	var long []wire.Result
+	for i := range maxRequeuedResults {
+		long = append(long, ash(100+i))
+	}
+	pending = map[string][]wire.Result{"t": {ash(1000)}}
+	requeueSkips(&mu, pending, "t", long)
+	require.Len(t, pending["t"], maxRequeuedResults)
+	require.Equal(t, long[1], pending["t"][0], "the oldest go first")
+	require.Equal(t, ash(1000), pending["t"][maxRequeuedResults-1])
+}

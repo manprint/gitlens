@@ -57,10 +57,11 @@ const (
 	HealthIncompatible Health = "incompatible"
 	HealthRevoked      Health = "revoked"
 	HealthUnauthorized Health = "unauthorized"
-	// HealthUnreachable means the last push failed at the network level and
-	// no push has succeeded since. healthz still answers 200 for it: the
-	// server being down is not a reason for a liveness probe to restart the
-	// agent.
+	// HealthUnreachable means the last push failed at the network level, or was
+	// answered with a server error or a request to come back later (5xx, 408,
+	// 425, 429), and no push has succeeded since. healthz still answers 200 for
+	// it: the server being down is not a reason for a liveness probe to restart
+	// the agent.
 	HealthUnreachable Health = "unreachable"
 )
 
@@ -305,12 +306,7 @@ func (p *Pusher) pushOne(ctx context.Context, env *wire.Envelope) (pushOutcome, 
 			// nothing is delivered and the disk buffer grows. A server that
 			// rejected the agent keeps its own state: a dead network does not
 			// make a revoked agent any less revoked.
-			p.mu.Lock()
-			if p.health == HealthOK || p.health == HealthUnreachable {
-				p.health = HealthUnreachable
-				p.lastError = fmt.Sprintf("push failed: %v", err)
-			}
-			p.mu.Unlock()
+			p.noteUndelivered(fmt.Sprintf("push failed: %v", err))
 			// A timeout after the server had the whole envelope means the
 			// server is still working on it, not that it is gone, so the next
 			// attempt waits longer. Once the wait has reached its ceiling and
@@ -374,14 +370,19 @@ func (p *Pusher) pushOne(ctx context.Context, env *wire.Envelope) (pushOutcome, 
 			return pushRetryLater, nil // stop retry, process stays alive
 
 		case http.StatusRequestEntityTooLarge: // 413
-			// Drop this envelope
+			// Drop this envelope. The health stays as it was, since the next
+			// envelope can still fit, but the reason for the loss is kept.
 			atomic.AddInt64(&p.nDropped, 1)
+			p.mu.Lock()
+			p.lastError = fmt.Sprintf("push returned %d, envelope dropped: %s", status, body)
+			p.mu.Unlock()
 			return pushConsumed, nil
 
 		case http.StatusRequestTimeout, http.StatusTooEarly, http.StatusTooManyRequests: // 408, 425, 429
 			// The server, or something in front of it, asked for a later
 			// retry. The envelope is still good, so it is kept and retried
 			// after the backoff, or after the Retry-After it was given.
+			p.noteUndelivered(fmt.Sprintf("push returned %d: %s", status, body))
 			wait = retryAfter
 			continue
 
@@ -399,6 +400,7 @@ func (p *Pusher) pushOne(ctx context.Context, env *wire.Envelope) (pushOutcome, 
 			if status >= 500 {
 				// 5xx: retry. An overloaded server can say when to come back,
 				// and that wait is honoured as it is for a 429.
+				p.noteUndelivered(fmt.Sprintf("push returned %d: %s", status, body))
 				wait = retryAfter
 				continue
 			}
@@ -410,6 +412,18 @@ func (p *Pusher) pushOne(ctx context.Context, env *wire.Envelope) (pushOutcome, 
 			p.mu.Unlock()
 			return pushConsumed, nil
 		}
+	}
+}
+
+// noteUndelivered records an attempt that delivered nothing and is retried.
+// The state must not read ok while the queue grows; one in which the server
+// rejected the agent is kept.
+func (p *Pusher) noteUndelivered(reason string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.health == HealthOK || p.health == HealthUnreachable {
+		p.health = HealthUnreachable
+		p.lastError = reason
 	}
 }
 

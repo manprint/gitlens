@@ -56,6 +56,52 @@ func logText(s string, max int) string {
 	return s[:cut]
 }
 
+// commonLogClasses are the classes a busy server can write by the thousand. When
+// a scrape holds more events than logFactsPerScrape, the others go first, so a
+// flood of failed statements cannot push out a crash or a full disk.
+var commonLogClasses = map[string]bool{
+	pglog.ClassErrorStatement: true, pglog.ClassSlowStatement: true, pglog.ClassStatementCanceled: true,
+	pglog.ClassStatementTimeout: true, pglog.ClassWarningOther: true, pglog.ClassFatalOther: true,
+	pglog.ClassAuthFailed: true, pglog.ClassConnectionLimit: true, pglog.ClassTempFile: true,
+	pglog.ClassLockWait: true, pglog.ClassLockTimeout: true, pglog.ClassSerializationFailure: true,
+	pglog.ClassAutovacuumRun: true, pglog.ClassCheckpoint: true, pglog.ClassCheckpointFrequent: true,
+}
+
+// logEvent is one entry to ship, with its class.
+type logEvent struct {
+	entry pglog.Entry
+	class string
+}
+
+// keepLogEvents gives at most max of events, in their order: those of a rare
+// class first, then the earliest of the common ones.
+func keepLogEvents(events []logEvent, max int) []logEvent {
+	if len(events) <= max {
+		return events
+	}
+	rare := 0
+	for _, ev := range events {
+		if !commonLogClasses[ev.class] {
+			rare++
+		}
+	}
+	common := max - min(rare, max)
+	kept := make([]logEvent, 0, max)
+	for _, ev := range events {
+		if commonLogClasses[ev.class] {
+			if common == 0 {
+				continue
+			}
+			common--
+		}
+		if len(kept) == max {
+			break
+		}
+		kept = append(kept, ev)
+	}
+	return kept
+}
+
 // logEventFact turns one shipped entry into a log_event fact.
 func logEventFact(e pglog.Entry, class string, statementText bool) (wire.Fact, bool) {
 	msg := e.Message
@@ -118,8 +164,8 @@ func logResult(s logScrape, now time.Time) (r wire.Result, formatNotJSON bool) {
 	plans := newPlanScrape(s.plans, now)
 	plans.parameters = s.planParameters
 	var facts, runs []wire.Fact
+	var events []logEvent
 	runsDropped := 0
-	dropped := 0
 	for _, e := range s.entries {
 		class := pglog.Classify(e)
 		if class == pglog.ClassNone {
@@ -139,14 +185,14 @@ func logResult(s logScrape, now time.Time) (r wire.Result, formatNotJSON bool) {
 			plans.add(e)
 			continue
 		}
-		if !pglog.Shipped(class) {
-			continue
+		if pglog.Shipped(class) {
+			events = append(events, logEvent{entry: e, class: class})
 		}
-		if len(facts) >= logFactsPerScrape {
-			dropped++
-			continue
-		}
-		if f, ok := logEventFact(e, class, s.statementText); ok {
+	}
+	kept := keepLogEvents(events, logFactsPerScrape)
+	dropped := len(events) - len(kept)
+	for _, ev := range kept {
+		if f, ok := logEventFact(ev.entry, ev.class, s.statementText); ok {
 			facts = append(facts, f)
 		}
 	}

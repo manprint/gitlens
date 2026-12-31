@@ -89,3 +89,31 @@ func TestAVH005(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, VacuumRun{Kind: "vacuum", Database: "d", Schema: "s", Relation: "r"}, r)
 }
+
+// PostgreSQL 13 and 14 name the skipped pages, not the scanned ones, and 13
+// writes an analyze on one line.
+func TestParseAutovacuum_PG13And14(t *testing.T) {
+	r, ok := ParseAutovacuum(`automatic vacuum of table "app.public.orders": index scans: 1
+	pages: 3 removed, 440 remain, 1 skipped due to pins, 20 skipped frozen
+	tuples: 50000 removed, 49000 remain, 7 are dead but not yet removable, oldest xmin: 501
+	buffer usage: 1340 hits, 4 misses, 7 dirtied
+	avg read rate: 0.900 MB/s, avg write rate: 1.576 MB/s
+	system usage: CPU: user: 0.02 s, system: 0.01 s, elapsed: 0.03 s
+	WAL usage: 1338 records, 7 full page images, 123456 bytes`)
+	require.True(t, ok)
+	require.Equal(t, VacuumRun{
+		Kind: "vacuum", Database: "app", Schema: "public", Relation: "orders",
+		IndexScans: i64(1), PagesRemoved: i64(3), PagesRemain: i64(440),
+		TuplesRemoved: i64(50000), TuplesRemain: i64(49000), TuplesDeadNotRemovable: i64(7),
+		BufferHits: i64(1340), BufferReads: i64(4), BufferDirtied: i64(7),
+		WALRecords: i64(1338), WALFullPageImages: i64(7), WALBytes: i64(123456),
+		CPUUserSeconds: f64(0.02), CPUSystemSeconds: f64(0.01), ElapsedSeconds: f64(0.03),
+	}, r)
+
+	r, ok = ParseAutovacuum(`automatic analyze of table "app.public.orders" system usage: CPU: user: 0.02 s, system: 0.01 s, elapsed: 0.05 s`)
+	require.True(t, ok)
+	require.Equal(t, VacuumRun{
+		Kind: "analyze", Database: "app", Schema: "public", Relation: "orders",
+		CPUUserSeconds: f64(0.02), CPUSystemSeconds: f64(0.01), ElapsedSeconds: f64(0.05),
+	}, r)
+}

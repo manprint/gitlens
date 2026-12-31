@@ -21,6 +21,10 @@ import (
 const (
 	commandPollWait       = 25 * time.Second
 	commandExecutionLimit = 60 * time.Second
+	// commandRefreshLimit bounds the capability refresh before a command. One
+	// loop serves every target, so a target that stopped answering must not hold
+	// the commands of the others.
+	commandRefreshLimit   = 10 * time.Second
 	commandBackoffInitial = time.Second
 	commandBackoffMax     = 30 * time.Second
 	commandAgentIDHeader  = "X-PGLENS-Agent-ID"
@@ -188,7 +192,9 @@ func (d *Dispatcher) dispatch(ctx context.Context, polled polledCommand) error {
 	if refresher, ok := binding.target.(interface {
 		RefreshCapabilities(context.Context) error
 	}); ok {
-		refreshErr = refresher.RefreshCapabilities(ctx)
+		refreshCtx, cancelRefresh := context.WithTimeout(ctx, commandRefreshLimit)
+		refreshErr = refresher.RefreshCapabilities(refreshCtx)
+		cancelRefresh()
 	}
 	// A failed refresh keeps the cached tier, which may predate a revoked
 	// grant, so the command is not gated on it. The failure is transient, so

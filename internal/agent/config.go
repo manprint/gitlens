@@ -7,11 +7,14 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/manprint/pglens/internal/check"
 )
 
 // Config is the top-level agent configuration.
@@ -166,10 +169,11 @@ type CheckConfig struct {
 	// SessionQueryText (locks) is nil unless the key is set: nil means off.
 	// Only an explicit true ships the raw text of the sampled sessions.
 	SessionQueryText *bool `yaml:"session_query_text,omitempty"`
-	// Enabled is nil (default enabled) unless explicitly set; only "ash"
-	// consults this today (SYS-ASH-002: disabling it must produce no
-	// metrics_ash rows, no error, and an explicit "enabled": false from the
-	// API — never an empty result indistinguishable from an idle database).
+	// Enabled is nil (the check's default) unless explicitly set; only the
+	// samplers of switchableChecks consult it (SYS-ASH-002: disabling "ash" must
+	// produce no metrics_ash rows, no error, and an explicit "enabled": false
+	// from the API — never an empty result indistinguishable from an idle
+	// database).
 	Enabled *bool `yaml:"enabled"`
 	// Dimensions (ash only) lists the text dimensions the sampler keeps: nil
 	// keeps all five, an empty list turns them all off.
@@ -280,8 +284,59 @@ func LoadConfig(path string) (*Config, error) {
 	if err := cfg.validate(); err != nil {
 		return nil, err
 	}
+	for _, w := range cfg.checkWarnings() {
+		log.Printf("agent config: %s", w)
+	}
 
 	return cfg, nil
+}
+
+// switchableChecks are the entries of checks that enabled turns on or off. They
+// run on loops of their own; every other check runs on the scheduler.
+var switchableChecks = map[string]bool{"ash": true, "watch": true, LogsCheck: true}
+
+// checkWarnings lists the keys under checks that change nothing: a name no
+// check has, or a key its check does not read. They are warnings and not
+// errors, so an agent that started before still starts, but a typo such as
+// table_stat no longer passes for a configured check.
+func (c *Config) checkWarnings() []string {
+	registered := map[string]check.Check{}
+	for _, ck := range check.All() {
+		registered[ck.Name()] = ck
+	}
+	names := make([]string, 0, len(c.Checks))
+	for name := range c.Checks {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	var out []string
+	for _, name := range names {
+		cfg := c.Checks[name]
+		ck, known := registered[name]
+		if !known && !switchableChecks[name] {
+			out = append(out, fmt.Sprintf("checks.%s: no check has this name, so the entry is ignored", name))
+			continue
+		}
+		ignored := func(key, where string) {
+			out = append(out, fmt.Sprintf("checks.%s.%s is ignored: %s", name, key, where))
+		}
+		if cfg.Enabled != nil && !switchableChecks[name] {
+			ignored("enabled", "only checks.ash, checks.logs and checks.watch can be turned on or off")
+		}
+		if cfg.Interval != "" && name == "watch" {
+			ignored("interval", "the watcher runs with the activity sampler, at checks.ash.interval")
+		}
+		if cfg.ByApplication != nil && name != "activity" {
+			ignored("by_application", "only checks.activity reads it")
+		}
+		if cfg.SessionQueryText != nil && name != "locks" {
+			ignored("session_query_text", "only checks.locks reads it")
+		}
+		if _, ok := ck.(check.TopNConfigurable); cfg.TopN > 0 && !ok {
+			ignored("top_n", "the check has no top-N budget")
+		}
+	}
+	return out
 }
 
 // isLoopbackHost reports whether host names this machine.

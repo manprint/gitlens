@@ -647,3 +647,55 @@ targets: [{name: pg, dsn: postgres://localhost/app}]
 		require.ErrorContains(t, err, "host.processes.top_n", n)
 	}
 }
+
+// TestConfig_IgnoredCheckKeysAreReported: a check name nothing has and a key
+// its check does not read change nothing, so loading says so and goes on. The
+// shipped example must have none.
+func TestConfig_IgnoredCheckKeysAreReported(t *testing.T) {
+	t.Setenv("PGLENS_SERVER_URL", "")
+	yaml := `
+server:
+  url: http://localhost:8080
+  token: file-token
+identity_path: /var/lib/pglens/identity.json
+buffer:
+  path: /var/lib/pglens/buffer
+targets:
+  - name: pg-app
+    dsn: postgres://pglens@localhost/postgres
+checks:
+  activity: { interval: 10s, by_application: false, top_n: 5 }
+  ash: { enabled: false }
+  index_stats: { top_n: 20 }
+  io: { by_application: true, session_query_text: true }
+  locks: { session_query_text: true }
+  logs: { enabled: false, interval: 30s }
+  table_stat: { interval: 5m }
+  wal: { enabled: false }
+  watch: { enabled: true, interval: 5s }
+`
+	var logged bytes.Buffer
+	prev := log.Writer()
+	log.SetOutput(&logged)
+	t.Cleanup(func() { log.SetOutput(prev) })
+
+	cfg, err := LoadConfig(writeConfigFile(t, yaml))
+	require.NoError(t, err)
+	warnings := cfg.checkWarnings()
+	require.Len(t, warnings, 6)
+	for i, prefix := range []string{
+		"checks.activity.top_n is ignored", "checks.io.by_application is ignored", "checks.io.session_query_text is ignored",
+		"checks.table_stat: no check has this name", "checks.wal.enabled is ignored", "checks.watch.interval is ignored",
+	} {
+		require.True(t, strings.HasPrefix(warnings[i], prefix), "%q", warnings[i])
+		require.Contains(t, logged.String(), warnings[i])
+	}
+
+	t.Setenv("PGLENS_BOOTSTRAP_TOKEN", "x")
+	example, err := LoadConfig("../../deploy/agent.example.yaml")
+	require.NoError(t, err)
+	require.Empty(t, example.checkWarnings())
+	usename, clientAddr, application := example.Checks["ash"].ASHDimensions()
+	service, endpoint := example.Checks["ash"].ASHTagDimensions()
+	require.True(t, usename && clientAddr && application && service && endpoint)
+}

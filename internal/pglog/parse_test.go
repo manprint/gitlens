@@ -138,12 +138,43 @@ func TestPGL015_LongLineCut(t *testing.T) {
 	require.Len(t, recs.JSON[0], MaxLineBytes)
 	e, err := ParseJSONLine(recs.JSON[0], time.UTC)
 	require.ErrorIs(t, err, ErrBadRecord)
-	require.Equal(t, "LOG", e.Severity)
-	require.Len(t, e.Message, MaxLineBytes)
+	require.Equal(t, "ERROR", e.Severity, "the fields before the cut are kept")
+	require.Equal(t, time.Date(2026, 11, 21, 7, 8, 11, 0, time.UTC), e.Time.UTC())
+	require.Equal(t, strings.Repeat("x", len(e.Message)), e.Message)
+	require.Greater(t, len(e.Message), MaxLineBytes-200)
 
 	field := strings.Repeat("y", 300000)
 	row := "2026-11-21 07:08:11 UTC,u,d,1,,s.1,1,,,,0,LOG,00000,\"" + field + "\",,,,,,,,,app,client backend,,0\n"
 	crecs, _ := Split(FormatCSV, []byte(row), MaxLineBytes)
 	require.Len(t, crecs.CSV, 1)
 	require.Len(t, crecs.CSV[0][csvMessage], MaxLineBytes)
+}
+
+// A line cut inside an escape sequence, or inside a field after the message,
+// keeps what came before. The rest of a line whose start was read before is
+// client text: it gives no entry, whatever it says.
+func TestParseJSONLine_CutLines(t *testing.T) {
+	t.Parallel()
+	head := `{"timestamp":"2026-11-21 07:08:11 UTC","pid":7,"error_severity":"ERROR","state_code":"23505","message":"duplicate`
+	for name, tail := range map[string]string{
+		"escape":     ` \`,
+		"unicode":    ` \u00e`,
+		"surrogates": ` \ud83d\ude0`,
+		"key":        `","stat`,
+		"value":      `","statement":"INSERT 'No space left on device`,
+		"number":     `","query_id":-123`,
+		"utf8":       " \xc3",
+	} {
+		e, err := ParseJSONLine([]byte(head+tail), time.UTC)
+		require.ErrorIs(t, err, ErrBadRecord, name)
+		require.Equal(t, "duplicate", strings.TrimSpace(e.Message), name)
+		require.Equal(t, 7, e.PID, name)
+		require.Equal(t, ClassErrorStatement, Classify(e), name)
+		require.False(t, e.Time.IsZero(), name)
+	}
+	for _, rest := range []string{`No space left on device","query_id":0}`, `{\"a\": \"No space left on device`, `{"other":"No space left on device`, ``} {
+		e, err := ParseJSONLine([]byte(rest), time.UTC)
+		require.ErrorIs(t, err, ErrBadRecord, rest)
+		require.Equal(t, Entry{}, e, rest)
+	}
 }

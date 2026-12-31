@@ -669,6 +669,15 @@ var structuralPlanKeys = map[string]bool{
 	"Inner Unique":        true,
 }
 
+// planExpressionKeys are the structural keys whose texts hold expressions. The
+// constants in them are the values of one execution: with them in the hash, a
+// statement the client sends with its values inline had a new plan every time,
+// although pg_stat_statements counts all of them as one queryid.
+var planExpressionKeys = map[string]bool{
+	"Filter": true, "Index Cond": true, "Recheck Cond": true, "Hash Cond": true, "Merge Cond": true,
+	"Join Filter": true, "One-Time Filter": true, "Sort Key": true, "Group Key": true, "Output": true,
+}
+
 func structuralPlanFields(value any) any {
 	switch typed := value.(type) {
 	case []any:
@@ -681,10 +690,85 @@ func structuralPlanFields(value any) any {
 				delete(typed, key)
 				continue
 			}
+			if planExpressionKeys[key] {
+				typed[key] = maskPlanConstants(child)
+				continue
+			}
 			typed[key] = structuralPlanFields(child)
 		}
 	}
 	return value
+}
+
+// maskPlanConstants replaces the constants of an expression, or of each
+// expression of a list, with "?". Parameters ($1), identifiers and the keywords
+// true, false and NULL stay.
+func maskPlanConstants(value any) any {
+	switch typed := value.(type) {
+	case []any:
+		for i := range typed {
+			typed[i] = maskPlanConstants(typed[i])
+		}
+		return typed
+	case string:
+		return maskConstants(typed)
+	}
+	return value
+}
+
+func maskConstants(expr string) string {
+	word := func(c byte) bool {
+		return c == '_' || c == '$' || c >= 0x80 || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+	}
+	digit := func(c byte) bool { return c >= '0' && c <= '9' }
+	// quoted is the offset past the quoted text that opens at i; a doubled quote
+	// does not close it.
+	quoted := func(i int) int {
+		quote := expr[i]
+		for i++; i < len(expr); i++ {
+			if expr[i] != quote {
+				continue
+			}
+			if i+1 < len(expr) && expr[i+1] == quote {
+				i++
+				continue
+			}
+			return i + 1
+		}
+		return len(expr)
+	}
+	var out strings.Builder
+	for i := 0; i < len(expr); {
+		c := expr[i]
+		switch {
+		case c == '\'':
+			i = quoted(i)
+			out.WriteByte('?')
+		case c == '"':
+			end := quoted(i)
+			out.WriteString(expr[i:end])
+			i = end
+		case c == 'E' && i+1 < len(expr) && expr[i+1] == '\'':
+			// The server writes a text with a backslash as E'...'.
+			i++
+		case digit(c) || (c == '.' && i+1 < len(expr) && digit(expr[i+1])):
+			for i < len(expr) && (word(expr[i]) || expr[i] == '.' || ((expr[i] == '+' || expr[i] == '-') && (expr[i-1] == 'e' || expr[i-1] == 'E'))) {
+				i++
+			}
+			out.WriteByte('?')
+		case word(c):
+			end := i
+			for end < len(expr) && word(expr[end]) {
+				end++
+			}
+			out.WriteString(expr[i:end])
+			i = end
+		default:
+			out.WriteByte(c)
+			i++
+		}
+	}
+	return out.String()
 }
 
 // hintEnableSQL reads whether pg_hint_plan is loaded (NULL: the setting does

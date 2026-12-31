@@ -138,6 +138,64 @@ func TestPGL018FactCap(t *testing.T) {
 	require.Equal(t, float64(logFactsPerScrape+1), v)
 }
 
+// A flood of failed statements fills the cap, but not at the cost of the one
+// line that says the server crashed or its disk is full.
+func TestLogResult_RareClassesAreNotPushedOut(t *testing.T) {
+	var entries []pglog.Entry
+	for i := range logFactsPerScrape + 50 {
+		entries = append(entries, pglog.Entry{SessionID: "s", LineNum: int64(i), Severity: "ERROR", SQLState: "22012", Message: "division by zero"})
+	}
+	entries = append(entries,
+		pglog.Entry{SessionID: "s", LineNum: 1000, Severity: "ERROR", SQLState: "53100", Message: "could not extend file"},
+		pglog.Entry{SessionID: "s", LineNum: 1001, Severity: "LOG", Message: "server process (PID 7) was terminated by signal 9: Killed"})
+	r, _ := logResult(logScrape{entries: entries}, time.Now())
+	require.Len(t, r.Facts, logFactsPerScrape)
+	require.Equal(t, "s/0", r.Facts[0].Key)
+	require.Equal(t, pglog.ClassDiskFull, r.Facts[logFactsPerScrape-2].Labels["class"])
+	require.Equal(t, pglog.ClassServerCrash, r.Facts[logFactsPerScrape-1].Labels["class"])
+	v, _ := metric(r, "pg_log_events_dropped", "")
+	require.Equal(t, 52.0, v)
+
+	require.Len(t, keepLogEvents([]logEvent{{class: pglog.ClassPanic}, {class: pglog.ClassPanic}, {class: pglog.ClassPanic}}, 2), 2)
+}
+
+// A record longer than one read must not stop the reader: jsonlog and csvlog,
+// with the smallest budget and with a record longer than the whole backlog.
+func TestReadLog_RecordLongerThanTheBudget(t *testing.T) {
+	budget := agent.MinLogBytesPerInterval
+	csvLine := func(line int, statement string) string {
+		return fmt.Sprintf("2026-11-21 10:00:00.000 UTC,u,app,42,,s1,%d,,,,0,ERROR,22012,\"division by zero\",,,,,,\"%s\",,,psql,client backend,,0\n", line, statement)
+	}
+	for format, line := range map[string]func(int, string) string{
+		pglog.FormatJSON: func(n int, statement string) string {
+			return jsonLine(n, "ERROR", "22012", "division by zero", statement)
+		},
+		pglog.FormatCSV: csvLine,
+	} {
+		for _, size := range []int64{3 * budget, 10 * budget, 20 * budget} {
+			src := &memSource{name: "log/a", data: []byte(line(1, strings.Repeat("x", int(size))) + line(2, "SELECT 1"))}
+			pos, lastLine := pglog.Position{File: src.name}, false
+			for range 40 {
+				read, next, _, err := readLog(context.Background(), src, format, pos, false, budget)
+				require.NoError(t, err)
+				pos = next
+				for _, c := range read {
+					for _, j := range c.records.JSON {
+						lastLine = lastLine || strings.Contains(string(j), "SELECT 1")
+					}
+					for _, f := range c.records.CSV {
+						lastLine = lastLine || strings.Contains(strings.Join(f, ","), "SELECT 1")
+					}
+				}
+			}
+			require.Equal(t, int64(len(src.data)), pos.Offset, "%s %d", format, size)
+			if size < pglog.BacklogFactor*budget {
+				require.True(t, lastLine, "%s %d: the next record is read", format, size)
+			}
+		}
+	}
+}
+
 func factBody(t *testing.T, f wire.Fact) map[string]string {
 	t.Helper()
 	var body map[string]string

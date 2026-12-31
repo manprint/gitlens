@@ -93,7 +93,7 @@ func relationResolver(mgr *agent.Manager) watch.Resolver {
 	return func(ctx context.Context, datname string, oids []uint32) map[uint32]string {
 		ctx, cancel := context.WithTimeout(ctx, time.Second)
 		defer cancel()
-		conn, err := mgr.ForDatabase(ctx, datname)
+		conn, err := mgr.ScheduledConnFor(ctx, datname)
 		if err != nil {
 			return nil
 		}

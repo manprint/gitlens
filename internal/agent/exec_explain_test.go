@@ -670,3 +670,37 @@ func TestExplain_GenericPlanReportsValuesFrom(t *testing.T) {
 }
 
 func strPtr(s string) *string { return &s }
+
+// The constants of an execution are not part of the plan's shape: a statement
+// sent with its values inline keeps one hash, while another condition, column
+// or parameter still changes it.
+func TestExplain_PlanHashIgnoresConstants(t *testing.T) {
+	t.Parallel()
+	plan := func(filter string) string {
+		raw, err := json.Marshal([]any{map[string]any{"Plan": map[string]any{"Node Type": "Seq Scan", "Relation Name": "t", "Filter": filter, "Sort Key": []string{filter}}}})
+		require.NoError(t, err)
+		hash, err := PlanHash(raw)
+		require.NoError(t, err)
+		return hash
+	}
+	require.Equal(t, plan(`(id = 5)`), plan(`(id = 1200)`))
+	require.Equal(t, plan(`(name = 'a'::text)`), plan(`(name = E'it''s \\ (x'::text)`))
+	require.Equal(t, plan(`(id = ANY ('{1,2}'::integer[]))`), plan(`(id = ANY ('{1,2,3}'::integer[]))`))
+	require.NotEqual(t, plan(`(id = 5)`), plan(`(id > 5)`))
+	require.NotEqual(t, plan(`(id = 5)`), plan(`(id2 = 5)`))
+	require.NotEqual(t, plan(`(id = $1)`), plan(`(id = $2)`))
+
+	for in, want := range map[string]string{
+		`(col1 = 1)`:                      `(col1 = ?)`,
+		`("My 5 col" = 1.5e-3)`:           `("My 5 col" = ?)`,
+		`(x."a""1" < .5)`:                 `(x."a""1" < ?)`,
+		`((a + 10) = $12)`:                `((a + ?) = $12)`,
+		`(t_1.v IS NULL)`:                 `(t_1.v IS NULL)`,
+		`(d > '2026-01-01'::date)`:        `(d > ?::date)`,
+		`(v = 'open`:                      `(v = ?`,
+		`(prix_é2 = E'\\'::text)`:         `(prix_é2 = ?::text)`,
+		`(flag AND (kind = 'E'::bpchar))`: `(flag AND (kind = ?::bpchar))`,
+	} {
+		require.Equal(t, want, maskConstants(in), in)
+	}
+}

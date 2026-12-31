@@ -1026,3 +1026,44 @@ func TestPusher_ServerErrorHonoursRetryAfter(t *testing.T) {
 	require.Equal(t, int32(2), requests.Load())
 	require.GreaterOrEqual(t, second.Sub(start), 3*time.Second)
 }
+
+// TestPusher_UndeliveredAnswersShowInHealthz: a server that keeps answering
+// 5xx or 429 stores nothing, so the state must not stay ok while the queue
+// grows, and the reason must be readable. A 413 loses one envelope and says so.
+func TestPusher_UndeliveredAnswersShowInHealthz(t *testing.T) {
+	for _, status := range []int{http.StatusInternalServerError, http.StatusTooManyRequests} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			t.Parallel()
+			p := NewPusher("http://pglens.invalid", "token", clock.System())
+			calls := 0
+			var observed Health
+			var reason string
+			p.httpClient.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				calls++
+				if calls == 2 {
+					observed, reason = p.HealthState(), p.LastError()
+					return &http.Response{StatusCode: http.StatusAccepted, Body: http.NoBody, Header: http.Header{}, Request: r}, nil
+				}
+				return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader("store is down")), Header: http.Header{}, Request: r}, nil
+			})
+			p.Queue(&wire.Envelope{ProtocolVersion: wire.ProtocolVersion})
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			require.NoError(t, p.Push(ctx))
+
+			require.Equal(t, HealthUnreachable, observed)
+			require.Contains(t, reason, strconv.Itoa(status))
+			require.Contains(t, reason, "store is down")
+			require.Equal(t, HealthOK, p.HealthState())
+		})
+	}
+
+	p := NewPusher("http://pglens.invalid", "token", clock.System())
+	p.httpClient.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusRequestEntityTooLarge, Body: io.NopCloser(strings.NewReader("payload too large")), Header: http.Header{}, Request: r}, nil
+	})
+	p.Queue(&wire.Envelope{ProtocolVersion: wire.ProtocolVersion})
+	require.NoError(t, p.Push(context.Background()))
+	require.Contains(t, p.LastError(), "payload too large")
+	require.Equal(t, HealthOK, p.HealthState())
+}

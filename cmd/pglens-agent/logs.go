@@ -24,8 +24,13 @@ const (
 	logsTimezoneUnknown    = "logs_timezone_unknown"
 )
 
-// logSettingsEvery is how often the loop reads the server settings again.
-const logSettingsEvery = time.Hour
+const (
+	// logSettingsEvery is how often the loop reads the server settings again.
+	logSettingsEvery = time.Hour
+	// logScrapeLimit bounds one scrape. A target that stopped answering would
+	// otherwise hold the reader for as long as the connection stays open.
+	logScrapeLimit = time.Minute
+)
 
 // logLoop is one target's log reader. settings and source are swapped in
 // tests.
@@ -119,6 +124,8 @@ func (l *logLoop) refreshSettings(ctx context.Context) error {
 
 // scrape runs one interval: settings, read, parse, classify, emit, save.
 func (l *logLoop) scrape(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(ctx, logScrapeLimit)
+	defer cancel()
 	if err := l.refreshSettings(ctx); err != nil {
 		l.logf("warning: logs: settings of %s: %v", l.target, err)
 		return
@@ -134,8 +141,8 @@ func (l *logLoop) scrape(ctx context.Context) {
 		return
 	}
 	pos, seen := l.state.get(l.target, l.logf)
-	chunks, next, skipped, err := pglog.Advance(ctx, src, pos, !seen, l.cfg.LogBudget())
-	if err != nil && len(chunks) == 0 {
+	read, next, skipped, err := readLog(ctx, src, format, pos, !seen, l.cfg.LogBudget())
+	if err != nil && len(read) == 0 {
 		switch {
 		case errors.Is(err, pglog.ErrLogReadDenied):
 			l.note(logsSQLDenied)
@@ -150,17 +157,20 @@ func (l *logLoop) scrape(ctx context.Context) {
 		return
 	}
 	scrape := logScrape{bytesSkipped: skipped, statementText: l.cfg.LogStatementText(), planParameters: l.cfg.LogPlanParameters(), plans: &l.plans}
-	for _, c := range chunks {
-		recs, consumed := pglog.Split(format, c.Data, pglog.MaxLineBytes)
-		scrape.bytesRead += int64(consumed)
-		next = pglog.Settle(next, c, consumed)
-		for _, line := range recs.JSON {
+	now := l.clk.Now()
+	for _, c := range read {
+		scrape.bytesRead += c.bytes
+		for _, line := range c.records.JSON {
 			// A line cut at MaxLineBytes is no JSON object but still an entry.
 			if e, err := pglog.ParseJSONLine(line, l.loc); err == nil || e.Message != "" {
+				if e.Time.IsZero() {
+					// Its own time cannot be read: the scrape's is the closest.
+					e.Time = now
+				}
 				scrape.entries = append(scrape.entries, e)
 			}
 		}
-		for _, fields := range recs.CSV {
+		for _, fields := range c.records.CSV {
 			if e, err := pglog.ParseCSVRecord(fields, l.loc); err == nil {
 				scrape.entries = append(scrape.entries, e)
 			}
@@ -169,7 +179,7 @@ func (l *logLoop) scrape(ctx context.Context) {
 	if skipped > 0 {
 		l.logf("warning: logs: %s: backlog over 16 × max_bytes_per_interval, skipped %d bytes", l.target, skipped)
 	}
-	result, formatNotJSON := logResult(scrape, l.clk.Now())
+	result, formatNotJSON := logResult(scrape, now)
 	l.emit(result)
 	if formatNotJSON {
 		l.note(autoExplainFormatNotJSON)
@@ -182,6 +192,39 @@ func (l *logLoop) scrape(ctx context.Context) {
 	}
 	if err := l.state.set(l.target, next); err != nil {
 		l.logf("warning: logs: save position: %v", err)
+	}
+}
+
+// logRead is what one chunk of the log held.
+type logRead struct {
+	records pglog.Records
+	bytes   int64
+}
+
+// readLog reads the records written since pos, at most budget bytes. A record
+// longer than the budget fits in no read, and starting each one at it would
+// stop the reader there until the backlog is skipped: it is read again with a
+// larger budget, up to the backlog that is kept, and passed over beyond that.
+func readLog(ctx context.Context, src pglog.Source, format string, pos pglog.Position, first bool, budget int64) ([]logRead, pglog.Position, int64, error) {
+	for limit := budget; ; limit *= 4 {
+		limit = min(limit, pglog.BacklogFactor*budget)
+		chunks, next, skipped, err := pglog.Advance(ctx, src, pos, first, limit)
+		var read []logRead
+		var used, held int64
+		for _, c := range chunks {
+			recs, consumed := pglog.Split(format, c.Data, pglog.MaxLineBytes)
+			next = pglog.Settle(next, c, consumed)
+			read = append(read, logRead{records: recs, bytes: int64(consumed)})
+			used += int64(consumed)
+			held += int64(len(c.Data))
+		}
+		if err != nil || used > 0 || held < limit {
+			return read, next, skipped, err
+		}
+		if limit == pglog.BacklogFactor*budget {
+			last := chunks[len(chunks)-1]
+			return nil, pglog.Position{File: last.File, Offset: last.Offset + int64(len(last.Data))}, held, nil
+		}
 	}
 }
 

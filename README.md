@@ -1632,7 +1632,7 @@ checks:
   archiver:         { interval: 60s }
   database_stats:  { interval: 30s }        # Per-database counters and size
   stat_statements: { interval: 60s, top_n: 50 }  # Top N queries (requires pg_stat_statements)
-  ash:             { interval: 1s, dimensions: [usename, client_addr, application_name] } # Activity sampling (ASH); lower for sensitive instances; dimensions defaults to all three, [] turns them off
+  ash:             { interval: 1s, dimensions: [usename, client_addr, application_name, service, endpoint] } # Activity sampling (ASH); lower for sensitive instances; dimensions defaults to all five, [] turns them off
   replication_streaming:   { interval: 10s }  # Replication lag from primary
   replication_receiver:    { interval: 10s }  # Replication status on standby
   replication_slots:       { interval: 15s }  # Replication slot status

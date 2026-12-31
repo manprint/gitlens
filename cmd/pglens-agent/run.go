@@ -603,7 +603,8 @@ func flushEnvelope(ctx context.Context, managers []*agent.Manager, mu *sync.Mute
 			fmt.Fprintf(os.Stderr, "warning: refresh role for %s: %v (target unreachable this cycle, omitting from envelope)\n", mgr.Database(), err)
 			cancel()
 			// A skip is queued once, when the schedule is built, and no later cycle
-			// queues it again. Keep it for the first cycle that reaches the target.
+			// queues it again. Keep it for the first cycle that reaches the target,
+			// with the log lines and activity samples no later cycle can read again.
 			// The other results are the errors of a cycle with no live signal, and
 			// they are dropped as before.
 			requeueSkips(mu, pending, mgr.Database(), results)
@@ -693,6 +694,47 @@ func warnSuperuserTargets(ctx context.Context, w io.Writer, managers []*agent.Ma
 	}
 }
 
+// maxRequeuedResults bounds the unrepeatable results kept for a target that
+// cannot be reached: at one activity window every 10 seconds and one log result
+// every 15, about a quarter of an hour. The oldest go first.
+const maxRequeuedResults = 150
+
+// unrepeatable reports whether r holds data no later cycle can read again: log
+// lines (the reader has moved past them), activity samples and the incidents
+// the watcher captured. Every other check reads a state that its next run
+// reports as well.
+func unrepeatable(r wire.Result) bool {
+	if r.Error != "" || r.SkipReason != "" || (len(r.Facts) == 0 && len(r.Metrics) == 0) {
+		return false
+	}
+	return r.Check == logsCheck || r.Check == "ash"
+}
+
+// requeueUnrepeatable puts the unrepeatable results of batch back in front of
+// those already pending, and drops the oldest over maxRequeuedResults. The
+// caller holds the lock of pending.
+func requeueUnrepeatable(pending map[string][]wire.Result, target string, batch []wire.Result) {
+	var kept []wire.Result
+	for _, r := range batch {
+		if unrepeatable(r) {
+			kept = append(kept, r)
+		}
+	}
+	if len(kept) == 0 {
+		return
+	}
+	waiting := 0
+	for _, r := range pending[target] {
+		if unrepeatable(r) {
+			waiting++
+		}
+	}
+	if over := len(kept) + waiting - maxRequeuedResults; over > 0 {
+		kept = kept[min(over, len(kept)):]
+	}
+	pending[target] = append(kept, pending[target]...)
+}
+
 // requeueSkips puts back the skip results of a batch that could not be sent, so
 // the next cycle that reaches target sends them. A skip that pending already
 // holds for the same check is newer than the batch's, so it is kept instead.
@@ -706,6 +748,9 @@ func warnSuperuserTargets(ctx context.Context, w io.Writer, managers []*agent.Ma
 // The newest agent_flags result of the batch is put back the same way: it is
 // sent at start and then only hourly, so dropping it with an unreachable
 // target would leave the server without the agent's flags for an hour.
+//
+// The results no later cycle can produce again are put back too, see
+// unrepeatable.
 func requeueSkips(mu *sync.Mutex, pending map[string][]wire.Result, target string, batch []wire.Result) {
 	mu.Lock()
 	defer mu.Unlock()
@@ -722,6 +767,7 @@ func requeueSkips(mu *sync.Mutex, pending map[string][]wire.Result, target strin
 		queued[r.Check] = true
 		pending[target] = append(pending[target], r)
 	}
+	requeueUnrepeatable(pending, target, batch)
 	if queued[wire.AgentFlagsCheck] {
 		return
 	}
