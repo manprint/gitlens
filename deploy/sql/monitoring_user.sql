@@ -1,4 +1,4 @@
--- pglens monitoring role for PostgreSQL 15-19.
+-- pglens monitoring role for PostgreSQL 13-19.
 -- Run as a superuser, or as rds_superuser on Amazon RDS.
 --
 -- Defaults to Tier 0. Apply a higher tier by setting its psql flag to 1, for

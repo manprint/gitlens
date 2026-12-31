@@ -59,6 +59,17 @@ services:
       PGLENS_BOOTSTRAP_TOKEN_FILE: ${PGLENS_BOOTSTRAP_TOKEN_FILE:-}
       # The interface is served on the same port as the API; set this password to use it.
       PGLENS_UI_PASSWORD: ${PGLENS_UI_PASSWORD:-}
+      # Optional session lifetime (default 24h) and cookie Secure policy (auto, true, false).
+      PGLENS_UI_SESSION_TTL: ${PGLENS_UI_SESSION_TTL:-}
+      PGLENS_UI_COOKIE_SECURE: ${PGLENS_UI_COOKIE_SECURE:-}
+      # Default language (en, it) and time zone (IANA name, UTC when unset) of the console and the notifications.
+      PGLENS_LANG: ${PGLENS_LANG:-}
+      PGLENS_TZ: ${PGLENS_TZ:-}
+      # Read-only MCP server at POST /mcp: true serves it.
+      PGLENS_MCP_ENABLED: ${PGLENS_MCP_ENABLED:-}
+      PGLENS_MCP_ALLOWED_ORIGINS: ${PGLENS_MCP_ALLOWED_ORIGINS:-}
+      # Optional link of each trace id to a tracing tool; contains {trace_id}.
+      PGLENS_TRACE_URL_TEMPLATE: ${PGLENS_TRACE_URL_TEMPLATE:-}
       # Alert evaluator cadence; accepts a Go duration or positive seconds.
       PGLENS_ALERT_INTERVAL: ${PGLENS_ALERT_INTERVAL:-30s}
       # Descriptive Slack variable; the legacy PGLENS_SLACK_WEBHOOK_URL is also accepted.
@@ -74,6 +85,16 @@ services:
       PGLENS_GOOGLE_CHAT_WEBHOOK_URL: ${PGLENS_GOOGLE_CHAT_WEBHOOK_URL:-}
       # Optional file-secret alias for the Google Chat webhook; takes precedence.
       PGLENS_GOOGLE_CHAT_WEBHOOK_URL_FILE: ${PGLENS_GOOGLE_CHAT_WEBHOOK_URL_FILE:-}
+      # Optional Microsoft Teams workflow webhook and PagerDuty routing key (secrets).
+      PGLENS_TEAMS_WEBHOOK_URL: ${PGLENS_TEAMS_WEBHOOK_URL:-}
+      PGLENS_PAGERDUTY_ROUTING_KEY: ${PGLENS_PAGERDUTY_ROUTING_KEY:-}
+      # Optional mail server; the recipients are set from Settings > Notifications.
+      PGLENS_SMTP_HOST: ${PGLENS_SMTP_HOST:-}
+      PGLENS_SMTP_PORT: ${PGLENS_SMTP_PORT:-}
+      PGLENS_SMTP_TLS: ${PGLENS_SMTP_TLS:-}
+      PGLENS_SMTP_FROM: ${PGLENS_SMTP_FROM:-}
+      PGLENS_SMTP_USERNAME: ${PGLENS_SMTP_USERNAME:-}
+      PGLENS_SMTP_PASSWORD: ${PGLENS_SMTP_PASSWORD:-}
       # Advisor cadence; accepts a Go duration or positive seconds.
       PGLENS_ADVISOR_INTERVAL: ${PGLENS_ADVISOR_INTERVAL:-15m}
       # Time before a queued command expires (default 5m).
