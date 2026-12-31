@@ -69,7 +69,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.cleanup.statisticalHeadline':
     '{count, plural, one {{shown} candidato si basa su contatori grezzi.} other {{shown} candidati si basano su contatori grezzi.}}',
   'indexes.cleanup.statisticalText':
-    '"{neverScanned}" significa nessuna scansione dall’ultimo reset delle statistiche. L’advisor considera un indice inutilizzato solo dopo {window} senza scansioni, e mai uno di {bytes} o meno.',
+    '"{neverScanned}" significa nessuna scansione dall’ultimo azzeramento delle statistiche. L’advisor considera un indice inutilizzato solo dopo {window} senza scansioni, e mai uno di {bytes} o meno.',
   'indexes.cleanup.stays': 'Resta',
   'indexes.cleanup.table': 'Tabella',
   'indexes.cleanup.title': 'Indici che sembrano eliminabili',
@@ -374,10 +374,10 @@ export const indexes: Translation<typeof english> = {
   'indexes.panel.labelPrimary': 'Indici di chiave primaria',
   'indexes.panel.labelRedundant': 'Indici con prefisso ridondante',
   'indexes.panel.labelUnique': 'Indici unici',
-  'indexes.panel.lastScanNever': 'Mai dal reset delle statistiche',
+  'indexes.panel.lastScanNever': 'Mai dall’azzeramento',
   'indexes.panel.loading': 'Le segnalazioni dell’advisor sono in caricamento.',
   'indexes.panel.loadingLower': 'le segnalazioni dell’advisor sono in caricamento',
-  'indexes.panel.neverCounter': 'Nessuna scansione dal reset delle statistiche.',
+  'indexes.panel.neverCounter': 'Nessuna scansione dall’azzeramento delle statistiche.',
   'indexes.panel.neverSmallIndex':
     'L’advisor non giudica mai gli indici di {size} o meno, quindi questo è il contatore grezzo, non un verdetto.',
   'indexes.panel.noFurtherDetail': 'L’advisor non ha altri dettagli.',
@@ -392,11 +392,11 @@ export const indexes: Translation<typeof english> = {
   'indexes.panel.pendingHeadline':
     'Controllo degli indici inutilizzati in attesa per {count, plural, one {{shown} indice} other {{shown} indici}}.',
   'indexes.panel.pendingVerdict':
-    'Finché l’advisor non ha un verdetto, "mai scansionato" è la statistica grezza: nessuna scansione dall’ultimo reset delle statistiche.',
+    'Finché l’advisor non ha un verdetto, "mai scansionato" è la statistica grezza: nessuna scansione dall’ultimo azzeramento delle statistiche.',
   'indexes.panel.predicate': 'Predicato',
   'indexes.panel.ruleBadge': 'badge della regola',
   'indexes.panel.sameDefinitionAs': 'Stessa definizione di',
-  'indexes.panel.scansNoneSinceReset': 'Nessuna dal reset',
+  'indexes.panel.scansNoneSinceReset': 'Nessuna dall’azzeramento',
   'indexes.panel.scopeFindings': 'segnalazioni',
   'indexes.panel.scopeForeignKeys': 'chiavi esterne',
   'indexes.panel.scopeIndexes': 'indici',
@@ -428,7 +428,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.panel.unknown': 'Sconosciuto',
   'indexes.panel.unknownMethod': 'sconosciuto',
   'indexes.panel.unusedRule':
-    'L’advisor considera inutilizzato un indice dopo {window} senza scansioni: dalla cronologia di pglens oppure, su PostgreSQL 16 e successivi, dalle statistiche quando non c’è scansione da un reset così lontano o l’ultima scansione è più vecchia.',
+    'L’advisor considera inutilizzato un indice dopo {window} senza scansioni: dalla cronologia di pglens oppure, su PostgreSQL 16 e successivi, dalle statistiche quando non c’è scansione da un azzeramento così lontano o l’ultima scansione è più vecchia.',
   'indexes.panel.viewsLabel': 'Viste degli indici',
   'indexes.panel.whatComposite': 'indici con più di una colonna chiave',
   'indexes.panel.whatDuplicate': 'gruppi di indici con definizioni identiche',
@@ -584,7 +584,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.lib.cleanup.why.unusedBasis':
     'L’advisor non ha visto nessuna scansione di questo indice: {basis}.',
   'indexes.lib.cleanup.neverScanned.counter':
-    'Nessuna scansione dall’ultimo reset delle statistiche.',
+    'Nessuna scansione dall’ultimo azzeramento delle statistiche.',
   'indexes.lib.cleanup.neverScanned.leftOut':
     'L’advisor esclude gli indici di {size} o meno, quindi questo è il contatore grezzo, non un verdetto.',
   'indexes.lib.cleanup.neverScanned.window':
@@ -596,9 +596,9 @@ export const indexes: Translation<typeof english> = {
   'indexes.lib.cleanup.unit.seconds': '{count, plural, one {{n} secondo} other {{n} secondi}}',
   'indexes.lib.cleanup.basis.window': 'la finestra è {window}',
   'indexes.lib.cleanup.basis.resetDay':
-    'le statistiche di PostgreSQL non mostrano nessuna scansione dal reset del {day}',
+    'le statistiche di PostgreSQL non mostrano nessuna scansione dall’azzeramento del {day}',
   'indexes.lib.cleanup.basis.resetUnknown':
-    'le statistiche di PostgreSQL non mostrano nessuna scansione dall’ultimo reset (ora non nota)',
+    'le statistiche di PostgreSQL non mostrano nessuna scansione dall’ultimo azzeramento (ora non nota)',
   'indexes.lib.cleanup.basis.withWindow': '{basis}; {window}',
   'indexes.lib.cleanup.basis.lastScan':
     'le statistiche di PostgreSQL mostrano l’ultima scansione il {day}',

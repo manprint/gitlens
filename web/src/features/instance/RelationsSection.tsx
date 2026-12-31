@@ -19,8 +19,8 @@ import {
   formatCount,
   formatPercent,
   formatRate,
+  formatRelative,
   formatTimestamp,
-  TIMESTAMP_COLUMN_WIDTH,
 } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
@@ -124,9 +124,10 @@ function rateCell(item: RelationItem, key: string): ReactNode {
   return value === null ? <Unknown /> : formatRate(value)
 }
 
-function timestampCell(item: RelationItem): ReactNode {
+/** How long ago; the exact time is in the cell's title. */
+function observedCell(item: RelationItem): ReactNode {
   const value = stringValue(item, 'ts')
-  return value ? formatTimestamp(value) : <Unknown />
+  return value ? formatRelative(value, new Date()) : <Unknown />
 }
 
 function timeValue(item: RelationItem, key: string): { iso: string; ms: number } | null {
@@ -152,9 +153,9 @@ function latestMaintenance(
   return manual ? { ...manual, auto: false } : null
 }
 
-function maintenanceStamp(latest: { iso: string; auto: boolean }, t: Translate): string {
+function maintenanceStamp(latest: { auto: boolean }, time: string, t: Translate): string {
   return t('instance.relations.maintenance.stamp', {
-    time: formatTimestamp(latest.iso),
+    time,
     kind: t(
       latest.auto ? 'instance.relations.maintenance.auto' : 'instance.relations.maintenance.manual',
     ),
@@ -174,13 +175,13 @@ function maintenanceColumn(
     render: (item, t) => {
       const latest = latestMaintenance(item, manualKey, autoKey)
       if (!latest) return <Unknown reason={t(neverKey)} />
-      return maintenanceStamp(latest, t)
+      return maintenanceStamp(latest, formatRelative(latest.iso, new Date()), t)
     },
     sortValue: (item) => latestMaintenance(item, manualKey, autoKey)?.ms ?? null,
-    width: '7rem',
+    width: '10.5rem',
     truncate: (item, t) => {
       const latest = latestMaintenance(item, manualKey, autoKey)
-      return latest ? maintenanceStamp(latest, t) : ''
+      return latest ? maintenanceStamp(latest, formatTimestamp(latest.iso), t) : ''
     },
   }
 }
@@ -325,9 +326,9 @@ const DATABASE_COLUMN: RelationColumn = {
 const OBSERVED_COLUMN: RelationColumn = {
   key: 'observed',
   labelKey: 'instance.relations.col.observed',
-  render: timestampCell,
+  render: observedCell,
   sortValue: (item) => stringValue(item, 'ts'),
-  width: TIMESTAMP_COLUMN_WIDTH,
+  width: '10.75rem',
   truncate: (item) => {
     const value = stringValue(item, 'ts')
     return value ? formatTimestamp(value) : ''
@@ -441,7 +442,7 @@ function lastScanCell(item: RelationItem, t: Translate): ReactNode {
         className="min-[1600px]:block min-[1600px]:truncate"
         title={t('instance.relations.lastScan.title', { time: formatTimestamp(at.iso) })}
       >
-        {formatTimestamp(at.iso)}
+        {formatRelative(at.iso, new Date())}
       </span>
     )
   }
@@ -472,7 +473,7 @@ const INDEX_COLUMNS: RelationColumn[] = [
     labelKey: 'instance.relations.col.lastScan',
     render: lastScanCell,
     sortValue: (item) => timeValue(item, 'last_scan_at')?.ms ?? null,
-    width: '10rem',
+    width: '10.75rem',
   },
   {
     key: 'size',

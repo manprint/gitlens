@@ -92,7 +92,7 @@ export const FLAG_GUIDE: Readonly<Record<FlagLabel, FlagGuide>> = {
     kind: 'problem',
     meaning: {
       en: 'No scan since the statistics were last reset. It is the raw PostgreSQL counter, not a verdict: the reset may be recent, or the index too small for the advisor to judge.',
-      it: 'Nessuna scansione dall’ultimo reset delle statistiche. È il contatore grezzo di PostgreSQL, non un verdetto: il reset può essere recente, o l’indice troppo piccolo perché l’advisor lo giudichi.',
+      it: 'Nessuna scansione dall’ultimo azzeramento delle statistiche. È il contatore grezzo di PostgreSQL, non un verdetto: l’azzeramento può essere recente, o l’indice troppo piccolo perché l’advisor lo giudichi.',
     },
     action: {
       en: 'Do not drop it yet: wait for the advisor to flag it unused, or check how old the counters are (pg_stat_database.stats_reset).',

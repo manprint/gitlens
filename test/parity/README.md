@@ -44,8 +44,12 @@ from that directory:
 cd web && PGLENS_UI_BASE_URL=http://127.0.0.1:18080 \
   PGLENS_UI_PASSWORD="$(sed -n 's/^PARITY_UI_PASSWORD=//p' "$PARITY_DIR/env")" \
   PGLENS_BOOTSTRAP_TOKEN="$(cat "$PARITY_DIR/token")" \
-  pnpm exec playwright test e2e/parity.spec.ts e2e/i18n_it.spec.ts --project=desktop-fullhd
+  pnpm exec playwright test e2e/parity.spec.ts e2e/i18n_it.spec.ts e2e/widths.spec.ts --project=desktop-fullhd
 ```
+
+`widths.spec.ts` (WIDTH-E2E-001) opens every page in English and Italian between
+1920 and 390 px: nothing scrolls sideways, no title is squeezed and no column
+header covers the next one.
 
 ## Checks
 

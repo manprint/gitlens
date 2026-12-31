@@ -9,6 +9,19 @@
  * themes. Charts read the wait-event and status tokens through
  * src/components/charts/chartTheme.ts, which turns them into canvas colours.
  */
+/*
+ * The default breakpoints in px. Tailwind sorts variants of different units by unit,
+ * so with its rem defaults every `sm:` rule came after `min-[1600px]:` and won on a
+ * Full HD screen (test FHD-009).
+ */
+@theme {
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

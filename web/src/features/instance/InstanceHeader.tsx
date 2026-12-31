@@ -73,7 +73,8 @@ export function InstanceHeader({
 
   return (
     // From 1600 px (D26) the header takes two lines: the title, then the section
-    // tabs beside the metrics. The views of the instance are in the sidebar.
+    // tabs beside the metrics (under them up to 1919 px, where both do not fit). The
+    // views of the instance are in the sidebar.
     <div
       data-testid="instance-header"
       className="space-y-5 min-[1600px]:grid min-[1600px]:grid-cols-[auto_minmax(0,1fr)_auto] min-[1600px]:items-center min-[1600px]:space-y-0 min-[1600px]:gap-x-4 min-[1600px]:gap-y-2"
@@ -128,7 +129,7 @@ export function InstanceHeader({
         />
       </div>
 
-      <dl className="bg-card shadow-card grid divide-y rounded-xl border text-sm min-[1600px]:col-span-2 min-[1600px]:col-start-2 min-[1600px]:row-start-2 min-[1600px]:flex min-[1600px]:max-w-full min-[1600px]:min-w-0 min-[1600px]:justify-self-end min-[1600px]:overflow-hidden sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
+      <dl className="bg-card shadow-card grid divide-y rounded-xl border text-sm min-[1600px]:col-span-2 min-[1600px]:col-start-2 min-[1600px]:row-start-2 min-[1600px]:flex min-[1600px]:max-w-full min-[1600px]:min-w-0 min-[1600px]:justify-self-end min-[1600px]:overflow-hidden min-[1600px]:max-[1919px]:col-span-3 min-[1600px]:max-[1919px]:col-start-1 min-[1600px]:max-[1919px]:row-start-3 min-[1600px]:max-[1919px]:justify-self-start sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
         <div className="px-4 py-3 min-[1600px]:flex min-[1600px]:shrink-0 min-[1600px]:items-baseline min-[1600px]:gap-1.5 min-[1600px]:px-3 min-[1600px]:py-1.5">
           <dt className="text-muted-foreground text-xs font-medium uppercase min-[1600px]:shrink-0 min-[1600px]:text-[11px]">
             {t('instance.header.label.role')}
@@ -195,7 +196,7 @@ export function InstanceHeader({
       {instance.role === 'standby' ? (
         <div
           role="status"
-          className="border-warning/40 bg-warning/10 rounded-lg border px-4 py-2.5 text-sm min-[1600px]:col-span-3 min-[1600px]:row-start-3 min-[1600px]:py-1"
+          className="border-warning/40 bg-warning/10 rounded-lg border px-4 py-2.5 text-sm min-[1600px]:col-span-3 min-[1600px]:row-start-3 min-[1600px]:py-1 min-[1600px]:max-[1919px]:row-start-4"
         >
           <strong>{t('instance.header.standbyReadOnly')}</strong>
           <span className="ml-2">

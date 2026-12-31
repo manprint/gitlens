@@ -818,7 +818,7 @@ export const queryPerformanceTopic: HelpTopic = {
         },
         {
           kind: 'sql',
-          label: 'Eviction dall’ultimo reset (PostgreSQL 14 o successivo)',
+          label: 'Eviction dall’ultimo azzeramento (PostgreSQL 14 o successivo)',
           code: 'SELECT dealloc, stats_reset FROM pg_stat_statements_info;',
         },
       ],

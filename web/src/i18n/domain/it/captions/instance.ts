@@ -556,7 +556,7 @@ export const instance: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     what: 'Subscription di replica logica applicate da questa istanza: stato, publication, slot, ultimo messaggio dal publisher, conteggi di errori e conflitti.',
     source:
       'pg_subscription (mai la stringa di connessione), pg_stat_subscription e pg_stat_subscription_stats (controllo logical_replication), memorizzati come fatti di subscription.',
-    unit: 'subscription; errori e conflitti contati dal reset delle statistiche',
+    unit: 'subscription; errori e conflitti contati dall’azzeramento delle statistiche',
     window: 'Ultimo risultato del controllo; gira ogni minuto.',
     howToRead:
       'Lo stato è disabilitato, non in esecuzione (nessun apply worker), silenzioso (nessun messaggio dal publisher da 5 minuti o più) o in esecuzione. I conflitti sono disponibili da PostgreSQL 18.',

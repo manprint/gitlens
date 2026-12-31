@@ -11,9 +11,9 @@ export const columnHelp: Readonly<Record<ColumnHelpId, string>> = {
   'slots.age-inactive':
     'Tempo dall’ultima lettura attiva dello slot nello storico memorizzato; un trattino indica che è attivo ora.',
   'logical.errors':
-    'Errori contati da pg_stat_subscription_stats dall’ultimo reset: prima quelli dei worker di apply, poi quelli di sincronizzazione delle tabelle.',
+    'Errori contati da pg_stat_subscription_stats dall’ultimo azzeramento: prima quelli dei worker di apply, poi quelli di sincronizzazione delle tabelle.',
   'logical.conflicts':
-    'Conflitti rilevati dalla sottoscrizione, da pg_stat_subscription_stats dall’ultimo reset; non disponibili prima di PostgreSQL 18.',
+    'Conflitti rilevati dalla sottoscrizione, da pg_stat_subscription_stats dall’ultimo azzeramento; non disponibili prima di PostgreSQL 18.',
   'catalog.sequence-limit':
     'Ultimo valore che la sequenza può generare e che la colonna accetta: il più vicino tra il limite della sequenza e quello del tipo di colonna.',
   'catalog.sequence-used':
@@ -49,7 +49,7 @@ export const columnHelp: Readonly<Record<ColumnHelpId, string>> = {
   'relations.last-analyze':
     'Il più recente tra l’analyze manuale e quello automatico; auto indica un analyze automatico.',
   'relations.last-scan':
-    'Quando una query ha usato l’indice l’ultima volta dal reset delle statistiche; PostgreSQL prima della 16 non lo riporta.',
+    'Quando una query ha usato l’indice l’ultima volta dall’azzeramento delle statistiche; PostgreSQL prima della 16 non lo riporta.',
   'relations.valid':
     'Un indice non valido non viene usato dalle query, per esempio dopo una costruzione concorrente fallita.',
   'relations.real-size':
@@ -139,7 +139,7 @@ export const columnHelp: Readonly<Record<ColumnHelpId, string>> = {
   'indexes.tax-ratio':
     'Dimensione combinata degli indici in percentuale della dimensione della heap; sopra il 100% gli indici sono più grandi della tabella.',
   'indexes.tax-unused':
-    'Spazio degli indici senza scansioni: advisor significa che l’advisor li ha giudicati inutilizzati, contatori grezzi significa nessuna scansione dal reset delle statistiche.',
+    'Spazio degli indici senza scansioni: advisor significa che l’advisor li ha giudicati inutilizzati, contatori grezzi significa nessuna scansione dall’azzeramento delle statistiche.',
   'indexes.tax-writes':
     'Inserimenti, eliminazioni e aggiornamenti non HOT, al secondo: ciascuno scrive una voce in ogni indice della tabella.',
   'indexes.tax-amplification':
@@ -182,7 +182,7 @@ export const columnHelp: Readonly<Record<ColumnHelpId, string>> = {
   'findings.state':
     'open: il problema è presente ora. muted: lo hai silenziato per un certo tempo. degraded: la regola non ha potuto essere valutata. resolved: il problema è risolto.',
   'events.details':
-    'Cosa controllare per quell’evento; un failover mostra il primario vecchio e quello nuovo, un reset dei contatori mostra quanti contatori sono stati azzerati.',
+    'Cosa controllare per quell’evento; un failover mostra il primario vecchio e quello nuovo, un azzeramento dei contatori mostra quanti contatori sono stati azzerati.',
   'alerts.notes':
     'Il silenziamento che sopprime l’alert, con il tempo che gli resta, e un link alla checklist per gli alert dell’agent.',
   'alerts.suppression':

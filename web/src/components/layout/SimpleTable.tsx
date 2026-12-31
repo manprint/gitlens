@@ -29,6 +29,7 @@ import {
   HEADER_CONTENT,
   HEADER_LABEL,
   headerMinRem,
+  tableMinRem,
 } from './fullhdTable'
 import { Caption } from './Caption'
 import { ColumnHint, InfoHint } from './InfoHint'
@@ -260,14 +261,15 @@ export function SimpleTable<T>({
       {view.filtered.length === 0 ? (
         <NoRowsMatch loaded={rows.length} scope={scope} />
       ) : (
-        // Focusable so a wide table scrolls sideways from the keyboard.
+        // Focusable so a wide table scrolls sideways from the keyboard; `relative` keeps its
+        // screen-reader-only texts inside the box, or they widen the page.
         <div
           data-testid="data-table-scroll"
           tabIndex={0}
           className={cn(
             state.size > PAGE_SIZES[0]
               ? FULLHD_BOX_CAP
-              : 'bg-card overflow-x-auto rounded-lg border',
+              : 'bg-card relative overflow-x-auto rounded-lg border',
             className,
           )}
         >
@@ -278,6 +280,19 @@ export function SimpleTable<T>({
               columns.some((column) => column.width !== undefined || column.truncate) &&
                 FULLHD_FIXED,
             )}
+            style={
+              {
+                '--table-min': `${tableMinRem(
+                  columns.map((column) => ({
+                    label: column.srOnlyHeader ? '' : column.header,
+                    sortable: column.sortValue !== undefined,
+                    hinted: column.help !== undefined,
+                    width: column.width,
+                  })),
+                  renderDetail !== undefined,
+                )}rem`,
+              } as CSSProperties
+            }
           >
             <caption className="sr-only">{caption}</caption>
             <thead className="bg-muted/90 sticky top-0 z-[1] backdrop-blur">
@@ -335,11 +350,6 @@ export function SimpleTable<T>({
                               : {})}
                           >
                             {column.header}
-                            {headerToggleName && direction !== null
-                              ? direction === 'asc'
-                                ? ' ↑'
-                                : ' ↓'
-                              : null}
                           </button>
                           <SortButtons
                             direction={direction}

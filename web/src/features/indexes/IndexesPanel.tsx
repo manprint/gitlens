@@ -287,7 +287,7 @@ function indexColumns(
       sortValue: (row) => sortValue(row, 'lastScan'),
       firstDirection: 'desc',
       className: 'whitespace-nowrap',
-      width: '12rem',
+      width: '11rem',
       truncate: (row) => lastScanText(t, row, now),
       cell: (row) => lastScanText(t, row, now),
     },

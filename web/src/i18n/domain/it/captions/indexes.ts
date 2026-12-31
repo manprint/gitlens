@@ -118,7 +118,7 @@ export const indexes: Readonly<Record<keyof typeof english, CaptionEntry>> = {
       'rowFlags (IndexesPanel): il tipo dalla definizione dell’indice e dai flag di pg_index, le segnalazioni delle regole dell’advisor index.* per questo indice.',
     window: 'Ultima raccolta e ultima valutazione dell’advisor.',
     howToRead:
-      'Divergente significa che l’indice manca o è definito diversamente su un altro server dello stesso cluster. Mai scansionato è il contatore grezzo dall’ultimo reset delle statistiche, non il verdetto dell’advisor.',
+      'Divergente significa che l’indice manca o è definito diversamente su un altro server dello stesso cluster. Mai scansionato è il contatore grezzo dall’ultimo azzeramento delle statistiche, non il verdetto dell’advisor.',
   },
   'indexes.finding-rule': {
     what: 'Regola dell’advisor che ha generato la segnalazione: rosse le critiche, ambra le altre.',
@@ -139,7 +139,7 @@ export const indexes: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     unit: 'indici, byte, voci di indice al secondo',
     window: 'Ultima raccolta e ultima valutazione dell’advisor.',
     howToRead:
-      'I candidati confermati si basano su una segnalazione dell’advisor. I candidati da contatore grezzo non hanno avuto scansioni solo dall’ultimo reset delle statistiche: non sono un verdetto e restano fuori dai totali confermati. Chiavi primarie e indici unici non compaiono mai. pglens non elimina nulla: copia lo script, rivedilo ed eseguilo tu.',
+      'I candidati confermati si basano su una segnalazione dell’advisor. I candidati da contatore grezzo non hanno avuto scansioni solo dall’ultimo azzeramento delle statistiche: non sono un verdetto e restano fuori dai totali confermati. Chiavi primarie e indici unici non compaiono mai. pglens non elimina nulla: copia lo script, rivedilo ed eseguilo tu.',
   },
   'indexes.cleanup-reason': {
     what: 'Perché un indice compare: non valido, duplicato, prefisso ridondante o inutilizzato (segnalazioni dell’advisor), oppure mai scansionato (solo contatori grezzi).',

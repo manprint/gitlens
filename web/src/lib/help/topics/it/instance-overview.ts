@@ -982,12 +982,12 @@ export const instanceOverviewTopic: HelpTopic = {
             {
               term: '{{ui:instance.relations.col.lastVacuum}}',
               meaning:
-                'Quando la tabella è stata sottoposta a vacuum per l’ultima volta. Il testo {{ui:instance.relations.maintenance.neverVacuumed}} compare quando non è stata sottoposta a vacuum dall’ultimo azzeramento delle statistiche.',
+                'Quanto tempo fa c’è stato l’ultimo vacuum della tabella, dell’autovacuum ({{ui:instance.relations.maintenance.auto}}) o a mano ({{ui:instance.relations.maintenance.manual}}). L’ora esatta compare con il puntatore sulla cella. Un trattino: {{ui:instance.relations.maintenance.neverVacuumed}}',
             },
             {
               term: '{{ui:instance.relations.col.lastAnalyze}}',
               meaning:
-                'Quando la tabella è stata analizzata per l’ultima volta. Il testo {{ui:instance.relations.maintenance.neverAnalysed}} compare quando non è stata analizzata dall’ultimo azzeramento delle statistiche.',
+                'Quanto tempo fa c’è stato l’ultimo analyze della tabella, dell’autovacuum ({{ui:instance.relations.maintenance.auto}}) o a mano ({{ui:instance.relations.maintenance.manual}}). L’ora esatta compare con il puntatore sulla cella. Un trattino: {{ui:instance.relations.maintenance.neverAnalysed}}',
             },
             {
               term: '{{ui:instance.relations.col.index}}',

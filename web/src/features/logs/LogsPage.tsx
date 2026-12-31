@@ -242,7 +242,7 @@ export function LogsPage({ instanceId: explicitInstanceId }: LogsPageProps = {})
     const keys = logRowKeys(events)
     body = (
       <div className="space-y-3">
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-muted-foreground border-b text-left text-xs">

@@ -433,8 +433,13 @@ describe('RelationsSection', () => {
     expect(orders).toHaveTextContent('app')
     expect(orders).toHaveTextContent('0.02/s')
     expect(orders).toHaveTextContent('4.5/s')
-    expect(orders).toHaveTextContent('2026-08-27 01:40:00 UTC (auto)')
-    expect(orders).toHaveTextContent('2026-08-27 01:50:00 UTC (manual)')
+    // How long ago in the cell, the exact time in its title.
+    expect(within(orders).getByTitle('2026-08-27 01:40:00 UTC (auto)')).toHaveTextContent(
+      /ago \(auto\)$/,
+    )
+    expect(within(orders).getByTitle('2026-08-27 01:50:00 UTC (manual)')).toHaveTextContent(
+      /ago \(manual\)$/,
+    )
     const events = within(tables).getByRole('row', { name: /public\.events/ })
     expect(events).toHaveTextContent('reporting')
     expect(within(events).getAllByTitle(/since the statistics were reset/)).toHaveLength(2)
@@ -498,13 +503,13 @@ describe('RelationsSection', () => {
         item({
           indexrelname: 'orders_pkey',
           idx_scan_rate: 3,
-          last_scan_at: '2026-10-20T08:30:00Z',
+          last_scan_at: '2026-08-26T08:30:00Z',
           last_scan_status: 'scanned',
         }),
         item({
           indexrelname: 'orders_archive_idx',
           idx_scan_rate: 0,
-          last_scan_at: '2026-10-19T07:00:00Z',
+          last_scan_at: '2026-08-25T07:00:00Z',
           last_scan_status: 'scanned',
         }),
         item({
@@ -525,9 +530,8 @@ describe('RelationsSection', () => {
     await openView('Indexes')
 
     const indexes = screen.getByRole('table', { name: 'Indexes' })
-    expect(within(indexes).getByRole('row', { name: /orders_pkey/ })).toHaveTextContent(
-      '2026-10-20 08:30:00 UTC',
-    )
+    const scanned = within(indexes).getByRole('row', { name: /orders_pkey/ })
+    expect(within(scanned).getByTitle(/2026-08-26 08:30:00 UTC/)).toHaveTextContent(/ago$/)
     expect(within(indexes).getByRole('row', { name: /orders_status_idx/ })).toHaveTextContent(
       'never since reset',
     )

@@ -77,7 +77,7 @@ function EdgeTable({
 }) {
   const t = useT()
   return (
-    <div className={visible ? 'overflow-x-auto' : 'sr-only'} data-topology-edge-table>
+    <div className={visible ? 'relative overflow-x-auto' : 'sr-only'} data-topology-edge-table>
       <table aria-label={t('cluster.topology.tableLabel')} className="w-full text-left text-sm">
         <caption className="sr-only">{t('cluster.topology.tableCaption')}</caption>
         <thead>

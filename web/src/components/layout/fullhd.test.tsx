@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { cwd } from 'node:process'
+
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
@@ -14,6 +18,7 @@ import {
   FULLHD_TABLE,
   FULLHD_TRUNCATE,
   headerMinRem,
+  tableMinRem,
 } from './fullhdTable'
 import { MetricTile } from './MetricTile'
 import { PageHeader } from './PageHeader'
@@ -182,6 +187,50 @@ describe('Full HD table layout (D26)', () => {
     )
     expect(classesOf(note?.className ?? '')).toContain(FULLHD_COLUMN_WIDTH)
     expect(within(note!).getByText('Write amplification')).toHaveClass('whitespace-normal')
+  })
+
+  it('FHD-007 the wide letters M and W take more room', () => {
+    expect(headerMinRem('Command', false, false)).toBeCloseTo(1 + 3.5 + 0.6)
+  })
+
+  it('FHD-010 a fixed table never gets narrower than its columns, free-text ones included', () => {
+    // Without a minimum, a column with no width of its own shrank to nothing at 1600 px.
+    expect(
+      tableMinRem([
+        { label: 'Name', sortable: true, hinted: false },
+        { label: 'Size', sortable: true, hinted: false, width: '10rem' },
+        { label: 'Share', sortable: false, hinted: false, width: '30%' },
+      ]),
+    ).toBe(9 + 10 + 9)
+    // A width below the header's own minimum counts as that minimum; a detail column adds 2.
+    expect(
+      tableMinRem([{ label: 'Size', sortable: true, hinted: true, width: '4rem' }], true),
+    ).toBe(7.25 + 2)
+    expect(classesOf(FULLHD_FIXED)).toContain('min-[1600px]:min-w-(--table-min)')
+    renderWithProviders(
+      <SimpleTable
+        ariaLabel="Minimum"
+        columns={[
+          { id: 'name', header: 'Name', cell: (row: Row) => row.name },
+          { id: 'size', header: 'Size', cell: () => '1', width: '10rem' },
+        ]}
+        emptyState={<p>No rows</p>}
+        rowKey={(row) => row.name}
+        rows={ROWS}
+        tableId="minimum"
+      />,
+    )
+    expect(
+      screen.getByRole('table', { name: 'Minimum' }).style.getPropertyValue('--table-min'),
+    ).toBe('19rem')
+  })
+
+  it('FHD-009 the breakpoints are in px, so a Full HD rule wins over a smaller breakpoint', () => {
+    // Tailwind orders variants of one unit by size and different units by unit: with its rem
+    // defaults `sm:` came after `min-[1600px]:`.
+    const css = readFileSync(resolve(cwd(), 'src/index.css'), 'utf8')
+    for (const name of ['sm', 'md', 'lg', 'xl', '2xl'])
+      expect(css).toMatch(new RegExp(`--breakpoint-${name}: \\d+px;`))
   })
 
   it('FHD-001 a table without width or truncation hints keeps the automatic layout', () => {

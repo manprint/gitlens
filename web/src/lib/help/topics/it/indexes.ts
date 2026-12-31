@@ -76,7 +76,7 @@ export const indexesTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: "L'agent legge `pg_stat_user_indexes`, `pg_statio_user_indexes`, `pg_stat_user_tables`, `pg_stat_statements` e il catalogo ogni pochi minuti. Un tasso (al secondo) è calcolato sull'ultimo intervallo di raccolta. I contatori di PostgreSQL ripartono da zero dopo un reset delle statistiche o un crash.",
+              text: "L'agent legge `pg_stat_user_indexes`, `pg_statio_user_indexes`, `pg_stat_user_tables`, `pg_stat_statements` e il catalogo ogni pochi minuti. Un tasso (al secondo) è calcolato sull'ultimo intervallo di raccolta. I contatori di PostgreSQL ripartono da zero dopo un azzeramento delle statistiche o un crash.",
             },
             {
               kind: 'terms',
@@ -90,7 +90,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: 'Contatore grezzo',
                   meaning:
-                    "Ciò che PostgreSQL ha contato dall'ultimo reset (per esempio never scanned). È un indizio, non un verdetto.",
+                    "Ciò che PostgreSQL ha contato dall'ultimo azzeramento (per esempio never scanned). È un indizio, non un verdetto.",
                   action: 'Tienilo d’occhio; non eliminare basandoti solo su questo.',
                 },
                 {
@@ -158,7 +158,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.panel.colLastScan}}',
                   meaning:
-                    "Quando una query ha usato l'indice l'ultima volta. {{ui:indexes.panel.lastScanNever}}: nessuna scansione dal reset dei contatori. Solo PostgreSQL 16 e successivi; i server più vecchi mostrano {{ui:indexes.panel.notAvailable}}.",
+                    "Quando una query ha usato l'indice l'ultima volta. {{ui:indexes.panel.lastScanNever}}: nessuna scansione dall’azzeramento dei contatori. Solo PostgreSQL 16 e successivi; i server più vecchi mostrano {{ui:indexes.panel.notAvailable}}.",
                 },
               ],
             },
@@ -251,7 +251,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: 'never scanned',
                   meaning:
-                    'Nessuna scansione dall’ultimo reset delle statistiche. È il contatore grezzo di PostgreSQL, non un verdetto: il reset può essere recente, o l’indice troppo piccolo perché l’advisor lo giudichi.',
+                    'Nessuna scansione dall’ultimo azzeramento delle statistiche. È il contatore grezzo di PostgreSQL, non un verdetto: l’azzeramento può essere recente, o l’indice troppo piccolo perché l’advisor lo giudichi.',
                   action:
                     'Non eliminarlo ancora: aspetta che l’advisor lo segnali come unused, oppure controlla quanto sono vecchi i contatori (pg_stat_database.stats_reset).',
                 },
@@ -438,7 +438,7 @@ export const indexesTopic: HelpTopic = {
             },
             {
               kind: 'text',
-              text: 'L’agente riporta al massimo 200 chiavi esterne per database: prima quelle la cui tabella padre ha avuto cancellazioni dall’ultimo reset delle statistiche, poi le tabelle figlie più grandi. Quando un database ne ha di più, una nota sopra la tabella dice quante ne sono elencate (un database Odoo ne ha migliaia, quasi tutte create_uid e write_uid).',
+              text: 'L’agente riporta al massimo 200 chiavi esterne per database: prima quelle la cui tabella padre ha avuto cancellazioni dall’ultimo azzeramento delle statistiche, poi le tabelle figlie più grandi. Quando un database ne ha di più, una nota sopra la tabella dice quante ne sono elencate (un database Odoo ne ha migliaia, quasi tutte create_uid e write_uid).',
             },
           ],
         },
@@ -556,7 +556,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: 'never scanned',
                   meaning:
-                    'Nessuna scansione dall’ultimo reset delle statistiche. È il contatore grezzo di PostgreSQL, non un verdetto: il reset può essere recente, o l’indice troppo piccolo perché l’advisor lo giudichi.',
+                    'Nessuna scansione dall’ultimo azzeramento delle statistiche. È il contatore grezzo di PostgreSQL, non un verdetto: l’azzeramento può essere recente, o l’indice troppo piccolo perché l’advisor lo giudichi.',
                   action:
                     'Non eliminarlo ancora: aspetta che l’advisor lo segnali come unused, oppure controlla quanto sono vecchi i contatori (pg_stat_database.stats_reset).',
                 },
@@ -584,7 +584,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.cleanup.basis}}',
                   meaning:
-                    '{{ui:indexes.cleanup.basisAdvisor}}: un verdetto sulla finestra. {{ui:indexes.cleanup.basisStatistics}}: solo contatori PostgreSQL dal loro reset.',
+                    '{{ui:indexes.cleanup.basisAdvisor}}: un verdetto sulla finestra. {{ui:indexes.cleanup.basisStatistics}}: solo contatori PostgreSQL dal loro azzeramento.',
                 },
                 {
                   term: 'Script',

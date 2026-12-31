@@ -977,12 +977,12 @@ export const instanceOverviewTopic: HelpTopic = {
             {
               term: '{{ui:instance.relations.col.lastVacuum}}',
               meaning:
-                'When the table was last vacuumed. The text {{ui:instance.relations.maintenance.neverVacuumed}} appears when it has not been vacuumed since then.',
+                'How long ago the table was last vacuumed, by autovacuum ({{ui:instance.relations.maintenance.auto}}) or by hand ({{ui:instance.relations.maintenance.manual}}). Rest the pointer on the cell for the exact time. A dash: {{ui:instance.relations.maintenance.neverVacuumed}}',
             },
             {
               term: '{{ui:instance.relations.col.lastAnalyze}}',
               meaning:
-                'When the table was last analyzed. The text {{ui:instance.relations.maintenance.neverAnalysed}} appears when it has not been analyzed since then.',
+                'How long ago the table was last analyzed, by autovacuum ({{ui:instance.relations.maintenance.auto}}) or by hand ({{ui:instance.relations.maintenance.manual}}). Rest the pointer on the cell for the exact time. A dash: {{ui:instance.relations.maintenance.neverAnalysed}}',
             },
             {
               term: '{{ui:instance.relations.col.index}}',

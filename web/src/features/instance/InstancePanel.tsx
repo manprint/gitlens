@@ -152,7 +152,7 @@ export function InstancePanel({
         </div>
         {actions ? (
           <div
-            className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 min-[1600px]:shrink-0 min-[1600px]:flex-nowrap"
+            className="flex max-w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-2 min-[1600px]:shrink-0"
             data-testid="instance-panel-actions"
           >
             {actions}

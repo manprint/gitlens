@@ -700,7 +700,7 @@ Browser: **Chromium**, headless (`--headed` solo in locale).
 | Gruppo | Dove | Contro che cosa | Quando |
 |---|---|---|---|
 | **Accettazione** | `web/e2e/smoke.spec.ts`, `ui_acceptance.spec.ts` | lo stack che il test Go avvia (`test/e2e/ui_test.go`) | `make test-ui-e2e`, PR verso `main` e nightly |
-| **Console dal vivo** | gli altri `web/e2e/*.spec.ts` (`FHD-*`, `VIS-*`, `I18N-E2E-001`, `PARITY-E2E-001`, `HA-*`, …) | uno stack già avviato con dati veri, indicato da `PGLENS_UI_BASE_URL` | a mano: scenario di riferimento `test/parity`, o lo stack di laboratorio |
+| **Console dal vivo** | gli altri `web/e2e/*.spec.ts` (`FHD-*`, `VIS-*`, `I18N-E2E-001`, `PARITY-E2E-001`, `WIDTH-E2E-001`, `HA-*`, …) | uno stack già avviato con dati veri, indicato da `PGLENS_UI_BASE_URL` | a mano: scenario di riferimento `test/parity`, o lo stack di laboratorio |
 | **QA** | `web/e2e/qa/` | lo stack Odoo di laboratorio | a mano, vedi [`web/e2e/qa/README.md`](web/e2e/qa/README.md) |
 
 Un solo worker Chromium per tutti: lo stack è condiviso. `make web-e2e-load`

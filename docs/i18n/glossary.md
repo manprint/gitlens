@@ -85,6 +85,7 @@ vacuum, autovacuum, analyze, WAL, checkpoint, deadlock, ctid, xmin, xid, LSN, TO
 | scope | ambito |
 | remediation | correzione |
 | sidebar | barra laterale |
+| reset (statistiche, contatori) | azzeramento |
 
 La guida cita un'etichetta della console con `{{ui:chiave}}`, mai scritta a mano: così segue la lingua (test I18N-007). I tipi di evento hanno lo stesso titolo della pagina Eventi (test HELP-012).
 

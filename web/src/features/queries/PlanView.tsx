@@ -342,7 +342,7 @@ function PlanTable({
 }) {
   const t = useT()
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="relative overflow-x-auto rounded-lg border">
       <table aria-label={t('queries.planView.treeLabel')} className="w-full text-sm">
         <thead className="bg-muted/40 text-muted-foreground text-xs">
           <tr className="border-b">

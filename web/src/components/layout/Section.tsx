@@ -40,11 +40,12 @@ export function Section({
       {...(captionId === undefined ? {} : { 'data-caption-id': captionId })}
     >
       <div
-        className="flex flex-col gap-3 border-b px-5 py-4 min-[1600px]:items-center min-[1600px]:py-2.5 sm:flex-row sm:items-start sm:justify-between"
+        className="flex flex-col gap-3 border-b px-5 py-4 min-[1600px]:items-center min-[1600px]:py-2.5 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between"
         data-testid="section-header"
       >
-        {/* From 1600 px the title and its description share one line (D26). */}
-        <div className="min-w-0 min-[1600px]:flex min-[1600px]:items-baseline min-[1600px]:gap-3">
+        {/* From 1600 px the title and its description share one line (D26). Actions too wide
+            to sit beside the title move below it and wrap, so the page never scrolls sideways. */}
+        <div className="min-w-0 min-[1600px]:flex min-[1600px]:items-baseline min-[1600px]:gap-3 sm:flex-[1_1_16rem]">
           <div className="flex items-center gap-1 min-[1600px]:shrink-0">
             <h2
               id={titleId}
@@ -71,7 +72,7 @@ export function Section({
           ) : null}
         </div>
         {actions ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>
         ) : null}
       </div>
       <div className="min-w-0 p-5 min-[1600px]:p-4">{children}</div>

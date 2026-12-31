@@ -37,6 +37,7 @@ import {
   HEADER_CONTENT,
   HEADER_LABEL,
   headerMinRem,
+  tableMinRem,
 } from './fullhdTable'
 import { Caption } from './Caption'
 import { ColumnHint, InfoHint } from './InfoHint'
@@ -290,16 +291,36 @@ function DataTableView<TData extends RowData>({
       ) : (
         <div
           data-testid="data-table-scroll"
-          // Focusable so a wide table scrolls sideways from the keyboard.
+          // Focusable so a wide table scrolls sideways from the keyboard; `relative` keeps its
+        // screen-reader-only texts inside the box, or they widen the page.
           tabIndex={0}
           className={
             // 20 rows fit the page; larger pages scroll inside the card under the sticky header.
             state.size > PAGE_SIZES[0]
               ? FULLHD_BOX_CAP
-              : 'bg-card overflow-x-auto rounded-lg border'
+              : 'bg-card relative overflow-x-auto rounded-lg border'
           }
         >
-          <table aria-label={ariaLabel} className={cn(FULLHD_TABLE, hinted && FULLHD_FIXED)}>
+          <table
+            aria-label={ariaLabel}
+            className={cn(FULLHD_TABLE, hinted && FULLHD_FIXED)}
+            style={
+              {
+                '--table-min': `${tableMinRem(
+                  table.getVisibleLeafColumns().map((column) => {
+                    const { width, help } = columnMeta(column.columnDef)
+                    const header = column.columnDef.header
+                    return {
+                      label: typeof header === 'string' ? header : column.id,
+                      sortable: column.getCanSort(),
+                      hinted: help !== undefined,
+                      width,
+                    }
+                  }),
+                )}rem`,
+              } as CSSProperties
+            }
+          >
             <caption className="sr-only">{ariaLabel}</caption>
             <thead className="bg-muted/90 sticky top-0 z-[1] backdrop-blur">
               {table.getHeaderGroups().map((headerGroup) => (

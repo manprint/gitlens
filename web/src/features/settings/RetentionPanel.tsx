@@ -259,7 +259,7 @@ function retentionColumns(t: Translate) {
       header: t('settings.retention.colNew'),
       enableSorting: false,
       enableHiding: false,
-      meta: { width: '10rem' },
+      meta: { width: '11rem' },
       cell: ({ row }: { row: { original: RetentionFamily } }) => <DaysCell row={row.original} />,
     },
     {

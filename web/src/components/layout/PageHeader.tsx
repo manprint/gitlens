@@ -47,13 +47,14 @@ export function PageHeader({
   help,
 }: PageHeaderProps) {
   return (
-    // From 1600 px the eyebrow, title and subtitle share one line (D26).
+    // From 1600 px the eyebrow, title and subtitle share one line (D26). Below it, actions
+    // too wide to sit beside the title move under it instead of squeezing it.
     <header
-      className={`flex flex-col gap-4 pb-2 min-[1600px]:items-center min-[1600px]:pb-0 sm:flex-row sm:items-start sm:justify-between ${
-        wrapActionsBelowFullHd ? 'min-[1600px]:flex-wrap min-[1600px]:gap-y-2' : ''
+      className={`flex flex-col gap-4 pb-2 min-[1600px]:items-center min-[1600px]:pb-0 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between ${
+        wrapActionsBelowFullHd ? 'min-[1600px]:gap-y-2' : 'min-[1600px]:flex-nowrap'
       }`}
     >
-      <div className="flex min-w-0 items-start gap-4 min-[1600px]:items-center min-[1600px]:gap-3">
+      <div className="flex min-w-0 items-start gap-4 min-[1600px]:flex-initial min-[1600px]:items-center min-[1600px]:gap-3 sm:flex-[1_1_20rem]">
         {Icon ? (
           <span
             aria-hidden="true"
@@ -104,7 +105,7 @@ export function PageHeader({
       </div>
       {freshness || actions ? (
         <div
-          className={`flex flex-wrap items-center gap-2 min-[1600px]:shrink-0 min-[1600px]:flex-nowrap sm:justify-end ${
+          className={`flex max-w-full flex-wrap items-center gap-2 min-[1600px]:shrink-0 min-[1600px]:flex-nowrap sm:justify-end ${
             wrapActionsBelowFullHd ? 'min-[1600px]:basis-full min-[1600px]:justify-start' : ''
           }`}
         >

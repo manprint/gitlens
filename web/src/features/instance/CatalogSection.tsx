@@ -755,7 +755,7 @@ function sequenceColumns(t: Translate): DataTableProps<Sequence>['columns'] {
       id: 'sequence',
       header: t('instance.catalog.seq.sequence'),
       accessorFn: (sequence) => `${sequence.schemaname}.${sequence.name}`,
-      meta: { width: '20rem', truncate: true },
+      meta: { width: '16.5rem', truncate: true },
       cell: ({ row }) => (
         <span className="flex min-w-0 items-center gap-1">
           <span className="min-w-0 truncate">
@@ -800,7 +800,7 @@ function sequenceColumns(t: Translate): DataTableProps<Sequence>['columns'] {
     {
       id: 'last_value',
       header: t('instance.catalog.seq.lastValue'),
-      meta: { width: '12.5rem' },
+      meta: { width: '13.5rem' },
       accessorFn: (sequence) => sequence.last_value,
       cell: ({ row }) =>
         row.original.last_value !== null ? (
@@ -834,7 +834,7 @@ function sequenceColumns(t: Translate): DataTableProps<Sequence>['columns'] {
     {
       id: 'remaining',
       header: t('instance.catalog.seq.remaining'),
-      meta: { width: '12.5rem' },
+      meta: { width: '14rem' },
       accessorFn: (sequence) => sequence.remaining,
       cell: ({ row }) =>
         row.original.remaining !== null ? formatIntegerString(row.original.remaining) : null,
