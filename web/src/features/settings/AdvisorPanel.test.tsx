@@ -211,10 +211,12 @@ describe('AdvisorPanel', () => {
     expect(unit).toHaveValue('days')
     const save = screen.getByRole('button', { name: 'Save windows' })
     expect(save).toBeDisabled()
-    // Every control states its effect (I-16).
+    // Every control states its effect (I-16), in words and not as a message key.
     for (const control of [unused, backup, unit, save]) {
-      expect(control.getAttribute('aria-describedby')).toBeTruthy()
+      expect(control).toHaveAccessibleDescription(/\w+ \w+/)
+      expect(control).not.toHaveAccessibleDescription(/settings\.\w+\.\w+/)
     }
+    expect(document.body).not.toHaveTextContent(/settings\.advisor\./)
 
     fireEvent.change(unused, { target: { value: '91' } })
     expect(screen.getByText('Enter a window between 1 hour and 90 days.')).toBeVisible()

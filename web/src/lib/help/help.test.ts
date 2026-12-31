@@ -173,8 +173,9 @@ describe('Inline Help content', () => {
 
   it('I18N-007 a console label is marked, so the help shows it in the language of the console', () => {
     // Labels of two words or more: a single word can be ordinary text.
-    const inEnglish = new Set(Object.keys(english).filter((key) => italian[key] === english[key]))
-    const kept = new Set([...inEnglish].map((key) => english[key as keyof typeof english]))
+    const kept = new Set<string>(
+      Object.entries(english).flatMap(([key, label]) => (italian[key] === label ? [label] : [])),
+    )
     const labels = Object.values(english).filter(
       (label) => /^[A-Z]\S* \S/.test(label) && !label.includes('{') && !kept.has(label),
     )

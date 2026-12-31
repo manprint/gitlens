@@ -103,6 +103,35 @@ describe('SettingsSection', () => {
     expect(screen.getByText('recent_setting')).toBeInTheDocument()
   })
 
+  it('UI-INST-045 the picker replaces the history entry, and a date nobody can read narrows nothing', async () => {
+    const view = renderSettings([setting({ name: 'old_setting' })])
+    await settle()
+    fireEvent.change(screen.getByLabelText('Changed since'), {
+      target: { value: '2026-08-28T12:30' },
+    })
+    await settle()
+    // Back leaves the page: it does not walk the dates typed one by one.
+    expect(view.router.state.historyAction).toBe('REPLACE')
+    view.unmount()
+
+    const asked: (string | null)[] = []
+    server.use(
+      http.get('/api/v1/instances/:id/settings', ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get('changed_since'))
+        return HttpResponse.json({
+          instance_id: INSTANCE_ID,
+          settings: [setting({ name: 'old_setting' })],
+        })
+      }),
+    )
+    renderWithProviders(<SettingsSection instanceId={INSTANCE_ID} />, {
+      route: `/instances/${INSTANCE_ID}?range=1h&changed_since=yesterday`,
+    })
+    await settle()
+    expect(screen.getByText('old_setting')).toBeInTheDocument()
+    expect(asked).not.toContain('yesterday')
+  })
+
   it('UI-INST-046 makes an empty changed-since result explicit', async () => {
     renderSettings([])
     await settle()

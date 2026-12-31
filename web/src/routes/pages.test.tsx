@@ -105,6 +105,45 @@ describe('query detail route', () => {
     expect(commandRequests).toBe(0)
     expect(plansRequests).toBe(0)
   })
+
+  it('AC-08 a link to another statement starts from empty parameter values', async () => {
+    const statement = {
+      calls: 1,
+      datname: 'app',
+      mean_exec_time: 1,
+      query_text: 'SELECT * FROM orders WHERE id = $1',
+      rows: 1,
+      shared_blks_hit: 1,
+      shared_blks_read: 0,
+      total_exec_time_ms: 1,
+      truncated: false,
+      wal_bytes: 0,
+    }
+    server.use(
+      ok('getSession', session),
+      ok('getClusters', clusters),
+      ok('getInstance', monitoredInstance(['app'])),
+      ok('getPlans', plans),
+      http.get('*/api/v1/statements', () =>
+        HttpResponse.json({
+          comparable_scope: 'cluster',
+          statements: [
+            { ...statement, queryid: '123' },
+            { ...statement, queryid: '456' },
+          ],
+          truncated: false,
+        }),
+      ),
+    )
+
+    const view = renderRoute(`/instances/${INSTANCE_ID}/queries/123?db=app`)
+    await waitForRoute(() => expect(screen.queryByLabelText('$1')).toBeInTheDocument())
+    fireEvent.change(screen.getByLabelText('$1'), { target: { value: '42' } })
+    expect(screen.getByLabelText('$1')).toHaveValue('42')
+
+    await act(() => view.router.navigate(`/instances/${INSTANCE_ID}/queries/456?db=app`))
+    await waitForRoute(() => expect(screen.queryByLabelText('$1')).toHaveValue(''))
+  })
 })
 
 function monitoredInstance(monitored: readonly string[]) {

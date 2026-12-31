@@ -62,6 +62,28 @@ describe('PlanView', () => {
     expect(screen.getAllByRole('row')[2]).toHaveTextContent('Rows removed by Filter')
   })
 
+  it('UI-QRY-060 scrolls to the operation every time Show in plan is asked', () => {
+    vi.useRealTimers()
+    const scrolled = vi.fn()
+    // jsdom has no layout, so it has no scrollIntoView either.
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrolled,
+    })
+    try {
+      renderWithProviders(<PlanView plan={ANALYZED} valuesFrom="values" />)
+      const insights = screen.getByRole('region', { name: 'What to look at' })
+      const show = within(insights).getAllByRole('button', { name: 'Show in plan' })[0]!
+      fireEvent.click(show)
+      expect(scrolled).toHaveBeenCalledTimes(1)
+      // The user scrolled away and asks for the same operation again.
+      fireEvent.click(show)
+      expect(scrolled).toHaveBeenCalledTimes(2)
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    }
+  })
+
   it('UI-QRY-061 shows rows, loops, time and buffers for an executed plan', () => {
     vi.useRealTimers()
     renderWithProviders(<PlanView plan={ANALYZED} />)
