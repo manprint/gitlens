@@ -34,6 +34,29 @@ func refreshRollupWindow(t *testing.T, pool *pgxpool.Pool, view string, from, to
 	}
 }
 
+// holdRetention keeps the retention job of a raw family from running until the
+// test ends, and waits out a run in progress. A test that writes rows older than
+// the retention needs it: the job runs whenever another test sets its policy
+// again, and deletes the rows before the test has read them.
+func holdRetention(t *testing.T, pool *pgxpool.Pool, hypertable string) {
+	t.Helper()
+	ctx := context.Background()
+	schedule := func(on bool) error {
+		_, err := pool.Exec(ctx, `SELECT alter_job(job_id, scheduled => $2) FROM timescaledb_information.jobs
+			WHERE proc_name = 'policy_retention' AND hypertable_name = $1`, hypertable, on)
+		return err
+	}
+	require.NoError(t, schedule(false))
+	t.Cleanup(func() { require.NoError(t, schedule(true)) })
+	require.Eventually(t, func() bool {
+		var running int
+		err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity a
+			JOIN timescaledb_information.jobs j USING (application_name)
+			WHERE j.proc_name = 'policy_retention' AND j.hypertable_name = $1`, hypertable).Scan(&running)
+		return err == nil && running == 0
+	}, 30*time.Second, 20*time.Millisecond, "the retention job of %s does not end", hypertable)
+}
+
 // INT-RLP-005: raw rows only inside the last day; the rollup alone holds a day
 // 60 days back (raw rows written, materialized, then deleted). A request on
 // that day reads the rollup and says resolution "1h"; a recent one reads raw.
@@ -44,6 +67,8 @@ func TestINTRLP005_OldRangesReadTheRollup(t *testing.T) {
 	t.Cleanup(func() {
 		_, _ = pool.Exec(ctx, `DELETE FROM metrics_ash WHERE instance_id=$1`, instance)
 	})
+	holdRetention(t, pool, "metrics_statements")
+	holdRetention(t, pool, "metrics_ash")
 	oldDay := time.Now().UTC().Truncate(24 * time.Hour).Add(-60 * day)
 	recent := time.Now().UTC().Add(-2 * time.Hour)
 	for _, ts := range []time.Time{oldDay.Add(2 * time.Hour), oldDay.Add(2*time.Hour + time.Minute), recent} {
