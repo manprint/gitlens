@@ -4,7 +4,7 @@
  *
  * - `fit`: toolbar, the default 20-row table and the pager without a page
  *   scrollbar at 1920×1080 and 1920×950, and never a horizontal scrollbar.
- * - `charts`: chart and detail pages; exempt from the vertical rule only.
+ * - `charts`: chart, detail and log pages; exempt from the vertical rule only.
  * - `exempt`: no data page (only `/login` and `*`).
  *
  * `path` is a router pattern plus an optional query string; `:instanceId`,
@@ -123,7 +123,12 @@ export const FULLHD_ROUTES: readonly FullHdRoute[] = [
     name: index === 0 ? 'Locks and activity' : `Locks and activity: ${label}`,
     kind: 'fit',
   })),
-  { path: '/instances/:instanceId/logs', name: 'PostgreSQL logs', kind: 'fit' },
+  {
+    path: '/instances/:instanceId/logs',
+    name: 'PostgreSQL logs',
+    kind: 'charts',
+    reason: 'a log reader: 100 lines at a time, with long messages on two lines',
+  },
   // One entry per findings tab (15.3); the default tab has no `view` in its URL.
   ...FINDINGS_VIEWS.map(({ id, label }, index): FullHdRoute => ({
     path: index === 0 ? '/findings' : `/findings?view=${id}`,

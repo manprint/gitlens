@@ -9,6 +9,7 @@ import {
   ADVISOR_VIEWS,
   AUDIT_VIEWS,
   INVENTORY_VIEWS,
+  RETENTION_VIEWS,
   SETTINGS_TABS,
 } from '@/features/settings/settingsTabs'
 import {
@@ -87,6 +88,11 @@ describe('Full HD route inventory', () => {
     for (const { id } of AUDIT_VIEWS.slice(1)) {
       expect(FULLHD_ROUTES.map((route) => route.path)).toContain(`/settings?tab=audit&view=${id}`)
     }
+    for (const { id } of RETENTION_VIEWS.slice(1)) {
+      expect(FULLHD_ROUTES.map((route) => route.path)).toContain(
+        `/settings?tab=retention&view=${id}`,
+      )
+    }
     for (const { id } of ADVISOR_VIEWS.slice(1)) {
       expect(FULLHD_ROUTES.map((route) => route.path)).toContain(`/settings?tab=advisor&view=${id}`)
     }
@@ -99,11 +105,14 @@ describe('Full HD route inventory', () => {
     expect(new Set(FULLHD_ROUTES.map((route) => route.path)).size).toBe(FULLHD_ROUTES.length)
   })
 
-  it('FHD-ROUTES-002 only chart pages are exempt from the vertical rule', () => {
-    const charts = FULLHD_ROUTES.filter((route) => route.kind === 'charts').map(
-      (route) => route.path,
-    )
-    expect(charts.every((path) => CHART_ROUTES.includes(path))).toBe(true)
+  it('FHD-ROUTES-002 only chart pages, the query detail and the log reader may scroll', () => {
+    const scrolling = FULLHD_ROUTES.filter((route) => route.kind === 'charts')
+    const others = scrolling.filter((route) => !CHART_ROUTES.includes(route.path))
+    expect(others.map((route) => route.path)).toEqual([
+      '/instances/:instanceId/queries/:queryid',
+      '/instances/:instanceId/logs',
+    ])
+    for (const route of others) expect(route.reason, route.path).toBeTruthy()
   })
 
   it('FHD-ROUTES-003 only sign-in, the Inline Help documentation and not-found are exempt', () => {

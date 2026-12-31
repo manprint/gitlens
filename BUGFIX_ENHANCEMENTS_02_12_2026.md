@@ -37,7 +37,7 @@ Terzo giro (03/12): punti 11 e 14 chiusi (`7f82ee3`, deployata sul 59 alle 00:33
 | 19 | `table.autoanalyze_stale` su tabelle che autovacuum non deve ancora analizzare | qualità finding | bassa | ✅ |
 | 20 | A11y: contrasto «Server» nell'header, nome accessibile IT di «Solo piano» | UI | bassa | ✅ |
 | 21 | «Bassa selettività» su colonna quasi tutta NULL (`display_type`) | qualità suggerimenti | bassa | ✅ |
-| 22 | Fit Full HD violato con dati reali: `/findings`, `/instances/:id/logs`, `/indexes` | UI | bassa | ⏳ |
+| 22 | Fit Full HD violato con dati reali: `/findings`, `/instances/:id/logs`, `/indexes` | UI | bassa | ⚠️ parziale (31/12) |
 | 23 | `/unindexed-foreign-keys`: dimensione 466 MB contro 7 GB di `muk_dms_file` | verifica | — | ✅ corretto |
 | 24 | `query.total_time_share` su istanza ferma (36 chiamate, 7,5 s in 15 min) | qualità finding | bassa | ✅ |
 
@@ -373,13 +373,15 @@ axe (serious/critical, EN e IT, 11 pagine): `Header.tsx` «Server» con `opacity
 `account_move_line.display_type`: `null_frac` 0,9989, un solo valore (`line_note` sullo 0,11% delle righe) → etichetta «low» e nota `low_selectivity`. Un'uguaglianza non trova mai NULL: ora l'etichetta usa i distinti equivalenti `distinti / (1 − null_frac)` (882 → «medium»), e la regola «skewed» confronta le quote sulle righe non NULL. Test `TestIDXS015_NullsExcludedFromSelectivity`. Commit `76add01`.
 Valutato, nessuna modifica: le proposte su colonne costanti (`res_country_city.active`, `sync_prenotazione.active`, tutte `t`) restano con `low_selectivity` e verdetto basso: dal testo normalizzato (`$1`) pglens non sa se lo statement cerca il valore raro.
 
-### 22. Fit Full HD con dati reali (aperto)
+### 22. Fit Full HD con dati reali (parziale)
 Invariante I-13 (`web/e2e/fullhd_routes.ts`: tabella da 20 righe e pager senza scrollbar a 1920×1080/950). Con i dati del 59:
 - `/findings`: +589 px a 1080 (righe da 51–71 px: badge e oggetto su due righe).
 - `/instances/:id/logs`: +4.664 px (100 righe, `LOGS_PAGE_LIMIT = 100`, più il riepilogo per classe).
 - `/indexes?tab=indexes`: +26 px a 1080, +156 a 950.
 Il test e2e passa sul seed (righe su una riga, pochi log). Misura a 1920×950: `/findings` tabella da y=271, 20 righe da 51–71 px; logs tabella da y=382, righe da 45–53 px.
 Conflitto di design: D20 (titolo mai tagliato, oggetto su due righe; messaggio log su due righe) contro D26/I-13 (20 righe e pager senza scrollbar). Anche con righe su una riga (~35 px) `/findings` a 950 sfora di ~100 px e i log (20 righe) di ~200 px; il fit richiede righe compatte (~25 px) o meno righe. Serve una decisione di prodotto: righe compatte a una riga con tooltip (D20 rivisto), o pagine `logs`/`findings` esentate dalla regola verticale come i grafici.
+
+**31/12.** `logs` è esente dalla regola verticale (`kind: charts`, 100 righe per pagina). Per `/findings` resta D20: il titolo non si taglia e la pagina scorre quando le righe vanno su due linee (`docs/LIMITS.md` §18). Le righe compatte restano una scelta di prodotto.
 
 ### 23. Dimensione nelle FK senza indice (verificato, corretto)
 `muk_dms_file`: pglens 444 MiB contro 6,95 GB di `pg_total_relation_size`. Differenza = TOAST (6,2 GB) e indici. La scansione della tabella referenziante durante il controllo della FK legge solo l'heap (`relpages`), quindi il numero mostrato è quello giusto per il costo.
