@@ -264,6 +264,8 @@ Il fuzzing nativo di Go copre ciò che parsa input non fidato o semi-strutturato
 | `FuzzHandle` (`internal/mcp`) | un messaggio JSON-RPC qualsiasi riceve una risposta valida, mai un panic |
 | `FuzzParse` (`internal/sqltag`) | i commenti sqlcommenter malformati non rompono il parser |
 | `FuzzIDXAFUZZ001` (`internal/indexadvice`) | uno statement qualsiasi non manda in panic il parser dei suggerimenti |
+| `FuzzSplitAndParse` (`internal/pglog`) | un file di log qualsiasi: nessun panic, nessuna riga oltre il taglio, nessun record letto due volte |
+| `FuzzGuardScanners` (`internal/agent`) | il guard di EXPLAIN trova una chiamata qualunque testo la segua, senza panic |
 | `FuzzFingerprint` (`internal/identity`) | un DSN qualsiasi non finisce mai, password compresa, nel fingerprint o nell'errore |
 | `FuzzCanonicalLabels` (`internal/pgtype`) | la forma canonica delle label è stabile |
 | `FuzzEngine_NoNegativeRateNoPanic` (`internal/delta`) | nessun rate negativo, qualunque sia la sequenza |

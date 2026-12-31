@@ -149,6 +149,17 @@ func TestPGL013_Positions(t *testing.T) {
 	got, err = LoadPositions(p)
 	require.Error(t, err)
 	require.Empty(t, got)
+
+	// A save that fails keeps the directory clean and says so.
+	require.Error(t, SavePositions(filepath.Join(dir, "missing", "state.json"), want))
+	taken := filepath.Join(dir, "taken")
+	require.NoError(t, os.MkdirAll(filepath.Join(taken, "full"), 0o700))
+	require.Error(t, SavePositions(taken, want), "the path is a directory")
+	left, err := filepath.Glob(filepath.Join(dir, ".pglog-state-*"))
+	require.NoError(t, err)
+	require.Empty(t, left, "no temporary file left")
+	_, err = LoadPositions(taken)
+	require.Error(t, err)
 }
 
 // PGL-014 (I-9): the budget bounds a read; a backlog over 16 budgets is

@@ -804,12 +804,12 @@ func skipTypeName(text string, i int) int {
 	_, _, i = readQualifiedName(text, i, false)
 	for {
 		i = skipTypeModifier(text, i)
-		for i+1 < len(text) && text[i] == '[' {
-			end := strings.IndexByte(text[i:], ']')
-			if end < 0 || strings.Trim(text[i+1:i+end], "0123456789") != "" {
+		for i < len(text) && text[i] == '[' {
+			end := skipBytes(text, i+1, "0123456789")
+			if end >= len(text) || text[end] != ']' {
 				return i
 			}
-			i += end + 1
+			i = end + 1
 		}
 		if i >= len(text) || text[i] != ' ' {
 			return i
@@ -831,11 +831,20 @@ func skipTypeModifier(text string, i int) int {
 	if i >= len(text) || text[i] != '(' {
 		return i
 	}
-	end := strings.IndexByte(text[i:], ')')
-	if end < 0 || strings.Trim(text[i+1:i+end], "0123456789, ") != "" {
+	end := skipBytes(text, i+1, "0123456789, ")
+	if end >= len(text) || text[end] != ')' {
 		return i
 	}
-	return i + end + 1
+	return end + 1
+}
+
+// skipBytes skips the bytes of set at i. It stops at the first other byte, so
+// a text of many open brackets is read once and not once per bracket.
+func skipBytes(text string, i int, set string) int {
+	for i < len(text) && strings.IndexByte(set, text[i]) >= 0 {
+		i++
+	}
+	return i
 }
 
 // skipStringLiteral skips the literal that opens at i, escaped for E'...'. An

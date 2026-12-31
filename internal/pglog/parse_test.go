@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -125,6 +126,26 @@ func TestPGL005_CSVShortRecordAndGarbage(t *testing.T) {
 
 	_, err = ParseCSVRecord([]string{"too", "few"}, time.UTC)
 	require.True(t, errors.Is(err, ErrBadRecord))
+}
+
+// A csvlog record whose numbers or time do not parse says which one: it comes
+// from a log of another layout, not from the server.
+func TestParseCSVRecord_BadFields(t *testing.T) {
+	t.Parallel()
+	good := make([]string, csvColumns)
+	good[csvTime], good[csvPID], good[csvLineNum], good[csvQueryID] = "2026-11-21 07:08:11 UTC", "7", "3", "-9"
+	e, err := ParseCSVRecord(good, time.UTC)
+	require.NoError(t, err)
+	require.Equal(t, int64(-9), e.QueryID, "a query id is signed")
+	for column, want := range map[int]string{csvPID: "pid", csvLineNum: "line number", csvQueryID: "query id", csvTime: "log time"} {
+		bad := slices.Clone(good)
+		bad[column] = "x"
+		_, err := ParseCSVRecord(bad, time.UTC)
+		require.ErrorIs(t, err, ErrBadRecord)
+		require.ErrorContains(t, err, want)
+	}
+	_, err = ParseCSVRecord(make([]string, csvColumns+1), time.UTC)
+	require.ErrorIs(t, err, ErrBadRecord, "a later layout is refused, not misread")
 }
 
 // PGL-015 (I-9): a 300 000-byte line is cut at 262 144 bytes and still gives
