@@ -1360,6 +1360,7 @@ How the rules read the collected data:
 | `table.autoanalyze_stale` | info | Table modifications since the last analyze exceed 20% of the rows and the autovacuum trigger `autovacuum_analyze_threshold` + `autovacuum_analyze_scale_factor` × rows (50 + 10% by default; per-table storage parameters are not read). |
 | `table.wraparound_risk` | critical | A relation's frozen transaction ID age is dangerously high. |
 | `table.bloat_high` | warning | A table exceeds the configured bloat ratio and size thresholds. |
+| `bloat.estimate_blind` | info | Tables whose column statistics the monitoring role cannot read, so no bloat is estimated for them. |
 | `table.seq_scan_heavy` | info | A large table is dominated by sequential scans and may need review. |
 | `vacuum.starvation` | critical | More than ten tables are past the autovacuum trigger (`autovacuum_vacuum_threshold` + `autovacuum_vacuum_scale_factor` × rows; per-table storage parameters are not read) and past 20% dead rows while all autovacuum workers are busy. |
 | `vacuum.disabled` | critical | Autovacuum is disabled. |
@@ -1384,6 +1385,7 @@ How the rules read the collected data:
 | `txn.wraparound_risk` | critical | A database's frozen transaction ID age is above one billion. |
 | `txn.multixact_wraparound_risk` | critical | A database's oldest multixact ID age is above one billion. |
 | `txn.high_rollback_ratio` | info | More than 10% of a database's transactions roll back. |
+| `lock.long_wait` | warning | A session has waited for a lock longer than the limit; the finding names the root of its blocking chain. |
 | `archive.disabled` | info | WAL archiving is disabled. |
 | `archive.failing` | critical | Archive failures dominate the observed archive attempts. |
 | `archive.stalled` | critical | The last successful archive is older than the allowed interval. |

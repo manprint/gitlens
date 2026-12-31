@@ -98,7 +98,7 @@ then run the script again. Tier 3 is never a script flag: extensions are
 created manually, in each database where the DBA has approved them.
 `pg_stat_statements` is needed in one database only, the one the agent's DSN
 names or any monitored database, because its statistics cover every database;
-the agent looks for it when it starts. `pgstattuple` is needed in each database
+the agent looks for it every 30 seconds, so it needs no restart. `pgstattuple` is needed in each database
 whose tables should be measurable.
 
 The example stack in `deploy/docker-compose.yml` creates `pglens_monitor` on
@@ -165,11 +165,16 @@ commands, not additional advisor rules. The complete T0 rule set is:
 
 | Pack | Rule IDs |
 |------|----------|
-| Query and transactions | `query.slow_mean`, `query.total_time_share`, `query.regression`, `query.temp_bytes_high`, `query.cache_miss_high`, `txn.long_running`, `txn.idle_in_transaction`, `txn.prepared_orphan`, `txn.wraparound_risk`, `txn.high_rollback_ratio` |
-| Relations | `index.unused`, `index.duplicate`, `index.redundant_prefix`, `index.invalid`, `index.bloat_high`, `index.divergence`, `table.dead_tuples_high`, `table.never_autovacuumed`, `table.autoanalyze_stale`, `table.wraparound_risk`, `table.bloat_high`, `table.seq_scan_heavy`, `vacuum.starvation`, `vacuum.disabled` |
+| Queries | `query.cache_miss_high`, `query.regression`, `query.slow_mean`, `query.temp_bytes_high`, `query.total_time_share` |
+| Transactions and locks | `lock.long_wait`, `txn.high_rollback_ratio`, `txn.idle_in_transaction`, `txn.long_running`, `txn.multixact_wraparound_risk`, `txn.prepared_orphan`, `txn.wraparound_risk` |
+| Relations, vacuum and bloat | `bloat.estimate_blind`, `table.autoanalyze_stale`, `table.bloat_high`, `table.dead_tuples_high`, `table.never_autovacuumed`, `table.seq_scan_heavy`, `table.wraparound_risk`, `vacuum.disabled`, `vacuum.starvation` |
+| Indexes | `index.bloat_high`, `index.divergence`, `index.duplicate`, `index.fk_unindexed`, `index.invalid`, `index.redundant_prefix`, `index.unused` |
+| Sequences, partitions, triggers and functions | `function.secdef_no_search_path`, `function.untracked`, `partition.default_has_rows`, `partition.future_missing`, `partition.index_invalid`, `partition.parent_not_analyzed`, `sequence.column_narrower`, `sequence.exhaustion_risk`, `sequence.value_hidden`, `trigger.constraint_disabled`, `trigger.user_disabled` |
+| Extensions and PostGIS | `extension.upgrade_available`, `postgis.spatial_unindexed`, `postgis.srid_mixed`, `postgis.srid_unknown`, `postgis.upgrade_available` |
+| Configuration and connections | `config.checkpoints_too_frequent`, `config.drift`, `config.effective_cache_size_mismatch`, `config.fsync_off`, `config.full_page_writes_off`, `config.maintenance_work_mem_low`, `config.max_connections_high`, `config.shared_buffers_high`, `config.shared_buffers_low`, `config.track_io_timing_off`, `config.wal_keep_size_low`, `config.work_mem_low`, `config.work_mem_oversized`, `conn.idle_share_high`, `conn.saturation` |
+| WAL, archive and backup | `archive.disabled`, `archive.failing`, `archive.stalled`, `backup.no_basebackup_seen`, `backup.no_strategy`, `wal.directory_large` |
+| Standbys and logical replication | `logical_slot.spill_high`, `standby.recovery_conflicts`, `standby.replay_paused`, `subscription.disabled`, `subscription.errors`, `subscription.not_receiving` |
 | Security | `security.monitoring_role_can_write`, `security.monitoring_role_read_only_off` |
-| Configuration and connections | `config.work_mem_oversized`, `config.work_mem_low`, `config.shared_buffers_low`, `config.shared_buffers_high`, `config.effective_cache_size_mismatch`, `config.maintenance_work_mem_low`, `config.max_connections_high`, `config.track_io_timing_off`, `config.checkpoints_too_frequent`, `config.wal_keep_size_low`, `config.fsync_off`, `config.full_page_writes_off`, `config.drift`, `conn.saturation`, `conn.idle_share_high` |
-| Archive and backup | `archive.disabled`, `archive.failing`, `archive.stalled`, `backup.no_basebackup_seen`, `backup.no_strategy` |
 
 The archive and backup rules are cluster-wide: a standby archives only with
 `archive_mode=always`, and a base backup counts when it is seen running in

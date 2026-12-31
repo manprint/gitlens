@@ -11,7 +11,7 @@ UI_E2E_RUN ?= UI
 GOVULNCHECK_VERSION ?= v1.9.0
 
 .PHONY: pgext-image build fmt fmt-check lint vet-tags vuln tidy-check stress test test-integration test-e2e test-e2e-full test-e2e-full-evidence test-e2e-matrix api-docs \
-        ci-local ci-local-unit ci-local-integration ci-local-security coverage coverage-gate generate golden clean build-images build-images-multiarch test-e2e-unit \
+        ci-local ci-local-unit ci-local-integration ci-local-security coverage coverage-gate golden clean build-images build-images-multiarch test-e2e-unit \
         web-install web-gen-api web-typecheck web-e2e-load web-lint web-build web-budget web-test web-coverage web-coverage-gate test-ui-e2e i18n-check
 
 build:
@@ -211,9 +211,6 @@ web-coverage:
 
 web-coverage-gate: web-coverage
 	./scripts/coverage_gate_ui.sh
-
-generate:
-	@echo "not implemented until phase 3"; exit 0
 
 api-docs:
 	$(GO) run ./internal/tools/apidocs -input api/openapi.yaml -output docs/api.md
