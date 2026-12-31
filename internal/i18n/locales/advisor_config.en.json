@@ -66,7 +66,7 @@
   "advisor.backup.no_basebackup_seen.stale.detail": "the last base backup seen streaming from the cluster is {age_days} days old",
   "advisor.backup.no_basebackup_seen.stale.remediation": "Establish and verify a regular base backup schedule; backups copied outside the replication protocol (file-level tools, storage snapshots) are not visible here",
   "advisor.backup.history_unavailable.title": "Backup history unavailable",
-  "advisor.backup.history_unavailable.detail": "the instance has been monitored for less than {window} and no base backup has been seen yet",
+  "advisor.backup.history_unavailable.detail": "the instance has been monitored for less than {windowUnit, select, day {{windowCount, plural, one {# day} other {# days}}} hour {{windowCount, plural, one {# hour} other {# hours}}} minute {{windowCount, plural, one {# minute} other {# minutes}}} other {{windowCount, plural, one {# second} other {# seconds}}}} and no base backup has been seen yet",
   "advisor.backup.no_strategy.title": "No visible backup strategy",
   "advisor.backup.no_strategy.detail": "no member of the cluster archives WAL and no base backup has been seen streaming from the cluster in {monitored_days} days of monitoring",
   "advisor.backup.no_strategy.remediation": "Configure archiving or establish a verified base backup strategy",

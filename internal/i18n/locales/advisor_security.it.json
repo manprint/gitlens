@@ -4,5 +4,7 @@
   "advisor.security.monitoring_role_can_write.remediation": "Esegui di nuovo deploy/sql/monitoring_user.sql come amministratore: rifiuta il ruolo ed elenca lo statement che rimuove ciascun problema.",
   "advisor.security.monitoring_role_read_only_off.title": "Il ruolo di monitoraggio non imposta le transazioni in sola lettura come predefinite",
   "advisor.security.monitoring_role_read_only_off.detail": "default_transaction_read_only è {value} per {role} in questo database. pglens lo imposta in ogni sessione che apre; il valore predefinito del ruolo è la seconda protezione.",
-  "advisor.security.monitoring_role_read_only_off.remediation": "Esegui di nuovo deploy/sql/monitoring_user.sql: imposta il valore predefinito del ruolo e rimuove le eccezioni specifiche del database."
+  "advisor.security.monitoring_role_read_only_off.remediation": "Esegui di nuovo deploy/sql/monitoring_user.sql: imposta il valore predefinito del ruolo e rimuove le eccezioni specifiche del database.",
+  "advisor.security.role_not_observed.title": "Ruolo di monitoraggio non osservato",
+  "advisor.security.role_not_observed.detail": "il check monitoring_role non ha inviato dati{since, select, never {} other { da {since}}}"
 }

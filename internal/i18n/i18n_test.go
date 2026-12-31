@@ -142,3 +142,27 @@ func TestFixed(t *testing.T) {
 		t.Fatalf("a map with other keys is not a Fixed: %q", got)
 	}
 }
+
+// A Grouped argument takes the locale's thousands separator, also after a round
+// trip through the stored JSON.
+func TestGrouped(t *testing.T) {
+	for n, want := range map[float64][2]string{
+		0: {"0", "0"}, 999: {"999", "999"}, 1000: {"1,000", "1.000"}, 1234567: {"1,234,567", "1.234.567"}, -1234: {"-1,234", "-1.234"},
+	} {
+		raw, err := json.Marshal(Grouped{V: n})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var stored any
+		if err := json.Unmarshal(raw, &stored); err != nil {
+			t.Fatal(err)
+		}
+		for i, locale := range []string{"en", "it"} {
+			for _, v := range []any{Grouped{V: n}, stored} {
+				if got := Value(locale, v); got != want[i] {
+					t.Errorf("%v in %s: got %q, want %q", v, locale, got, want[i])
+				}
+			}
+		}
+	}
+}

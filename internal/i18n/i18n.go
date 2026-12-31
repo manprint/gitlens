@@ -278,14 +278,48 @@ func (f Fixed) MarshalJSON() ([]byte, error) {
 	return json.Marshal(map[string]string{fixedKey: f.String()})
 }
 
+// Grouped is a whole number written with thousands separators, in the locale's
+// mark. A stored message keeps it as {"$grouped":"1234567"}.
+type Grouped struct{ V float64 }
+
+const groupedKey = "$grouped"
+
+func (g Grouped) String() string { return strconv.FormatFloat(g.V, 'f', 0, 64) }
+
+// MarshalJSON keeps the number whole.
+func (g Grouped) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]string{groupedKey: g.String()})
+}
+
+// group puts the locale's separator between the thousands of a whole number.
+func group(locale, digits string) string {
+	mark := ","
+	if decimalComma[language(locale)] {
+		mark = "."
+	}
+	var b strings.Builder
+	for i, d := range digits {
+		if i > 0 && (len(digits)-i)%3 == 0 && digits[i-1] != '-' {
+			b.WriteString(mark)
+		}
+		b.WriteRune(d)
+	}
+	return b.String()
+}
+
 // Value writes one placeholder value.
 func Value(locale string, v any) string {
 	switch x := v.(type) {
 	case Fixed:
 		return decimalMark(locale, x.String())
+	case Grouped:
+		return group(locale, x.String())
 	case map[string]any:
 		if s, ok := x[fixedKey].(string); ok && len(x) == 1 {
 			return decimalMark(locale, s)
+		}
+		if s, ok := x[groupedKey].(string); ok && len(x) == 1 {
+			return group(locale, s)
 		}
 	}
 	if f, ok := toFloat(v); ok {

@@ -16,6 +16,7 @@ import (
 	"github.com/manprint/pglens/internal/alert"
 	"github.com/manprint/pglens/internal/alert/notify"
 	"github.com/manprint/pglens/internal/i18n"
+	"github.com/manprint/pglens/internal/sqlident"
 	"github.com/manprint/pglens/internal/watch"
 )
 
@@ -409,7 +410,7 @@ func (d *AlertDescriber) tableEvidence(ctx context.Context, ev *evidence, a aler
 		if rows.Scan(&db, &schema, &rel, &age, &vacuum, &total, &table, &toast, &dead) != nil {
 			continue
 		}
-		name := quoteIdent(schema) + "." + quoteIdent(rel)
+		name := sqlident.Quote(schema) + "." + sqlident.Quote(rel)
 		vac := d.t("never", nil)
 		if vacuum.Valid {
 			vac = d.fmtTime(vacuum.Time)

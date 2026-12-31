@@ -255,7 +255,7 @@ func TestPostGISColumnRules(t *testing.T) {
 	got = mixed.Evaluate(s)
 	require.Len(t, got, 1)
 	require.Equal(t, "app", got[0].Datname)
-	require.Contains(t, got[0].Detail, "SRID 3857 (1 column), SRID 4326 (2 columns), SRID 990000 (1 column)")
+	require.Contains(t, got[0].Detail, "SRID 3857 (1), SRID 4326 (2), SRID 990000 (1)")
 }
 
 // sequenceFact is an ascending integer sequence owned by an integer column,
@@ -454,10 +454,4 @@ func TestPartitionParentNotAnalyzedRule(t *testing.T) {
 	require.Equal(t, "Partitioned table public.big has never been analyzed", got[0].Title)
 	require.Contains(t, got[0].Detail, "about 50,000 rows in 12 partitions")
 	require.Equal(t, `ANALYZE "public"."big"; and again after large changes in its data, for example from a scheduled job.`, got[0].Remediation)
-}
-
-func TestFormatCatalogCount(t *testing.T) {
-	for n, want := range map[float64]string{0: "0", 999: "999", 1000: "1,000", 1234567: "1,234,567", -1234: "-1,234"} {
-		require.Equal(t, want, formatCatalogCount(n))
-	}
 }

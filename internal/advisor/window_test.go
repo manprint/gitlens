@@ -173,13 +173,18 @@ func TestWINDOW012_ShortWindowKeepsBackupFreshness(t *testing.T) {
 	require.Len(t, ruleByID(t, "backup.no_basebackup_seen").Evaluate(s), 1)
 }
 
-// windowText names a window in whole units.
-func TestWINDOW006_WindowText(t *testing.T) {
-	for d, want := range map[time.Duration]string{
-		7 * 24 * time.Hour: "7 days", 24 * time.Hour: "1 day", time.Hour: "1 hour", 36 * time.Hour: "36 hours",
-		90 * time.Minute: "90 minutes", 3601 * time.Second: "3601 seconds",
+// windowParts names a window in the coarsest whole unit.
+func TestWINDOW006_WindowParts(t *testing.T) {
+	for d, want := range map[time.Duration]struct {
+		unit  string
+		count int64
+	}{
+		7 * 24 * time.Hour: {"day", 7}, 24 * time.Hour: {"day", 1}, time.Hour: {"hour", 1}, 36 * time.Hour: {"hour", 36},
+		90 * time.Minute: {"minute", 90}, 3601 * time.Second: {"second", 3601},
 	} {
-		require.Equal(t, want, windowText(d))
+		unit, count := windowParts(d)
+		require.Equal(t, want.unit, unit)
+		require.Equal(t, want.count, count)
 	}
 }
 

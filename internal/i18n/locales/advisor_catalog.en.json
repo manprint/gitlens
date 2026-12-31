@@ -21,7 +21,7 @@
   "advisor.postgis.srid_unknown.detail": "Column {column} of {table} in database {datname} ({type}({subtype})) {noSRID, select, true {is declared without an SRID (0)} other {is declared with SRID {srid}, which spatial_ref_sys does not define}}, so PostGIS cannot transform its values or measure them in real units.",
   "advisor.postgis.srid_unknown.remediation": "Find the coordinate system the data was captured in and declare it: ALTER TABLE ... ALTER COLUMN ... TYPE {type}({subtype}, <srid>) USING ST_SetSRID(column, <srid>), or add the missing definition to spatial_ref_sys.",
   "advisor.postgis.srid_mixed.title": "Geometry columns in database {datname} use {count} coordinate systems",
-  "advisor.postgis.srid_mixed.detail": "The geometry columns of database {datname} are declared in {parts}. A spatial join or comparison between columns of different SRIDs fails, or needs ST_Transform on every row.",
+  "advisor.postgis.srid_mixed.detail": "The geometry columns of database {datname} are declared, with their number of columns in brackets, in {parts}. A spatial join or comparison between columns of different SRIDs fails, or needs ST_Transform on every row.",
   "advisor.postgis.srid_mixed.remediation": "If the columns are compared with each other, store them in one SRID, or keep a transformed, indexed copy of the ones that are joined.",
   "advisor.sequence.exhaustion_risk.title": "Sequence {name} has used {used}% of its range",
   "advisor.sequence.exhaustion_risk.detail": "Sequence {name} in database {datname} ({dataType}, increment {increment}) is at {lastValue}; {remaining} values remain before {limit}. Once they run out, {linked, select, true {inserts into {column}} other {inserts that draw from it}} fail.",

@@ -66,7 +66,7 @@
   "advisor.backup.no_basebackup_seen.stale.detail": "l’ultimo base backup visto in streaming dal cluster risale a {age_days} giorni fa",
   "advisor.backup.no_basebackup_seen.stale.remediation": "Stabilisci e verifica una pianificazione regolare dei base backup; i backup copiati fuori dal protocollo di replica (strumenti a livello di file, snapshot dello storage) non sono visibili qui",
   "advisor.backup.history_unavailable.title": "Storico dei backup non disponibile",
-  "advisor.backup.history_unavailable.detail": "l’istanza è monitorata da meno di {window} e non è stato ancora visto alcun base backup",
+  "advisor.backup.history_unavailable.detail": "l’istanza è monitorata da meno di {windowUnit, select, day {{windowCount, plural, one {# giorno} other {# giorni}}} hour {{windowCount, plural, one {# ora} other {# ore}}} minute {{windowCount, plural, one {# minuto} other {# minuti}}} other {{windowCount, plural, one {# secondo} other {# secondi}}}} e non è stato ancora visto alcun base backup",
   "advisor.backup.no_strategy.title": "Nessuna strategia di backup visibile",
   "advisor.backup.no_strategy.detail": "nessun membro del cluster archivia il WAL e nessun base backup è stato visto in streaming dal cluster in {monitored_days} giorni di monitoraggio",
   "advisor.backup.no_strategy.remediation": "Configura l’archiviazione o stabilisci una strategia di base backup verificata",

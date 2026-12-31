@@ -104,7 +104,8 @@ func monitoredFor(s *Snapshot) time.Duration {
 }
 
 func degradedBackup(id string, sev Severity, window time.Duration) Finding {
-	return Finding{RuleID: id, Severity: sev, State: StateDegraded, Scope: ScopeInstance, DegradedReason: "insufficient backup history"}.say("backup.history_unavailable", i18n.Args{"window": windowText(window)})
+	unit, n := windowParts(window)
+	return Finding{RuleID: id, Severity: sev, State: StateDegraded, Scope: ScopeInstance, DegradedReason: "insufficient backup history"}.say("backup.history_unavailable", i18n.Args{"windowUnit": unit, "windowCount": n})
 }
 
 type configRule struct {

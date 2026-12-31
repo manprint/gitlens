@@ -50,9 +50,6 @@ func (r relationRule) Evaluate(s *Snapshot) []Finding { return r.eval(s) }
 func relationFinding(id string, sev Severity, datname, name, title, detail, remediation string, ev map[string]any) Finding {
 	return Finding{RuleID: id, Severity: sev, State: StateOpen, Scope: ScopeRelation, Datname: datname, ObjectName: name, Title: title, Detail: detail, Remediation: remediation, Evidence: ev}
 }
-func degradedRelation(id string, sev Severity, datname, name, reason string) Finding {
-	return Finding{RuleID: id, Severity: sev, State: StateDegraded, Scope: ScopeRelation, Datname: datname, ObjectName: name, Title: "Advisor input unavailable", Detail: reason, DegradedReason: reason}
-}
 
 // indexMethod is the access method of an index definition as
 // pg_get_indexdef prints it ("... USING btree (...)"), or "" if unknown.
@@ -191,15 +188,21 @@ func scannedWithin(now time.Time, i IndexStat, window time.Duration) bool {
 	return i.ScanTracked && i.LastScan != nil && now.Sub(*i.LastScan) < window
 }
 
-// shortHistoryReason is the reason of an index.unused finding degraded for
-// want of history. When the store keeps less index history than the window,
+// shortHistory is an index.unused finding degraded for want of history. When the store keeps less index history than the window,
 // pglens's own history never covers it, and the reason says so instead of
 // promising a verdict that waiting will not bring.
-func shortHistoryReason(window, kept time.Duration) string {
+func shortHistory(i IndexStat, window, kept time.Duration) Finding {
+	f := Finding{RuleID: "index.unused", Severity: SeverityWarning, State: StateDegraded, Scope: ScopeRelation, Datname: i.Datname, ObjectName: i.Name}
+	unit, n := windowParts(window)
+	args := i18n.Args{"windowUnit": unit, "windowCount": n}
+	key := "index.unused.short_history"
 	if kept > 0 && window > kept {
-		return "the unused-index window (" + windowText(window) + ") is longer than the kept index metrics history (" + windowText(kept) + ")"
+		key = "index.unused.window_too_long"
+		args["keptUnit"], args["keptCount"] = windowParts(kept)
 	}
-	return "index usage history is shorter than " + windowText(window)
+	f = f.say(key, args)
+	f.DegradedReason = f.Detail
+	return f
 }
 
 // lastScannedBefore reports whether PostgreSQL (16 and later) recorded the last
@@ -341,7 +344,7 @@ func init() {
 				// prove the window without pglens's own history (D22b).
 				// Otherwise pglens's history must cover the window.
 				if !lastScanBefore && i.HistoryDays < window.Hours()/24 {
-					out = append(out, degradedRelation("index.unused", SeverityWarning, i.Datname, i.Name, shortHistoryReason(window, s.IndexHistoryKept)))
+					out = append(out, shortHistory(i, window, s.IndexHistoryKept))
 					continue
 				}
 			}
@@ -504,7 +507,7 @@ func init() {
 				r = t.NDeadTup / t.NLiveTup
 			}
 			if r > deadTupleRatio && t.NDeadTup >= deadTupleLimit {
-				out = append(out, relationFinding("table.dead_tuples_high", SeverityWarning, t.Datname, t.Name, "", "", "", map[string]any{"ratio": r, "dead_tuples": t.NDeadTup}).say("table.dead_tuples_high", i18n.Args{"ratio": strconv.FormatFloat(r*100, 'f', 1, 64)}))
+				out = append(out, relationFinding("table.dead_tuples_high", SeverityWarning, t.Datname, t.Name, "", "", "", map[string]any{"ratio": r, "dead_tuples": t.NDeadTup}).say("table.dead_tuples_high", i18n.Args{"ratio": i18n.Fixed{V: r * 100, Digits: 1}}))
 			}
 		}
 		return out
@@ -549,7 +552,7 @@ func init() {
 		var out []Finding
 		for _, t := range s.Tables {
 			if t.RelfrozenXIDAge > wraparoundRelationAge {
-				out = append(out, relationFinding("table.wraparound_risk", SeverityCritical, t.Datname, t.Name, "", "", "", map[string]any{"age": t.RelfrozenXIDAge}).say("table.wraparound_risk", i18n.Args{"age": strconv.FormatFloat(t.RelfrozenXIDAge, 'f', 0, 64)}))
+				out = append(out, relationFinding("table.wraparound_risk", SeverityCritical, t.Datname, t.Name, "", "", "", map[string]any{"age": t.RelfrozenXIDAge}).say("table.wraparound_risk", i18n.Args{"age": i18n.Grouped{V: t.RelfrozenXIDAge}}))
 			}
 		}
 		return out
@@ -609,8 +612,8 @@ func init() {
 	}})
 }
 
-// windowParts is windowText as its unit and count, for the catalog message,
-// which pluralises the unit.
+// windowParts names a window by the coarsest unit that divides it, with its
+// count: the catalog message pluralises the unit.
 func windowParts(d time.Duration) (string, int64) {
 	switch {
 	case d > 0 && d%(24*time.Hour) == 0:
@@ -631,7 +634,7 @@ func relationBloat(s *Snapshot, id string, sev Severity, kind string, ratio, siz
 	var out []Finding
 	for _, b := range s.Bloat {
 		if b.Kind == kind && b.Ratio > ratio && b.SizeBytes > size {
-			out = append(out, relationFinding(id, sev, b.Datname, b.Name, "", "", "", map[string]any{"bloat_ratio": b.Ratio, "size_bytes": b.SizeBytes, "method": b.Method}).say(id, i18n.Args{"ratio": strconv.FormatFloat(b.Ratio*100, 'f', 1, 64)}))
+			out = append(out, relationFinding(id, sev, b.Datname, b.Name, "", "", "", map[string]any{"bloat_ratio": b.Ratio, "size_bytes": b.SizeBytes, "method": b.Method}).say(id, i18n.Args{"ratio": i18n.Fixed{V: b.Ratio * 100, Digits: 1}}))
 		}
 	}
 	return out

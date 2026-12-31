@@ -509,9 +509,6 @@ func TestDescribeFormats(t *testing.T) {
 	require.Equal(t, "18.1", pgVersion(180001))
 	require.Equal(t, "9.6.24", pgVersion(90624))
 	require.Equal(t, "18", pgVersion(18))
-	require.Equal(t, "orders", quoteIdent("orders"))
-	require.Equal(t, `"user"`, quoteIdent("user"))
-	require.Equal(t, `"My ""T"""`, quoteIdent(`My "T"`))
 	for c, s := range map[alert.Comparator]string{alert.GT: ">", alert.GE: "≥", alert.LT: "<", alert.LE: "≤", alert.EQ: "=", alert.NE: "≠", "xx": "xx"} {
 		require.Equal(t, s, cmpSymbol(c))
 	}

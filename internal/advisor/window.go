@@ -2,7 +2,6 @@ package advisor
 
 import (
 	"context"
-	"fmt"
 	"time"
 )
 
@@ -79,25 +78,4 @@ func EffectiveObservation(pglensFirstSeen time.Time, statsReset *time.Time, now 
 		out = Observation{Duration: now.Sub(*statsReset), Source: ObservedByPostgresStats}
 	}
 	return out
-}
-
-// windowText names a window in a finding's text: "7 days", "1 hour",
-// "36 hours", "90 minutes", or seconds when nothing coarser divides it.
-func windowText(d time.Duration) string {
-	unit := func(n int64, one, many string) string {
-		if n == 1 {
-			return "1 " + one
-		}
-		return fmt.Sprintf("%d %s", n, many)
-	}
-	switch {
-	case d > 0 && d%(24*time.Hour) == 0:
-		return unit(int64(d/(24*time.Hour)), "day", "days")
-	case d > 0 && d%time.Hour == 0:
-		return unit(int64(d/time.Hour), "hour", "hours")
-	case d > 0 && d%time.Minute == 0:
-		return unit(int64(d/time.Minute), "minute", "minutes")
-	default:
-		return unit(int64(d/time.Second), "second", "seconds")
-	}
 }

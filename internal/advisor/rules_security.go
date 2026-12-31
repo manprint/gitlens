@@ -27,17 +27,18 @@ const monitoringRoleFresh = time.Hour
 // finding when there is none recent enough to judge the role by.
 func monitoringRoleFact(s *Snapshot, id string, sev Severity) (Fact, *Finding) {
 	fact, ok := s.Facts[monitoringRoleFactKind][monitoringRoleFactKey]
-	reason := ""
+	since := "never"
 	switch {
 	case !ok:
-		reason = "the monitoring_role check has not reported"
 	case !s.Now.IsZero() && s.Now.Sub(fact.ObservedAt) > monitoringRoleFresh:
-		reason = "the monitoring_role check has not reported for " + s.Now.Sub(fact.ObservedAt).Round(time.Minute).String()
+		since = s.Now.Sub(fact.ObservedAt).Round(time.Minute).String()
 	default:
 		return fact, nil
 	}
-	return Fact{}, &Finding{RuleID: id, Severity: sev, State: StateDegraded, Scope: ScopeInstance,
-		Title: "Monitoring role not observed", Detail: reason, DegradedReason: reason}
+	f := Finding{RuleID: id, Severity: sev, State: StateDegraded, Scope: ScopeInstance}.
+		say("security.role_not_observed", i18n.Args{"since": since})
+	f.DegradedReason = f.Detail
+	return Fact{}, &f
 }
 
 func init() {

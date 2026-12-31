@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -378,20 +377,6 @@ func (d *AlertDescriber) fmtBytes(v float64) string {
 		i++
 	}
 	return i18n.Number(d.locale, math.Round(v*10)/10) + " " + units[i]
-}
-
-var plainIdent = regexp.MustCompile(`^[a-z_][a-z0-9_$]*$`)
-
-// reservedIdents are the keywords a table is often named after, which must be
-// quoted.
-var reservedIdents = map[string]bool{"all": true, "analyse": true, "analyze": true, "and": true, "any": true, "array": true, "as": true, "asc": true, "both": true, "case": true, "cast": true, "check": true, "collate": true, "column": true, "constraint": true, "create": true, "default": true, "desc": true, "distinct": true, "do": true, "else": true, "end": true, "except": true, "false": true, "fetch": true, "for": true, "foreign": true, "from": true, "grant": true, "group": true, "having": true, "in": true, "into": true, "is": true, "limit": true, "not": true, "null": true, "offset": true, "on": true, "only": true, "or": true, "order": true, "primary": true, "references": true, "select": true, "table": true, "then": true, "to": true, "true": true, "union": true, "unique": true, "user": true, "using": true, "when": true, "where": true, "window": true, "with": true}
-
-// quoteIdent quotes a name the way quote_ident does for the common cases.
-func quoteIdent(s string) string {
-	if plainIdent.MatchString(s) && !reservedIdents[s] {
-		return s
-	}
-	return `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
 }
 
 // clipText cuts s to n runes, ending with "…" when it cut.

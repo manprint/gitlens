@@ -82,11 +82,9 @@ func init() {
 			args := subscriptionArgs(f)
 			args["receipt"] = receipt.UTC().Format("2006-01-02 15:04 MST")
 			args["slot_name"] = f.Labels["slot_name"]
-			args["silence_long"] = silent >= time.Hour
-			args["silence_minutes"] = int(silent.Minutes())
-			args["silence"] = ""
+			args["silence_unit"], args["silence_count"] = "minute", int(silent.Minutes())
 			if silent >= time.Hour {
-				args["silence"] = formatCatalogDuration(silent)
+				args["silence_unit"], args["silence_count"] = durationParts(silent)
 			}
 			out = append(out, subscriptionFinding(id, id+".silent", f, args,
 				map[string]any{"subscription": f.Key, "last_msg_receipt_at": f.Labels["last_msg_receipt_at"]}))

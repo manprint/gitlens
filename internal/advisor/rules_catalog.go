@@ -267,7 +267,7 @@ func init() {
 			}
 			out = append(out, relationFinding(id, severity, f.Datname, table+"."+column, "", "", "",
 				map[string]any{"table": table, "column": column, "type": f.ValueText, "rows": rows}).
-				say(id, i18n.Args{"table": table, "column": column, "datname": f.Datname, "type": f.ValueText, "rows": strconv.FormatFloat(rows, 'f', 0, 64), "tableSQL": tableSQL, "columnSQL": pgx.Identifier{column}.Sanitize()}))
+				say(id, i18n.Args{"table": table, "column": column, "datname": f.Datname, "type": f.ValueText, "rows": i18n.Grouped{V: rows}, "tableSQL": tableSQL, "columnSQL": pgx.Identifier{column}.Sanitize()}))
 		}
 		return out
 	}})
@@ -314,7 +314,7 @@ func init() {
 			sort.Strings(srids)
 			parts := make([]string, len(srids))
 			for i, srid := range srids {
-				parts[i] = fmt.Sprintf("SRID %s (%s)", srid, plural(counts[srid], "column"))
+				parts[i] = fmt.Sprintf("SRID %s (%d)", srid, counts[srid])
 			}
 			out = append(out, Finding{RuleID: id, Severity: SeverityInfo, State: StateOpen, Scope: ScopeDatabase, Datname: datname, ObjectName: "postgis",
 				Evidence: map[string]any{"srids": counts},
@@ -322,14 +322,6 @@ func init() {
 		}
 		return out
 	}}})
-}
-
-// plural renders a count with its noun, "1 column" or "2 columns".
-func plural(n int, noun string) string {
-	if n == 1 {
-		return "1 " + noun
-	}
-	return fmt.Sprintf("%d %ss", n, noun)
 }
 
 const (
@@ -489,7 +481,7 @@ func init() {
 			defSQL := pgx.Identifier{f.Labels["default_schema"], f.Labels["default_relname"]}.Sanitize()
 			out = append(out, relationFinding(id, SeverityWarning, f.Datname, table, "", "", "",
 				map[string]any{"table": table, "default_partition": def, "rows": rows}).
-				say(id, i18n.Args{"table": table, "datname": f.Datname, "defaultPartition": def, "rows": formatCatalogCount(rows), "tableSQL": tableSQL, "defaultSQL": defSQL}))
+				say(id, i18n.Args{"table": table, "datname": f.Datname, "defaultPartition": def, "rows": i18n.Grouped{V: rows}, "tableSQL": tableSQL, "defaultSQL": defSQL}))
 		}
 		return out
 	}})
@@ -558,24 +550,10 @@ func init() {
 			table, tableSQL := catalogTable(f)
 			out = append(out, relationFinding(id, SeverityInfo, f.Datname, table, "", "", "",
 				map[string]any{"table": table, "rows": rows}).
-				say(id, i18n.Args{"table": table, "datname": f.Datname, "rows": formatCatalogCount(rows), "partitions": f.Labels["partitions"], "tableSQL": tableSQL}))
+				say(id, i18n.Args{"table": table, "datname": f.Datname, "rows": i18n.Grouped{V: rows}, "partitions": f.Labels["partitions"], "tableSQL": tableSQL}))
 		}
 		return out
 	}})
-}
-
-// formatCatalogCount renders an estimated row count with thousands
-// separators.
-func formatCatalogCount(n float64) string {
-	digits := strconv.FormatFloat(n, 'f', 0, 64)
-	var b strings.Builder
-	for i, d := range digits {
-		if i > 0 && (len(digits)-i)%3 == 0 && digits[i-1] != '-' {
-			b.WriteByte(',')
-		}
-		b.WriteRune(d)
-	}
-	return b.String()
 }
 
 // durationParts splits a duration into the unit the catalog shows and its
@@ -585,13 +563,6 @@ func durationParts(d time.Duration) (string, int) {
 		return "hour", int(d.Hours())
 	}
 	return "day", int(d.Hours() / 24)
-}
-
-// formatCatalogDuration renders a duration in whole days, or hours under a
-// day.
-func formatCatalogDuration(d time.Duration) string {
-	unit, n := durationParts(d)
-	return plural(n, unit)
 }
 
 // constraintKindKey is the catalog's select key for a constraint kind label;

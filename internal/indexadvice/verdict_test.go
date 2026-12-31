@@ -63,16 +63,6 @@ func TestIDXS015_NullsExcludedFromSelectivity(t *testing.T) {
 	}
 }
 
-func TestIDXS016_QuoteIdent(t *testing.T) {
-	cases := map[string]string{
-		"res_partner": "res_partner", "Order": `"Order"`, `a"b`: `"a""b"`, "order": `"order"`, "user": `"user"`,
-		"1abc": `"1abc"`, "a-b": `"a-b"`, "": `""`, "_x1": "_x1", "ünï": `"ünï"`,
-	}
-	for in, want := range cases {
-		require.Equal(t, want, quoteIdent(in), in)
-	}
-}
-
 func TestIDXS017_NameTruncation(t *testing.T) {
 	short := indexName("res_partner", []KeyColumn{{Name: "ref"}})
 	require.Equal(t, "idx_res_partner_ref", short)
