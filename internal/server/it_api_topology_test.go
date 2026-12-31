@@ -438,7 +438,9 @@ func TestIntegration_ReplicationLongRangeIsBucketed(t *testing.T) {
 		return out
 	}
 	replay := get(from)["replay_lag_sec"]
-	require.LessOrEqual(t, len(replay.Series), replicationMaxPoints+1)
+	require.LessOrEqual(t, len(replay.Series), replicationMaxPoints+3)
+	require.Equal(t, to.Add(-time.Minute), replay.Series[len(replay.Series)-1].TS.UTC(),
+		"the newest reading keeps its own time: the console takes the lag now from it")
 	require.Greater(t, len(replay.Series), 900)
 	require.Equal(t, "sync", *replay.SyncState)
 	highest, last := 0.0, from.Add(-time.Second)

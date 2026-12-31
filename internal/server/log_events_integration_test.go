@@ -118,6 +118,20 @@ VALUES ($1, 1, $2, 's', $3, 'ERROR', $4, $5, 42)`, now.Add(-time.Duration(line)*
 	get("/api/v1/logs?"+window+"&before="+url.QueryEscape(rows[1].TS.Format(time.RFC3339Nano)), &rows)
 	require.Len(t, rows, 4)
 
+	// A burst that shares one timestamp stays on one page, whatever the limit.
+	burst := now.Add(-30 * time.Second)
+	for i := range 3 {
+		_, err := pool.Exec(ctx, `INSERT INTO log_events (ts, cluster_id, instance_id, session_id, line_num, severity, class, message)
+VALUES ($1, 1, $2, 'burst', $3, 'ERROR', $4, 'burst')`, burst, instance, i+1, pglog.ClassTempFile)
+		require.NoError(t, err)
+	}
+	get("/api/v1/logs?"+window+"&limit=1", &rows)
+	require.Len(t, rows, 3)
+	get("/api/v1/logs?"+window+"&before="+url.QueryEscape(rows[2].TS.Format(time.RFC3339Nano)), &rows)
+	require.Len(t, rows, 6)
+	_, err := pool.Exec(ctx, `DELETE FROM log_events WHERE session_id = 'burst'`)
+	require.NoError(t, err)
+
 	get("/api/v1/logs?"+window+"&q="+url.QueryEscape("%' OR 1=1 --"), &rows)
 	require.Empty(t, rows)
 	get("/api/v1/logs?"+window+"&q=OF+LOCK", &rows)

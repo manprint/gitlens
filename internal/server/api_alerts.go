@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/manprint/pglens/internal/alert"
+	"github.com/manprint/pglens/internal/i18n"
 	"github.com/manprint/pglens/internal/pgtype"
 	"github.com/manprint/pglens/internal/store"
 )
@@ -93,8 +94,13 @@ func renderAlertRule(v alert.Rule) alertRuleJSON {
 	}
 }
 
-func renderAlert(v alert.Alert) alertJSON {
+// renderAlert is an alert as the API answers it. With a locale the summary is the
+// catalog title of its rule; an operator's own rule keeps the text it has.
+func renderAlert(v alert.Alert, locale string) alertJSON {
 	o := alertJSON{Key: v.Key, RuleID: v.RuleID, Severity: v.Severity, State: v.State, Datname: v.Datname, Labels: v.Labels, Value: v.Value, Summary: v.Summary, StartedAt: v.StartedAt, LastEvalAt: v.LastEvalAt, ResolvedAt: v.ResolvedAt, Suppressed: v.Suppressed}
+	if key := "rule." + v.RuleID + ".title"; locale != "" && i18n.Has(key) {
+		o.Summary = i18n.T(locale, key, nil)
+	}
 	// The spec makes labels a required object, and a nil map encodes as null.
 	// Rows written while the store still stored a nil map come back as nil, so
 	// the empty object is filled in here rather than only on write.
@@ -202,7 +208,7 @@ func (a *AlertAPI) listAlerts(w http.ResponseWriter, r *http.Request) {
 	out := make([]alertJSON, 0, len(rows))
 	for _, v := range rows {
 		v.Suppressed = alert.FirstMatch(silences, v, time.Now()) != nil
-		out = append(out, renderAlert(v))
+		out = append(out, renderAlert(v, requestLocale(r)))
 	}
 	writeJSON(w, 200, out)
 }
@@ -443,5 +449,5 @@ func (a *AlertAPI) alertDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v.Suppressed = alert.FirstMatch(silences, v, time.Now()) != nil
-	writeJSON(w, 200, renderAlert(v))
+	writeJSON(w, 200, renderAlert(v, requestLocale(r)))
 }

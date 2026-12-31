@@ -171,3 +171,29 @@ func TestINTIDX010_TableHistoryReturnsTheDeadTupleTrendOfTheWorstTables(t *testi
 		"/api/v1/instances/"+id.String()+"/tables/history?limit=99", http.NoBody))
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 }
+
+// A table of dead rows only has no dead ratio to divide by: the API leaves it
+// out instead of giving the 0 the agent stores, and ranks the table first.
+func TestIntegration_TablesDeadRowsOnly(t *testing.T) {
+	pool := getSharedPool(t)
+	id := uuid.New()
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DELETE FROM metrics_tables WHERE instance_id=$1`, id)
+	})
+	_, err := pool.Exec(context.Background(), `INSERT INTO metrics_tables
+		(ts, cluster_id, instance_id, datname, schemaname, relname, n_live_tup, n_dead_tup, dead_tuple_ratio)
+		VALUES (now(), 1, $1, 'app', 'public', 'only_dead', 0, 5000, 0),
+		       (now(), 1, $1, 'app', 'public', 'half', 100, 50, 0.5),
+		       (now(), 1, $1, 'app', 'public', 'empty', 0, 0, 0)`, id)
+	require.NoError(t, err)
+	rec := httptest.NewRecorder()
+	relationRouter(NewAPI(pool)).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/instances/"+id.String()+"/tables?order_by=dead_ratio", http.NoBody))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var resp relationAPIResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Items, 3)
+	require.Equal(t, "only_dead", resp.Items[0]["relname"])
+	require.NotContains(t, resp.Items[0], "dead_ratio")
+	require.InDelta(t, 0.5, resp.Items[1]["dead_ratio"], 1e-9)
+	require.InDelta(t, 0, resp.Items[2]["dead_ratio"], 1e-9)
+}

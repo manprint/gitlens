@@ -102,7 +102,7 @@ func (a *API) handleLogs(w http.ResponseWriter, r *http.Request) {
 	}
 	var sb strings.Builder
 	sb.WriteString(`SELECT ts, class, severity, sqlstate, datname, usename, application_name, pid, queryid, message, extra, trace_id
-FROM log_events WHERE tenant_id='default' AND instance_id=$1 AND ts >= $2 AND ts < $3`)
+FROM (SELECT * FROM log_events WHERE tenant_id='default' AND instance_id=$1 AND ts >= $2 AND ts < $3`)
 	args := []any{id, from, to}
 	add := func(cond string, v any) {
 		args = append(args, v)
@@ -146,7 +146,10 @@ FROM log_events WHERE tenant_id='default' AND instance_id=$1 AND ts >= $2 AND ts
 		}
 		add(" AND ts < $%d", before)
 	}
-	add(" ORDER BY ts DESC LIMIT $%d", limit)
+	// WITH TIES keeps every line of the last timestamp on the page, so paging
+	// back with before = the last ts skips none of them.
+	add(` ORDER BY ts DESC FETCH FIRST $%d ROWS WITH TIES) l
+ORDER BY ts DESC, session_id, line_num DESC`, limit)
 
 	out := []logEventResponse{}
 	if a.pool == nil {

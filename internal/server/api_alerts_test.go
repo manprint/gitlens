@@ -263,7 +263,7 @@ func TestAlertAPI_DetailDecodesKeyOnce(t *testing.T) {
 func TestAlertJSON_ActiveAlertCarriesEverySpecField(t *testing.T) {
 	t.Parallel()
 	now := time.Now().UTC()
-	body, err := json.Marshal(renderAlert(alert.Alert{Key: "agent_down/x/", RuleID: "agent_down", Severity: alert.SeverityCritical, State: alert.StateFiring, Summary: "s", StartedAt: now, LastEvalAt: now}))
+	body, err := json.Marshal(renderAlert(alert.Alert{Key: "agent_down/x/", RuleID: "agent_down", Severity: alert.SeverityCritical, State: alert.StateFiring, Summary: "s", StartedAt: now, LastEvalAt: now}, ""))
 	require.NoError(t, err)
 	var got map[string]any
 	require.NoError(t, json.Unmarshal(body, &got))
@@ -333,4 +333,12 @@ func TestAlerts_ListingSaysWhenRowsAreLeftOut(t *testing.T) {
 		require.Len(t, got, min(tc.rows, 500))
 		require.Equal(t, tc.truncated, r.Header().Get("X-Result-Truncated") == "true", "%d rows", tc.rows)
 	}
+}
+
+// With a language the summary reads as the rule's title in it; a rule of the
+// operator's own has no catalog text and keeps its summary.
+func TestRenderAlert_SummaryLanguage(t *testing.T) {
+	require.Equal(t, "L'agent non invia dati", renderAlert(alert.Alert{RuleID: "agent_down", Summary: "No payload received from the agent"}, "it").Summary)
+	require.Equal(t, "No payload received from the agent", renderAlert(alert.Alert{RuleID: "agent_down", Summary: "No payload received from the agent"}, "").Summary)
+	require.Equal(t, "mine", renderAlert(alert.Alert{RuleID: "custom", Summary: "mine"}, "it").Summary)
 }

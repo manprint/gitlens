@@ -81,5 +81,5 @@ func TestPGL026TextFilterIsBound(t *testing.T) {
 	require.NotContains(t, pool.sql[0], "OR 1=1")
 	require.Contains(t, pool.sql[0], "position(lower($5) in lower(message)) > 0")
 	require.Contains(t, pool.args[0], q)
-	require.True(t, strings.HasSuffix(strings.TrimSpace(pool.sql[0]), "LIMIT $6"))
+	require.True(t, strings.HasSuffix(strings.TrimSpace(pool.sql[0]), "FETCH FIRST $6 ROWS WITH TIES) l\nORDER BY ts DESC, session_id, line_num DESC"))
 }

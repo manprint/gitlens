@@ -68,7 +68,8 @@ func (a *API) handleTables(w http.ResponseWriter, r *http.Request) {
 	orderExpr := "n_dead_tup DESC NULLS LAST"
 	switch order {
 	case "dead_ratio":
-		orderExpr = "COALESCE(dead_tuple_ratio, n_dead_tup::double precision / NULLIF(n_live_tup, 0)) DESC NULLS LAST"
+		// Only dead rows: no ratio to give, but nothing is worse.
+		orderExpr = "CASE WHEN n_live_tup = 0 AND n_dead_tup > 0 THEN 'Infinity' ELSE COALESCE(dead_tuple_ratio, n_dead_tup::double precision / NULLIF(n_live_tup, 0)) END DESC NULLS LAST"
 	case "size":
 		orderExpr = "total_bytes DESC NULLS LAST"
 	case "seq_scan":
@@ -135,6 +136,9 @@ func (a *API) handleTables(w http.ResponseWriter, r *http.Request) {
 			item["hot_update_ratio"] = *hot
 		}
 		switch {
+		case live != nil && *live == 0 && dead != nil && *dead > 0:
+			// The agent stores 0 without live rows: a table of dead rows only is
+			// not a clean one, so it has no ratio.
 		case ratio != nil:
 			item["dead_ratio"] = *ratio
 		case live != nil && dead != nil && *live > 0:

@@ -351,10 +351,16 @@ components:
         slots: { type: array, items: { $ref: '#/components/schemas/Slot' } }
     ReplicationResponse:
       type: object
-      required: [cluster_id, edges]
+      required: [cluster_id, edges, step_seconds]
       properties:
         cluster_id: { $ref: '#/components/schemas/ClusterId' }
         edges: { type: array, items: { $ref: '#/components/schemas/ReplicationEdge' } }
+        step_seconds:
+          type: integer
+          format: int64
+          description: >-
+            Width in seconds of the buckets a long range is cut into: each point is the highest lag of its bucket,
+            except in the last 2 minutes, which keep every reading. 0 when every reading is returned.
     TopologyResponse:
       type: object
       required: [cluster_id, topology, events]
@@ -1676,7 +1682,11 @@ components:
         datname: { type: string }
         labels: { type: object, additionalProperties: true }
         value: { type: number }
-        summary: { type: string }
+        summary:
+          type: string
+          description: >-
+            What the rule reports, in English; with a request header X-Pglens-Lang naming a language with a catalog
+            (it), the title of a built-in rule in that language.
         started_at: { $ref: '#/components/schemas/Timestamp' }
         last_eval_at: { $ref: '#/components/schemas/Timestamp' }
         resolved_at: { type: [string, 'null'], format: date-time }
@@ -2692,6 +2702,9 @@ paths:
       tags: [clusters]
       operationId: getClusterReplication
       summary: Return replication lag series for a cluster.
+      description: >-
+        A range longer than about 4 hours is cut into buckets, at most 1000 points per series. step_seconds gives their
+        width; each point is the highest lag of its bucket, so a peak never disappears.
       parameters:
         - { name: id, in: path, required: true, schema: { $ref: '#/components/schemas/ClusterId' } }
         - name: from
@@ -2712,6 +2725,7 @@ paths:
                 default:
                   value:
                     cluster_id: '7381927364512345678'
+                    step_seconds: 0
                     edges:
                       - from: 11111111-1111-1111-1111-111111111111
                         to: 22222222-2222-2222-2222-222222222222
@@ -3468,7 +3482,9 @@ paths:
         absent when the table was never processed that way.
         seq_tup_read_rate, n_tup_ins_rate, n_tup_upd_rate, n_tup_del_rate, n_tup_hot_upd_rate, autovacuum_rate and
         autoanalyze_rate are per-second rates over the last scrape interval. hot_update_ratio is n_tup_hot_upd_rate over
-        n_tup_upd_rate, and is absent when the table was not updated in the interval. n_mod_since_analyze, table_bytes,
+        n_tup_upd_rate, and is absent when the table was not updated in the interval. dead_ratio is n_dead_tup over
+        n_live_tup; it is absent for a table that holds dead rows only, which order_by=dead_ratio lists first.
+        n_mod_since_analyze, table_bytes,
         toast_bytes and relfrozenxid_age are the latest readings; table_bytes excludes indexes and TOAST.
       parameters:
         - { name: id, in: path, required: true, schema: { $ref: '#/components/schemas/InstanceId' } }
@@ -4081,6 +4097,8 @@ paths:
         The log lines the agent ships with checks.logs.enabled. Without from,
         the hour before to (or before now). q matches a plain substring of the
         message, ignoring case. before pages back: pass the ts of the last row.
+        Every line that shares the ts of the last row is returned, so a page can
+        hold a few more rows than limit and paging skips none.
       parameters:
         - { name: instance_id, in: query, required: true, schema: { $ref: '#/components/schemas/InstanceId' } }
         - { name: from, in: query, required: false, schema: { $ref: '#/components/schemas/Timestamp' } }

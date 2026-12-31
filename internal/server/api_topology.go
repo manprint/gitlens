@@ -209,11 +209,16 @@ type replicationSeriesResp struct {
 type replicationResp struct {
 	ClusterID string                  `json:"cluster_id"`
 	Edges     []replicationSeriesResp `json:"edges"`
+	// StepSeconds is the width of the buckets a long range is cut into, 0 when
+	// the readings are returned as they are.
+	StepSeconds int64 `json:"step_seconds"`
 }
 
 // replicationPointsSQL reads every stored reading of a range, and
 // replicationBucketsSQL the highest lag and the newest sync state of each $4
-// second bucket of it.
+// second bucket of it. The readings of the last two minutes stay as they are:
+// the console reads the lag now from the newest one, and a bucket's time is its
+// start.
 const (
 	replicationPointsSQL = `SELECT instance_id, upstream_id, slot_name, ` + store.ReplicationSourceSQL + ` AS source,
 	       sync_state, ts, write_lag_sec, flush_lag_sec, replay_lag_sec, replay_lag_bytes::float8
@@ -222,7 +227,8 @@ const (
 	 ORDER BY ts`
 	replicationBucketsSQL = `SELECT instance_id, upstream_id, slot_name, src,
 	       (array_agg(sync_state ORDER BY ts DESC) FILTER (WHERE sync_state IS NOT NULL))[1],
-	       greatest(time_bucket(make_interval(secs => $4::bigint), ts), $2::timestamptz) AS bucket,
+	       CASE WHEN ts >= $3::timestamptz - interval '2 minutes' THEN ts
+	            ELSE greatest(time_bucket(make_interval(secs => $4::bigint), ts), $2::timestamptz) END AS bucket,
 	       max(write_lag_sec), max(flush_lag_sec), max(replay_lag_sec), max(replay_lag_bytes)::float8
 	  FROM (SELECT *, ` + store.ReplicationSourceSQL + ` AS src FROM metrics_replication
 	         WHERE tenant_id='default' AND cluster_id=$1 AND ts >= $2 AND ts < $3) r
@@ -235,7 +241,7 @@ const (
 const replicationMaxPoints = 1000
 
 // replicationStep is the bucket, in whole seconds, that keeps a range within
-// replicationMaxPoints; zero when its readings, 15 seconds apart by default, are
+// replicationMaxPoints; zero when its readings, one or two each 15 seconds, are
 // few enough to be returned as they are.
 func replicationStep(from, to time.Time) int64 {
 	const readingEvery = 15 * time.Second
@@ -312,7 +318,8 @@ func (t *TopologyAPI) handleReplication(w http.ResponseWriter, r *http.Request) 
 	// edges at all (see the slots endpoint). Rows written before migration
 	// 0014 have no source and are told apart by their columns.
 	query, args := replicationPointsSQL, []any{cidDB, from, to}
-	if step := replicationStep(from, to); step > 0 {
+	step := replicationStep(from, to)
+	if step > 0 {
 		query, args = replicationBucketsSQL, append(args, step)
 	}
 	rows, err := t.pool.Query(ctx, query, args...)
@@ -423,8 +430,9 @@ func (t *TopologyAPI) handleReplication(w http.ResponseWriter, r *http.Request) 
 	}
 
 	resp := replicationResp{
-		ClusterID: cid.String(),
-		Edges:     edgeSeries,
+		ClusterID:   cid.String(),
+		Edges:       edgeSeries,
+		StepSeconds: step,
 	}
 	writeJSON(w, http.StatusOK, resp)
 }
