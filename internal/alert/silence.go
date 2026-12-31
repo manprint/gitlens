@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/manprint/pglens/internal/store"
 )
 
 type Matcher struct {
@@ -85,7 +87,7 @@ func reserved(k string, a Alert) string {
 		return string(a.Severity)
 	case "cluster_id":
 		if a.ClusterID != nil {
-			return fmt.Sprint(*a.ClusterID)
+			return store.FromDB(*a.ClusterID).String()
 		}
 	case "instance_id":
 		if a.InstanceID != nil {

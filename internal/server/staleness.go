@@ -764,23 +764,19 @@ func (s *Staleness) Evaluate(ctx context.Context) error {
 	// no_primary_in_cluster handling
 	for cid := range clusterIDs {
 		cidStr := fmt.Sprintf("%d", cid)
-		hasPrimary := clusterHasPrimary[cid]
 		lastSeen, ok := s.clusterPrimarySeen[cidStr]
-		if hasPrimary {
+		if clusterHasPrimary[cid] {
 			s.clusterPrimarySeen[cidStr] = now
 			s.clusterNoPrimaryEmitted[cidStr] = false
-			_ = ok
-			_ = lastSeen
 		} else {
+			// A cluster first seen without a primary gets the whole threshold.
 			if !ok || lastSeen.IsZero() {
-				if !ok {
-					s.clusterPrimarySeen[cidStr] = now
-				}
+				s.clusterPrimarySeen[cidStr] = now
 				continue
 			}
 			if now.Sub(lastSeen) > noPrimaryThreshold && !s.clusterNoPrimaryEmitted[cidStr] {
 				cidCopy := cid
-				if emitErr := s.emitEvent(ctx, "no_primary_in_cluster", &cidCopy, nil, map[string]any{"cluster_id": cidStr}); emitErr != nil {
+				if emitErr := s.emitEvent(ctx, "no_primary_in_cluster", &cidCopy, nil, map[string]any{"cluster_id": store.FromDB(cid).String()}); emitErr != nil {
 					return emitErr
 				}
 				s.clusterNoPrimaryEmitted[cidStr] = true

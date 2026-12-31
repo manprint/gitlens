@@ -46,6 +46,16 @@ const (
 	redundancyFreshWindow  = 60 * time.Second
 )
 
+// eventMetrics are the metrics that count what happened since the previous
+// scrape, rather than a state that lasts.
+var eventMetrics = map[string]bool{
+	"pg_deadlocks_total":       true,
+	"pg_log_panic_events":      true,
+	"pg_log_corruption_events": true,
+	"pg_log_disk_full_events":  true,
+	"pg_log_oom_events":        true,
+}
+
 func lookback(interval time.Duration) time.Duration {
 	if interval <= 0 {
 		interval = defaultEngineInterval
@@ -166,10 +176,11 @@ func (s *metricSource) Samples(ctx context.Context, r Rule, now time.Time) ([]Sa
 	}
 	var query string
 	if table == "metrics" {
-		if r.Metric == "pg_deadlocks_total" {
-			// Counter deltas represent events. Keep a positive observation in
-			// the lookback window so the alert engine cannot miss a deadlock
-			// merely because the next scrape persisted a zero rate.
+		if eventMetrics[r.Metric] {
+			// Each observation counts the events since the scrape before. Keep a
+			// positive one in the lookback window so the alert engine cannot miss
+			// a deadlock or a crash merely because the next scrape, which can come
+			// before the engine's next pass, stored a zero.
 			query = `SELECT DISTINCT ON (cluster_id, instance_id, datname) cluster_id, instance_id, datname, value, ts FROM metrics WHERE metric = $1 AND ts >= $2 AND value > 0 ORDER BY cluster_id, instance_id, datname, ts DESC`
 		} else {
 			query = `SELECT DISTINCT ON (cluster_id, instance_id, datname) cluster_id, instance_id, datname, value, ts FROM metrics WHERE metric = $1 AND ts >= $2 ORDER BY cluster_id, instance_id, datname, ts DESC`

@@ -16,6 +16,7 @@ import (
 	"github.com/manprint/pglens/internal/alert"
 	"github.com/manprint/pglens/internal/alert/notify"
 	"github.com/manprint/pglens/internal/i18n"
+	"github.com/manprint/pglens/internal/store"
 	"github.com/manprint/pglens/internal/watch"
 )
 
@@ -119,7 +120,7 @@ func (d *AlertDescriber) target(ctx context.Context, a alert.Alert) target {
 	if a.ClusterID != nil {
 		var name string
 		if err := d.db.QueryRow(ctx, `SELECT COALESCE(name, '') FROM clusters WHERE cluster_id = $1 LIMIT 1`, *a.ClusterID).Scan(&name); err != nil || name == "" {
-			name = d.t("cluster.unnamed", i18n.Args{"id": strconv.FormatInt(*a.ClusterID, 10)})
+			name = d.t("cluster.unnamed", i18n.Args{"id": store.FromDB(*a.ClusterID).String()})
 		}
 		tg.cluster = name
 	}

@@ -30,7 +30,8 @@ TRUNCATE alert_rules, alerts, notifications, silences RESTART IDENTITY`)
 		require.NoError(t, err)
 
 		st := NewPgStore(pool)
-		// INT-ALERT-006: the ten enabled Tier 1 rows are returned; disabled rows are not.
+		// INT-ALERT-006: every Tier 1 row is returned, the disabled ones marked
+		// as such: the rule list must show a rule an operator can enable again.
 		for i := 0; i < 10; i++ {
 			_, err = pool.Exec(ctx, `INSERT INTO alert_rules (rule_id,enabled,severity,scope,metric,comparator,threshold,for_seconds,summary) VALUES ($1,true,'warning','instance','m','gt',1,1,'s')`, "tier1."+string(rune('a'+i)))
 			require.NoError(t, err)
@@ -39,7 +40,10 @@ TRUNCATE alert_rules, alerts, notifications, silences RESTART IDENTITY`)
 		require.NoError(t, err)
 		rules, err := st.Rules(ctx)
 		require.NoError(t, err)
-		require.Len(t, rules, 10)
+		require.Len(t, rules, 11)
+		for _, r := range rules {
+			require.Equal(t, r.ID != "disabled", r.Enabled, r.ID)
+		}
 
 		now := time.Now().UTC().Truncate(time.Microsecond)
 		a := Alert{Key: "refire", RuleID: "tier1.a", Severity: SeverityWarning, State: StateFiring, Summary: "s", StartedAt: now, LastEvalAt: now, Labels: map[string]string{"x": "y"}}

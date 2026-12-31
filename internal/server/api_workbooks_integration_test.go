@@ -9,10 +9,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
+	"github.com/manprint/pglens/internal/command"
 	"github.com/manprint/pglens/internal/store"
 )
 
@@ -163,4 +166,38 @@ func TestINTWBK004_ExpiryFailsThePendingVariant(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "failed", got.Status)
 	require.NotEmpty(t, got.Error)
+}
+
+// A result that lands between the statement that queues the command and the one
+// that marks the variant is still filed on the variant.
+func TestINTWBK005_ResultBeforeTheVariantIsMarked(t *testing.T) {
+	pool := getSharedPool(t)
+	ctx := context.Background()
+	instanceID, agentID := seedCommandInstance(t, pool)
+	router := commandsIntegrationRouter(pool)
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DELETE FROM workbooks WHERE instance_id=$1`, instanceID)
+	})
+	rec := authed(t, router, http.MethodPost, "/api/v1/workbooks", `{"instance_id":"`+instanceID.String()+`","database":"app","queryid":"9","name":"race"}`)
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var book workbookJSON
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &book))
+	vid := book.Variants[0].VariantID
+
+	svc := &CommandService{pool: pool, auth: NewAuth("test-token"), now: time.Now, ttl: time.Minute}
+	ws := &workbookService{store: pgWorkbookStore{q: pool, tenant: commandTenant}, settle: svc.settleVariant}
+	ws.enqueue = func(r *http.Request, id uuid.UUID, kind command.Kind, args command.Args) (uuid.UUID, *apiFailure) {
+		commandID, failure := svc.insertCommand(r, id, kind, args)
+		require.Nil(t, failure)
+		answerClaim(t, router, agentID, commandID, "ok", `{"plan":[{"Plan":{"Node Type":"Result","Total Cost":0.01},"Planning Time":0.2}],"plan_hash":"race-hash"}`, "")
+		return commandID, nil
+	}
+	racing := chi.NewRouter()
+	ws.register(racing)
+	rec = authed(t, racing, http.MethodPost, "/api/v1/workbooks/"+book.WorkbookID.String()+"/variants/"+vid.String()+"/run", "")
+	require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+	got, err := store.GetVariant(ctx, pool, commandTenant, book.WorkbookID, vid)
+	require.NoError(t, err)
+	require.Equal(t, "done", got.Status)
+	require.Equal(t, "race-hash", *got.PlanHash)
 }

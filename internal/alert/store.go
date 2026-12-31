@@ -29,7 +29,7 @@ const defaultPurgeBatch = 1000
 func NewPgStore(pool *pgxpool.Pool) Store { return &pgStore{pool: pool, purgeBatch: defaultPurgeBatch} }
 
 func (s *pgStore) Rules(ctx context.Context) ([]Rule, error) {
-	rows, err := s.pool.Query(ctx, `SELECT rule_id, enabled, severity, scope, metric, comparator, threshold, for_seconds, event_type, summary FROM alert_rules WHERE enabled ORDER BY rule_id`)
+	rows, err := s.pool.Query(ctx, `SELECT rule_id, enabled, severity, scope, metric, comparator, threshold, for_seconds, event_type, summary FROM alert_rules ORDER BY rule_id`)
 	if err != nil {
 		return nil, err
 	}

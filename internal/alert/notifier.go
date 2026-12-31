@@ -5,13 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/manprint/pglens/internal/alert/notify"
+	"github.com/manprint/pglens/internal/store"
 )
 
 // maxNotifyAttempts bounds the sends and the claims of one delivery that the
@@ -199,7 +199,7 @@ func (n *channelNotifier) claim(ctx context.Context, d *pendingDelivery) (bool, 
 func newMessage(a Alert, phase string) notify.Message {
 	m := notify.Message{DedupID: DedupID(a), RuleID: a.RuleID, Severity: string(a.Severity), Phase: phase, Summary: a.Summary, Database: a.Datname, Value: a.Value, At: a.LastEvalAt, Labels: a.Labels}
 	if a.ClusterID != nil {
-		m.Cluster = strconv.FormatInt(*a.ClusterID, 10)
+		m.Cluster = store.FromDB(*a.ClusterID).String()
 	}
 	if a.InstanceID != nil {
 		m.Instance = uuid.MustParse(a.InstanceID.String()).String()

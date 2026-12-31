@@ -586,7 +586,8 @@ func (d *AlertDescriber) archiverEvidence(ctx context.Context, ev *evidence, a a
 	m := d.latestMetrics(ctx, *a.InstanceID, []string{"pg_archiver_last_failed_age_seconds", "pg_archiver_last_archived_age_seconds", "pg_archiver_ready_files"}, 15*time.Minute)
 	s := notify.Section{Title: d.t("archiver.section", nil)}
 	ago := func(metric, key string) {
-		if v := m[metric]; len(v) > 0 {
+		// The archiver check reports -1 when it never happened.
+		if v := m[metric]; len(v) > 0 && v[0].value >= 0 {
 			s.Lines = append(s.Lines, d.t(key, i18n.Args{"ago": d.t("ago", i18n.Args{"duration": d.fmtDuration(seconds(v[0].value))})}))
 		}
 	}

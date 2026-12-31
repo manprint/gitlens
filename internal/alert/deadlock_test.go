@@ -180,3 +180,18 @@ func TestDL004_DeadlockQueryReadsPositiveSamplesOnly(t *testing.T) {
 	require.Equal(t, "pg_deadlocks_total", db.calls[0].args[0])
 	require.Equal(t, ts.Add(-2*time.Minute), db.calls[0].args[1])
 }
+
+// The log reader stores a count per scrape, every 15 seconds by default: the
+// engine, which runs every 30, would read the zero after a PANIC.
+func TestMetricSource_LogEventsOutliveLaterZeroScrapes(t *testing.T) {
+	for metric := range eventMetrics {
+		db := &fakeQueryer{results: []*fakeRows{{}}}
+		_, err := (&metricSource{db: db, interval: 30 * time.Second}).Samples(t.Context(), Rule{ID: "log.panic", Scope: ScopeInstance, Metric: metric, Comparator: GT}, time.Unix(10_000, 0))
+		require.NoError(t, err)
+		require.Contains(t, db.calls[0].sql, "AND value > 0 ORDER BY", metric)
+	}
+	db := &fakeQueryer{results: []*fakeRows{{}}}
+	_, err := (&metricSource{db: db}).Samples(t.Context(), Rule{ID: "x", Scope: ScopeInstance, Metric: "pg_max_xact_age_seconds", Comparator: GT}, time.Unix(10_000, 0))
+	require.NoError(t, err)
+	require.NotContains(t, db.calls[0].sql, "value > 0", "a state must report that it is over")
+}

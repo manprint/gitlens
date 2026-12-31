@@ -101,7 +101,7 @@ func TestINTADV012_SiblingIndexScansComeFromLabelsAndMetrics(t *testing.T) {
 		ctx := context.Background()
 		pool := pg.Pool(t, "app", pgtest.RoleSuperuser)
 		for _, stmt := range []string{
-			`CREATE TABLE instances (instance_id uuid PRIMARY KEY, cluster_id bigint NOT NULL, role text NOT NULL, last_seen timestamptz NOT NULL)`,
+			`CREATE TABLE instances (instance_id uuid PRIMARY KEY, cluster_id bigint NOT NULL, role text NOT NULL, pg_version int NOT NULL DEFAULT 180000, perm_tier text NOT NULL DEFAULT 'T1', last_seen timestamptz NOT NULL)`,
 			`CREATE TABLE object_facts (tenant_id text NOT NULL DEFAULT 'default', cluster_id bigint NOT NULL,
 				instance_id uuid NOT NULL, datname text NOT NULL DEFAULT '', kind text NOT NULL, key text NOT NULL,
 				labels jsonb NOT NULL DEFAULT '{}'::jsonb, value_text text, value_json jsonb,

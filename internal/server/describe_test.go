@@ -445,6 +445,15 @@ func TestDescribeChecksAgentArchiver(t *testing.T) {
 	seededRule(f, "critical", "instance", "pg_archiver_failed_ratio", "gt", 0, 300, "", "")
 	text = allLines(newTestDescriber("en", f).Describe(context.Background(), alert.Alert{RuleID: "archive.failing", InstanceID: &descInst, StartedAt: descNow}, "fire"))
 	require.Contains(t, text, "## WAL archiver\nLast failure 30 s ago\nLast WAL archived 2 h ago\n1 WAL file waiting to be archived\n")
+
+	// -1 is never: the archiver has failed since the start.
+	f.rows["DISTINCT ON (metric, labels)"] = [][]any{
+		{"pg_archiver_last_failed_age_seconds", map[string]string{}, 30.0},
+		{"pg_archiver_last_archived_age_seconds", map[string]string{}, -1.0},
+	}
+	text = allLines(newTestDescriber("en", f).Describe(context.Background(), alert.Alert{RuleID: "archive.failing", InstanceID: &descInst, StartedAt: descNow}, "fire"))
+	require.Contains(t, text, "## WAL archiver\nLast failure 30 s ago\n")
+	require.NotContains(t, text, "Last WAL archived")
 }
 
 func TestDescribeSlotInactiveSuggestsDrop(t *testing.T) {

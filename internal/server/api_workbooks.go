@@ -76,14 +76,43 @@ func (p pgWorkbookStore) MarkPending(ctx context.Context, wid, vid, cid uuid.UUI
 type workbookService struct {
 	store   workbookStore
 	enqueue func(r *http.Request, instanceID uuid.UUID, kind command.Kind, args command.Args) (uuid.UUID, *apiFailure)
+	// settle files the result of a command that finished before its variant
+	// was marked; nil in tests without a command queue.
+	settle func(ctx context.Context, commandID uuid.UUID) error
 }
 
 func (s *CommandService) registerWorkbookRoutes(r chi.Router) {
 	ws := &workbookService{enqueue: s.insertCommand}
 	if s.pool != nil {
 		ws.store = pgWorkbookStore{q: s.pool, tenant: commandTenant}
+		ws.settle = s.settleVariant
 	}
 	ws.register(r)
+}
+
+// settleVariant files the result of a variant's command that is already over.
+// The agent can claim, run and answer a plan-only EXPLAIN between the statement
+// that queues it and the one that marks the variant, and that result finds no
+// variant to file itself on: the variant would stay pending for good.
+func (s *CommandService) settleVariant(ctx context.Context, commandID uuid.UUID) error {
+	var state string
+	var result []byte
+	var errText *string
+	err := s.pool.QueryRow(ctx, `SELECT state, result, error FROM commands WHERE command_id=$1`, commandID).Scan(&state, &result, &errText)
+	if err != nil {
+		return err
+	}
+	if state == "pending" || state == "claimed" {
+		return nil
+	}
+	if state != "done" {
+		state = "failed"
+	}
+	text := ""
+	if errText != nil {
+		text = *errText
+	}
+	return store.LinkVariantResult(ctx, s.pool, commandID, variantResultOf(state, result, text, s.now()))
 }
 
 func (ws *workbookService) register(r chi.Router) {
@@ -506,6 +535,12 @@ func (ws *workbookService) run(w http.ResponseWriter, r *http.Request) {
 		// command just queued runs, and its result finds no variant.
 		variantPending(w)
 		return
+	}
+	if ws.settle != nil {
+		if err := ws.settle(ctx, commandID); err != nil {
+			workbookFailure(w, err, "variant")
+			return
+		}
 	}
 	writeJSON(w, http.StatusAccepted, map[string]uuid.UUID{"command_id": commandID})
 }

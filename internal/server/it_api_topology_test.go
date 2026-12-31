@@ -396,3 +396,57 @@ func TestAPI_Topology_INT_API_014_FailoverEventsAreCapped(t *testing.T) {
 	require.True(t, oldest.After(time.Now().Add(-time.Duration(topologyFailoverLimit+1)*time.Minute)),
 		"the kept events must be the newest, but the oldest kept is %s", oldest)
 }
+
+// A long range comes back in buckets, each with its highest lag: a month of
+// readings every 15 seconds was one point each.
+func TestIntegration_ReplicationLongRangeIsBucketed(t *testing.T) {
+	pool := getSharedPool(t)
+	truncateAll(t, pool)
+	ctx := context.Background()
+	cidDB := int64(7002)
+	ids := []uuid.UUID{uuid.New(), uuid.New()}
+	_, err := pool.Exec(ctx, `INSERT INTO clusters (tenant_id, cluster_id, id_source) VALUES ('default',$1,'system_identifier')`, cidDB)
+	require.NoError(t, err)
+	for i, role := range []string{"primary", "standby"} {
+		agent := uuid.New()
+		_, err = pool.Exec(ctx, `INSERT INTO agents (agent_id) VALUES ($1)`, agent)
+		require.NoError(t, err)
+		_, err = pool.Exec(ctx, `INSERT INTO instances (instance_id, tenant_id, cluster_id, agent_id, addr, port, pg_version, role, perm_tier, last_seen)
+			VALUES ($1,'default',$2,$3,$4,5432,180000,$4,'T0', now())`, ids[i], cidDB, agent, role)
+		require.NoError(t, err)
+	}
+	to := time.Now().UTC().Truncate(time.Hour)
+	from := to.Add(-10 * 24 * time.Hour)
+	_, err = pool.Exec(ctx, `INSERT INTO metrics_replication (tenant_id, cluster_id, instance_id, upstream_id, edge_type, sync_state, source, ts, replay_lag_sec)
+		SELECT 'default', $1, $2, $3, 'streaming', CASE WHEN g > $5::timestamptz - interval '1 hour' THEN 'sync' ELSE 'async' END, 'receiver', g,
+		       CASE WHEN g = $4::timestamptz + interval '3 days' THEN 99 ELSE 1 END
+		  FROM generate_series($4::timestamptz, $5::timestamptz - interval '1 minute', interval '1 minute') g`, cidDB, ids[1], ids[0], from, to)
+	require.NoError(t, err)
+
+	r := chi.NewRouter()
+	NewTopologyAPI(pool).RegisterRoutes(r)
+	get := func(from time.Time) map[string]replicationSeriesResp {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/v1/clusters/7002/replication?from=%s&to=%s", from.Format(time.RFC3339), to.Format(time.RFC3339)), http.NoBody))
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		var resp replicationResp
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+		out := map[string]replicationSeriesResp{}
+		for _, e := range resp.Edges {
+			out[e.Metric] = e
+		}
+		return out
+	}
+	replay := get(from)["replay_lag_sec"]
+	require.LessOrEqual(t, len(replay.Series), replicationMaxPoints+1)
+	require.Greater(t, len(replay.Series), 900)
+	require.Equal(t, "sync", *replay.SyncState)
+	highest, last := 0.0, from.Add(-time.Second)
+	for _, p := range replay.Series {
+		highest = max(highest, *p.Value)
+		require.True(t, p.TS.After(last), "in time order, none before the range")
+		last = p.TS
+	}
+	require.Equal(t, 99.0, highest, "a one-minute peak is kept")
+	require.Len(t, get(to.Add(-2 * time.Hour))["replay_lag_sec"].Series, 120, "a short range keeps every reading")
+}

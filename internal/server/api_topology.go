@@ -211,6 +211,41 @@ type replicationResp struct {
 	Edges     []replicationSeriesResp `json:"edges"`
 }
 
+// replicationPointsSQL reads every stored reading of a range, and
+// replicationBucketsSQL the highest lag and the newest sync state of each $4
+// second bucket of it.
+const (
+	replicationPointsSQL = `SELECT instance_id, upstream_id, slot_name, ` + store.ReplicationSourceSQL + ` AS source,
+	       sync_state, ts, write_lag_sec, flush_lag_sec, replay_lag_sec, replay_lag_bytes::float8
+	  FROM metrics_replication
+	 WHERE tenant_id='default' AND cluster_id=$1 AND ts >= $2 AND ts < $3
+	 ORDER BY ts`
+	replicationBucketsSQL = `SELECT instance_id, upstream_id, slot_name, src,
+	       (array_agg(sync_state ORDER BY ts DESC) FILTER (WHERE sync_state IS NOT NULL))[1],
+	       greatest(time_bucket(make_interval(secs => $4::bigint), ts), $2::timestamptz) AS bucket,
+	       max(write_lag_sec), max(flush_lag_sec), max(replay_lag_sec), max(replay_lag_bytes)::float8
+	  FROM (SELECT *, ` + store.ReplicationSourceSQL + ` AS src FROM metrics_replication
+	         WHERE tenant_id='default' AND cluster_id=$1 AND ts >= $2 AND ts < $3) r
+	 GROUP BY instance_id, upstream_id, slot_name, src, bucket
+	 ORDER BY bucket`
+)
+
+// replicationMaxPoints bounds the points of one series: a month of readings is
+// more than any chart shows.
+const replicationMaxPoints = 1000
+
+// replicationStep is the bucket, in whole seconds, that keeps a range within
+// replicationMaxPoints; zero when its readings, 15 seconds apart by default, are
+// few enough to be returned as they are.
+func replicationStep(from, to time.Time) int64 {
+	const readingEvery = 15 * time.Second
+	step := to.Sub(from) / replicationMaxPoints
+	if step <= readingEvery {
+		return 0
+	}
+	return int64((step + time.Second - 1) / time.Second)
+}
+
 func (t *TopologyAPI) handleReplication(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	idStr := chi.URLParam(r, "id")
@@ -276,14 +311,11 @@ func (t *TopologyAPI) handleReplication(w http.ResponseWriter, r *http.Request) 
 	// always empty and the sync state always Unknown. Slot rows are not
 	// edges at all (see the slots endpoint). Rows written before migration
 	// 0014 have no source and are told apart by their columns.
-	rows, err := t.pool.Query(ctx,
-		`SELECT instance_id, upstream_id, slot_name, `+store.ReplicationSourceSQL+` AS source,
-		        sync_state, ts, write_lag_sec, flush_lag_sec, replay_lag_sec,
-		        replay_lag_bytes::float8
-		 FROM metrics_replication
-		 WHERE tenant_id='default' AND cluster_id=$1 AND ts >= $2 AND ts < $3
-		 ORDER BY ts`,
-		cidDB, from, to)
+	query, args := replicationPointsSQL, []any{cidDB, from, to}
+	if step := replicationStep(from, to); step > 0 {
+		query, args = replicationBucketsSQL, append(args, step)
+	}
+	rows, err := t.pool.Query(ctx, query, args...)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "query metrics failed", err.Error())
 		return

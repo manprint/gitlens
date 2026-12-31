@@ -90,3 +90,13 @@ func TestFirstMatch_ReturnsNilWhenNoneMatch(t *testing.T) {
 	s := sil()
 	require.Nil(t, FirstMatch([]Silence{s}, Alert{Severity: SeverityCritical}, time.Unix(11, 0)))
 }
+
+// A cluster identifier above 2^63 is a negative bigint in the store. It reads
+// as the API and the console show it, in a silence and in a message.
+func TestSilence_Matches_LargeClusterID(t *testing.T) {
+	cid := int64(-2)
+	a := Alert{RuleID: "r", ClusterID: &cid}
+	require.True(t, Silence{Matchers: []Matcher{{Name: "cluster_id", Value: "18446744073709551614"}}}.Matches(a))
+	require.False(t, Silence{Matchers: []Matcher{{Name: "cluster_id", Value: "-2"}}}.Matches(a))
+	require.Equal(t, "18446744073709551614", newMessage(a, "fire").Cluster)
+}
