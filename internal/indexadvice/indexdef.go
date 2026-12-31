@@ -28,7 +28,8 @@ type IndexDef struct {
 var errIndexDef = errors.New("indexadvice: not an index definition")
 
 // ParseIndexDef reads `CREATE [UNIQUE] INDEX name ON [ONLY] [schema.]table
-// USING method (cols) [INCLUDE (cols)] [WITH (...)] [TABLESPACE t] [WHERE pred]`.
+// USING method (cols) [INCLUDE (cols)] [NULLS NOT DISTINCT] [WITH (...)]
+// [TABLESPACE t] [WHERE pred]`.
 func ParseIndexDef(def string) (IndexDef, error) {
 	var d IndexDef
 	if len(def) > MaxInput {
@@ -116,6 +117,7 @@ func ParseIndexDef(def string) (IndexDef, error) {
 		}
 		i = end + 1
 	}
+	expect("nulls", "not", "distinct")
 	if expect("with") && i < len(toks) && toks[i].kind == tLParen {
 		i = matching(toks, i) + 1
 	}
@@ -129,25 +131,18 @@ func ParseIndexDef(def string) (IndexDef, error) {
 }
 
 // indexColumn classifies one key item: a plain (possibly quoted) column name
-// optionally followed by COLLATE, an operator class, ASC/DESC and NULLS
-// FIRST/LAST is a column; anything else is an expression kept as text.
+// optionally followed by COLLATE, an operator class with its options, ASC/DESC
+// and NULLS FIRST/LAST is a column; anything else, a function call or a
+// parenthesised text, is an expression kept as text.
 func indexColumn(def string, item []token) IndexColumn {
-	if item[0].kind == tIdent {
-		if len(item) == 1 || item[1].kind == tIdent {
-			col := IndexColumn{Name: item[0].text}
-			plain := true
-			for _, t := range item[1:] {
-				if t.kind != tIdent {
-					plain = false
-				}
-				if t.is("desc") {
-					col.Desc = true
-				}
-			}
-			if plain {
-				return col
+	if item[0].kind == tIdent && (len(item) == 1 || item[1].kind == tIdent) {
+		col := IndexColumn{Name: item[0].text}
+		for _, t := range item[1:] {
+			if t.is("desc") {
+				col.Desc = true
 			}
 		}
+		return col
 	}
 	text := strings.TrimSpace(def[item[0].pos:item[len(item)-1].end])
 	col := IndexColumn{Name: text, Expr: true}

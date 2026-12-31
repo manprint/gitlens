@@ -234,3 +234,24 @@ func TestIDXAPARSE020_FunctionsAndLaterals(t *testing.T) {
 	require.Equal(t, []string{"t", "u"}, tables(a))
 	require.Equal(t, []string{"t.z:eq", "u.tid:eq"}, preds(a))
 }
+
+// The kind of a join side follows its comparison, the conditions inside CASE
+// are no conjuncts, and two columns of one row, or a value function, are no
+// access path.
+func TestIDXAPARSE021_ComparisonsThatAreNoLookup(t *testing.T) {
+	a := Parse(`SELECT 1 FROM a JOIN b ON a.x < b.y WHERE a.id = b.id`)
+	require.Equal(t, []string{"a.x:range", "b.y:range", "a.id:eq", "b.id:eq"}, preds(a))
+
+	a = Parse(`SELECT 1 FROM t WHERE a = CASE WHEN b = $1 AND c = $2 OR d = $3 THEN 1 ELSE 2 END AND e = $4`)
+	require.Equal(t, []string{"t.a:eq", "t.e:eq"}, preds(a))
+	require.Empty(t, a.Skipped)
+	a = Parse(`SELECT 1 FROM t WHERE CASE WHEN b BETWEEN $1 AND $2 THEN true END AND e = $4`)
+	require.Equal(t, []string{"t.e:eq"}, preds(a))
+	require.Equal(t, []string{"expression"}, skips(a))
+
+	a = Parse(`SELECT 1 FROM t WHERE shipped > ordered AND t.a = t.b AND owner = current_user`)
+	require.Equal(t, []string{"t.owner:eq"}, preds(a))
+	require.Equal(t, []string{"expression", "expression"}, skips(a))
+	a = Parse(`SELECT 1 FROM t x JOIN t y ON x.a = y.b`)
+	require.Equal(t, []string{"t.a:eq", "t.b:eq"}, preds(a), "a self-join reads two rows")
+}

@@ -633,6 +633,7 @@ func (p *parser) conditions(sc *relScope, toks []token, level int) {
 	hasOr := false
 	between := 0
 	depth := 0
+	inCase := 0
 	start := 0
 	for i, t := range toks {
 		switch t.kind {
@@ -642,6 +643,17 @@ func (p *parser) conditions(sc *relScope, toks []token, level int) {
 			depth--
 		case tIdent:
 			if depth != 0 || t.quoted {
+				continue
+			}
+			// The conditions of CASE ... END select a value: they are no
+			// conjuncts of the clause.
+			switch {
+			case t.text == "case":
+				inCase++
+			case t.text == "end" && inCase > 0:
+				inCase--
+			}
+			if inCase > 0 {
 				continue
 			}
 			switch t.text {
@@ -701,7 +713,8 @@ func columnAt(toks []token, i int) (colRef, bool) {
 	return colRef{qual: parts[:len(parts)-1], column: parts[len(parts)-1], next: j}, true
 }
 
-var reserved = map[string]bool{"not": true, "exists": true, "case": true, "null": true, "true": true, "false": true, "interval": true, "date": true, "timestamp": true, "array": true, "row": true, "any": true, "all": true, "some": true, "cast": true, "current_date": true, "current_timestamp": true, "select": true, "extract": true}
+var reserved = map[string]bool{"not": true, "exists": true, "case": true, "null": true, "true": true, "false": true, "interval": true, "date": true, "timestamp": true, "array": true, "row": true, "any": true, "all": true, "some": true, "cast": true, "current_date": true, "current_timestamp": true, "select": true, "extract": true,
+	"current_user": true, "current_role": true, "session_user": true, "user": true, "current_catalog": true, "current_schema": true, "current_time": true, "localtime": true, "localtimestamp": true}
 
 func stripParens(toks []token) []token {
 	for len(toks) >= 2 && toks[0].kind == tLParen && matching(toks, 0) == len(toks)-1 {
@@ -741,6 +754,11 @@ func (p *parser) conjunct(sc *relScope, toks []token, level int) {
 	}
 	op := rest[0]
 	after := rest[1:]
+	if op.kind == tOp && p.sameTable(sc, left, after) {
+		// t.a = t.b compares two columns of one row: no index serves it.
+		p.skip(SkipExpression)
+		return
+	}
 	switch {
 	case op.kind == tOp && op.text == "::":
 		p.skip(SkipExpression)
@@ -750,10 +768,10 @@ func (p *parser) conjunct(sc *relScope, toks []token, level int) {
 			return
 		}
 		p.emit(sc, left.qual, left.column, KindEq, "", false)
-		p.joinSide(sc, after)
+		p.joinSide(sc, after, KindEq)
 	case op.kind == tOp && (op.text == "<" || op.text == "<=" || op.text == ">" || op.text == ">="):
 		p.emit(sc, left.qual, left.column, KindRange, "", false)
-		p.joinSide(sc, after)
+		p.joinSide(sc, after, KindRange)
 	case op.kind == tOp && op.text == "~~", op.is("like"):
 		p.likeOperand(sc, left, after)
 	case op.is("in"):
@@ -784,11 +802,23 @@ func (p *parser) likeOperand(sc *relScope, left colRef, after []token) {
 }
 
 // joinSide emits the right-hand column of an equality or range comparison
-// between two columns (a join condition): both sides can use an index.
-func (p *parser) joinSide(sc *relScope, after []token) {
+// between two columns (a join condition): both sides can use an index, for the
+// same kind of access.
+func (p *parser) joinSide(sc *relScope, after []token, kind PredKind) {
 	if right, ok := columnAt(after, 0); ok && right.next == len(after) {
-		p.emit(sc, right.qual, right.column, KindEq, "", false)
+		p.emit(sc, right.qual, right.column, kind, "", false)
 	}
+}
+
+// sameTable reports whether after is one plain column of the table left is of.
+func (p *parser) sameTable(sc *relScope, left colRef, after []token) bool {
+	right, ok := columnAt(after, 0)
+	if !ok || right.next != len(after) {
+		return false
+	}
+	lt, lres := p.resolve(sc, left.qual)
+	rt, rres := p.resolve(sc, right.qual)
+	return lres == resOK && rres == resOK && lt == rt
 }
 
 // reversed handles `$1 = col` and `'x' < col`: a constant on the left of a

@@ -58,3 +58,14 @@ func TestIDXADEF006_OtherMethodsQuotedAndErrors(t *testing.T) {
 		require.Error(t, err, bad)
 	}
 }
+
+// PostgreSQL 15 prints NULLS NOT DISTINCT before WITH and WHERE, and 13 the
+// options of an operator class; a collation can carry its schema.
+func TestIDXADEF007_NewerClauses(t *testing.T) {
+	d := mustDef(t, `CREATE UNIQUE INDEX i ON public.t USING btree (a, b) INCLUDE (c) NULLS NOT DISTINCT WITH (fillfactor='70') WHERE (a > 0)`)
+	require.True(t, d.Unique)
+	require.Equal(t, []string{"c"}, d.Include)
+	require.Equal(t, "(a > 0)", d.Where, "a partial index must not pass for a full one")
+	d = mustDef(t, `CREATE INDEX i ON public.t USING gist (name gist_trgm_ops (siglen='32'), code COLLATE app."it_IT" DESC)`)
+	require.Equal(t, []IndexColumn{{Name: "name"}, {Name: "code", Desc: true}}, d.Columns)
+}
