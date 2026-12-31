@@ -59,13 +59,9 @@ func init() {
 			}()
 
 			// Wait for a real pre-restart rate to exist, not just a fixed
-			// sleep: database_stats.DefaultInterval() is 30s (agent config's
-			// per-check `interval:` setting is parsed but never actually
-			// consulted by the scheduler — a real gap, STATE.md §8 records
-			// it — every check always runs on its own hardcoded interval),
-			// and the delta engine needs two raw observations before it can
-			// emit a rate at all, so the first rate row can take ~35-65s to
-			// appear depending on scheduling jitter.
+			// sleep: the delta engine needs two raw observations before it
+			// can emit a rate at all, so the first rate row takes up to two
+			// database_stats intervals plus scheduling jitter.
 			baselineCtx, cancel1 := context.WithTimeout(ctx, 90*time.Second)
 			defer cancel1()
 			if err := poll(baselineCtx, 3*time.Second, func(ctx context.Context) (bool, error) {
@@ -107,12 +103,9 @@ func init() {
 			// PostgreSQL restarting resets pg_stat_database's own counters,
 			// so the agent's next sample looks like a counter went
 			// backwards — the delta engine must recognize that as a reset,
-			// not a negative rate. The window covers a full
-			// database_stats.DefaultInterval() (30s) plus scheduling
-			// jitter plus margin: pg itself comes back up in a few seconds
-			// (well inside one interval), so the circuit breaker realistically
-			// never opens here — the wait is dominated by simply reaching
-			// the check's next scheduled tick, not by any failure/backoff.
+			// not a negative rate. pg itself comes back up in a few seconds,
+			// but the checks that failed meanwhile back off, so the window is
+			// much longer than one database_stats interval.
 			eventCtx, cancel2 := context.WithTimeout(ctx, 150*time.Second)
 			defer cancel2()
 			if err := poll(eventCtx, 2*time.Second, func(ctx context.Context) (bool, error) {
@@ -196,10 +189,7 @@ func init() {
 
 			// Generate some statement activity so pg_stat_statements has
 			// something real to report, then wait for a genuine pre-reset
-			// rate to land — stat_statements.DefaultInterval() is 60s (the
-			// only ScopeDatabase check; per-check `interval:` config is
-			// still dead for it, same as every check but ash — STATE.md
-			// §6/V001-F09), so this takes a while.
+			// rate to land, which takes two stat_statements intervals.
 			// A hundred calls put the statement at the top of the calls
 			// ranking: the stat_statements selector reports the top_n (50) by
 			// time and by calls, and the init scripts leave about ninety

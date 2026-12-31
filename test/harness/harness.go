@@ -1162,6 +1162,9 @@ func (h *Harness) Scenario(t *testing.T, id string) {
 			}
 			h.AssertInvariantsWithBudget(t, budget)
 		},
+		AssertConnectionCeiling: func(t *testing.T, service string, databases int) {
+			AssertConnectionCeiling(context.Background(), t, h.PG(t, service), databases)
+		},
 		KillServerReplica: func() error { return h.KillServerReplica(t) },
 	}
 	for _, api := range h.apiClients {
@@ -1196,12 +1199,12 @@ func (h *Harness) Scenario(t *testing.T, id string) {
 //
 // The window is safe because the store's now() and the time every declared
 // event is stamped with come from one clock. The compose containers share the
-// host kernel clock. The writers stamp with that clock: staleness.go:407
-// (agent_down, no_primary_in_cluster, slot_inactive), topology/engine.go:103
-// (failover_detected, split_brain_detected, orphan_standby) and inventory.go:272
+// host kernel clock. The writers stamp with that clock: the staleness evaluator
+// (agent_down, no_primary_in_cluster, slot_inactive), the topology engine
+// (failover_detected, split_brain_detected, orphan_standby) and the inventory
 // (duplicate_instance_suspected). counter_reset_detected carries the agent's
-// sample time (pipeline.go:467), and no scenario that declares an event skews
-// the agent: the clock-skew topology declares none. An event is therefore
+// sample time, and no scenario that declares an event skews the agent: the
+// clock-skew topology declares none. An event is therefore
 // stamped when the condition that Run produced takes effect, after the window
 // opened.
 func checkDeclaredEvents(t *testing.T, s scenario.Scenario, pool *pgxpool.Pool, since time.Time) {

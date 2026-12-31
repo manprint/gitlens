@@ -503,32 +503,25 @@ func init() {
 				return fmt.Errorf("write on primary: %w", err)
 			}
 
-			// replay_lag_sec rises — sample it a few times over ~25s and
-			// require it to reach a meaningfully large value (not just
-			// nonzero-once), and that samples are non-decreasing while the
-			// delayed transaction is still pending.
+			// replay_lag_sec rises while the delayed transaction is pending:
+			// wait for the latest reading to reach a value that ordinary
+			// replay never does. The latest, not the maximum ever stored: the
+			// standby's own bootstrap can leave a large first reading.
 			riseCtx, cancelRise := context.WithTimeout(ctx, 28*time.Second)
 			defer cancelRise()
 			var lastLag float64
-			var sawMeaningfulLag bool
 			if err := poll(riseCtx, 2*time.Second, func(ctx context.Context) (bool, error) {
 				var lag *float64
 				if err := e.DB.QueryRow(ctx,
-					`SELECT MAX(replay_lag_sec) FROM metrics_replication WHERE cluster_id::text=$1 AND replay_lag_sec IS NOT NULL`,
+					`SELECT replay_lag_sec FROM metrics_replication WHERE cluster_id::text=$1 AND replay_lag_sec IS NOT NULL ORDER BY ts DESC LIMIT 1`,
 					clusterID).Scan(&lag); err != nil {
 					return false, err
 				}
 				if lag == nil {
 					return false, nil
 				}
-				if *lag < lastLag-0.5 { // small tolerance for sampling jitter, not a real decrease
-					return false, fmt.Errorf("replay_lag_sec decreased before the delayed write applied: %v -> %v", lastLag, *lag)
-				}
 				lastLag = *lag
-				if *lag >= 5 {
-					sawMeaningfulLag = true
-				}
-				return sawMeaningfulLag, nil
+				return *lag >= 5, nil
 			}); err != nil {
 				return fmt.Errorf("replay_lag_sec never rose to a meaningful value (last=%v): %w", lastLag, err)
 			}

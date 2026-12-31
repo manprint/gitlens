@@ -33,28 +33,15 @@ func init() {
 			dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable",
 				cfg.User, cfg.Password, cfg.Host, cfg.Port, cfg.Database)
 
-			// pglens's own statement metrics are RATES (calls_rate,
-			// exec_time_rate_ms — internal/delta.Engine computes them
-			// between consecutive scrapes), so a query executed exactly
-			// once can never show a non-zero rate on any scrape after the
-			// first — found live: 5000 genuinely one-shot queries, even
-			// individually weighted (pg_sleep), never competed with
-			// pglens's own repeating monitoring queries for
-			// stat_statements.go's top-N-by-significance selection, no
-			// matter the count. Re-executing the whole batch across
-			// multiple stat_statements scrape intervals (60s-plus-jitter)
-			// gives every one of the 5000 queryids a genuine,
-			// non-zero, mutually-competitive rate.
-			//
-			// `--duration` must also span enough of test/workload/distinct.go's
-			// own hot-group rotations (65s each) to make
-			// internal/cardinality.Selector's Truncated flag genuinely
-			// fire: Truncated only fires once the fresh∪retained set
-			// exceeds MaxKeys (200), which needs at least 5 rotations of
-			// its 50-query hot group (found live: a workload with a
-			// stable, non-rotating per-query weight never grows past
-			// ~100 kept keys, no matter how long it runs). 6 rotations
-			// (390s) leaves a safety margin above that minimum.
+			// Each of the 5000 queries runs once (test/workload/distinct.go
+			// says why). `--duration` must span enough of its hot-group
+			// rotations (65s each) to make internal/cardinality.Selector's
+			// Truncated flag genuinely fire: it only fires once the
+			// fresh∪retained set exceeds MaxKeys (200), which needs at least 5
+			// rotations of its 50-query hot group. A workload with a stable
+			// per-query weight never grows past ~100 kept keys, no matter how
+			// long it runs. 6 rotations (390s) leaves a margin above that
+			// minimum.
 			if _, err := e.Workload("distinct-queries", "--dsn", dsn, "--count", "5000", "--duration", "390s"); err != nil {
 				return fmt.Errorf("workloadctl distinct-queries: %w", err)
 			}

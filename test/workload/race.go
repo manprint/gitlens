@@ -34,7 +34,9 @@ const raceHotRows = 5
 // lockStorm's SELECT...FOR UPDATE — produces instead).
 func race(ctx context.Context, pool *pgxpool.Pool, workers, rows int, duration time.Duration, report *Report) error {
 	done := time.Now().Add(duration)
-	var attempts, conflicts atomic.Int64
+	var succeeded, failed, conflicts atomic.Int64
+	var errOnce sync.Once
+	var firstErr error
 
 	hotRows := raceHotRows
 	if rows < hotRows {
@@ -47,34 +49,17 @@ func race(ctx context.Context, pool *pgxpool.Pool, workers, rows int, duration t
 		go func() {
 			defer wg.Done()
 			for time.Now().Before(done) {
-				attempts.Add(1)
 				id := rand.Intn(hotRows) + 1 //nolint:gosec // deterministic replay via --seed is the point, matching every other workload command's use of the package-level rand source
-
-				start := time.Now()
-				err := func() error {
-					tx, err := pool.Begin(ctx)
-					if err != nil {
-						return err
-					}
-					defer func() { _ = tx.Rollback(ctx) }()
-
-					if _, err := tx.Exec(ctx, "UPDATE race_test SET value = value + 1 WHERE id = $1", id); err != nil {
-						return err
-					}
-
-					// Hold the row's transaction id long enough for a
-					// concurrent worker targeting the same id to actually
-					// block on it, and long enough for ASH's 1s sampling
-					// cadence to have a real chance of catching the wait.
-					time.Sleep(200 * time.Millisecond)
-
-					return tx.Commit(ctx)
-				}()
-
-				if err == nil && time.Since(start) > 250*time.Millisecond {
-					// A commit that took meaningfully longer than the
-					// deliberate 200ms hold itself was waiting on someone
-					// else's uncommitted transaction on the same row.
+				wait, err := raceUpdate(ctx, pool, id)
+				if err != nil {
+					failed.Add(1)
+					errOnce.Do(func() { firstErr = err })
+					continue
+				}
+				succeeded.Add(1)
+				if wait > 50*time.Millisecond {
+					// An UPDATE by primary key takes far less than this unless it
+					// waits for another transaction on the same row.
 					conflicts.Add(1)
 				}
 			}
@@ -83,12 +68,37 @@ func race(ctx context.Context, pool *pgxpool.Pool, workers, rows int, duration t
 
 	wg.Wait()
 
-	report.Succeeded = int(attempts.Load())
-	report.Failed = 0
+	report.Succeeded = int(succeeded.Load())
+	report.Failed = int(failed.Load())
 	report.Details["workers"] = workers
 	report.Details["rows"] = rows
-	report.Details["attempts"] = attempts.Load()
+	report.Details["attempts"] = succeeded.Load() + failed.Load()
 	report.Details["observed_conflicts"] = conflicts.Load()
 
+	if succeeded.Load() == 0 {
+		return firstErr // no transaction ran: there was no contention to observe
+	}
 	return nil
+}
+
+// raceUpdate updates one row, keeps the transaction open, commits, and returns
+// how long the UPDATE took.
+func raceUpdate(ctx context.Context, pool *pgxpool.Pool, id int) (time.Duration, error) {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	start := time.Now()
+	if _, err := tx.Exec(ctx, "UPDATE race_test SET value = value + 1 WHERE id = $1", id); err != nil {
+		return 0, err
+	}
+	wait := time.Since(start)
+
+	// Hold the row's transaction id long enough for a concurrent worker
+	// targeting the same id to actually block on it, and long enough for ASH's
+	// 1s sampling cadence to have a real chance of catching the wait.
+	time.Sleep(200 * time.Millisecond)
+	return wait, tx.Commit(ctx)
 }

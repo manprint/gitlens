@@ -1,7 +1,6 @@
 package harness
 
 import (
-	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -200,7 +199,3 @@ func parseLabelledMetric(exposition, name string) []labelledSample {
 	}
 	return out
 }
-
-// sprintfLike is fmt.Sprintf, kept behind a name so the assertion helpers
-// above stay readable in stack traces.
-func sprintfLike(format string, args ...any) string { return fmt.Sprintf(format, args...) }

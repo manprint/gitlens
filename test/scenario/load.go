@@ -13,8 +13,8 @@ func init() {
 		ID:       "SYS-LOAD-002",
 		Title:    "workloadctl lock-storm --sessions 50",
 		Topology: TopologyStandalone,
-		Covers:   []string{"phase_06.md#5.7", "phase_08.md#7.4", "IDEA.md#4.4"},
-		Expect:   Expectations{Invariants: []string{"I-1", "I-2", "I-3", "I-4"}},
+		Covers:   []string{"phase_06.md#5.7", "phase_08.md#7.4", "IDEA.md#4.4", "I-6"},
+		Expect:   Expectations{Invariants: []string{"I-1", "I-2", "I-3", "I-4", "I-6"}},
 		Run: func(ctx context.Context, e *Env) error {
 			var instanceID string
 			resolveCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
@@ -62,6 +62,9 @@ func init() {
 					return false, err
 				}
 				lastFreshCount = n
+				// Checks held up behind the storm must not add connections. The
+				// stack has one monitored database, "postgres".
+				e.AssertConnectionCeiling(e.T, "pg", 1)
 
 				// lock-storm's own transactions hold their row lock for
 				// only 1ms once granted, so with 50 sessions cycling

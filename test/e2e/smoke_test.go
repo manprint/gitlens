@@ -67,8 +67,8 @@ func init() {
 			// scenario's whole point is that reaching this line at all,
 			// with a live DB and a responding API, already proves the
 			// "starts healthy" half. The "teardown leaves nothing behind"
-			// half is proven by the harness's own t.Cleanup after this test
-			// function returns, not from inside Run.
+			// half is checked by TestSmoke_HarnessStartsHealthy once the
+			// harness's own cleanup has run, not from inside Run.
 			if err := e.API.WaitReadyz(0); err != nil {
 				// WaitReadyz(0) with no time to poll still makes one real
 				// request; a non-2xx here means the stack is not actually
@@ -89,7 +89,14 @@ func TestSmoke_HarnessStartsHealthy(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping E2E smoke test in short mode")
 	}
-	h := harness.Start(t, harness.Config{
+	var h *harness.Harness
+	// Registered before Start, so it runs after the harness tears the stack down.
+	t.Cleanup(func() {
+		if h != nil {
+			h.AssertCleanTeardown(t)
+		}
+	})
+	h = harness.Start(t, harness.Config{
 		Topology:  harness.TopologyStandalone,
 		AgentMode: resolveAgentMode(harness.AgentModeContainer),
 	})

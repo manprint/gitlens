@@ -2,80 +2,84 @@ package main
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// deadlock creates deterministic deadlocks by having pairs of transactions
-// update two rows in opposite order with a WaitGroup barrier between the first
-// and second update to ensure the deadlock happens consistently.
+// deadlock provokes deadlocks for duration, pairs of them in each round, and
+// reports how many PostgreSQL detected.
 func deadlock(ctx context.Context, pool *pgxpool.Pool, pairs int, duration time.Duration, report *Report) error {
 	done := time.Now().Add(duration)
-	deadlockCount := 0
-	attemptCount := 0
+	attempts, detected := 0, 0
 
 	for time.Now().Before(done) {
 		for i := 0; i < pairs; i++ {
-			attemptCount++
-
-			// Two goroutines that will try to create a deadlock by updating
-			// rows in opposite order with synchronization
-			var wg sync.WaitGroup
-			var firstUpdated sync.WaitGroup
-			wg.Add(2)
-			firstUpdated.Add(2)
-
-			// Transaction 1: updates row 1 then row 2
-			go func() {
-				defer wg.Done()
-				tx, err := pool.Begin(ctx)
-				if err != nil {
-					return
-				}
-				defer func() { _ = tx.Rollback(ctx) }()
-
-				_, _ = tx.Exec(ctx, "UPDATE deadlock_test SET value = value + 1 WHERE id = 1")
-				firstUpdated.Done()
-				firstUpdated.Wait() // Wait for both txns to do their first update
-
-				// Small delay to increase chance of deadlock
-				time.Sleep(1 * time.Millisecond)
-
-				_, _ = tx.Exec(ctx, "UPDATE deadlock_test SET value = value + 1 WHERE id = 2")
-				_ = tx.Commit(ctx)
-			}()
-
-			// Transaction 2: updates row 2 then row 1 (opposite order)
-			go func() {
-				defer wg.Done()
-				tx, err := pool.Begin(ctx)
-				if err != nil {
-					return
-				}
-				defer func() { _ = tx.Rollback(ctx) }()
-
-				_, _ = tx.Exec(ctx, "UPDATE deadlock_test SET value = value + 1 WHERE id = 2")
-				firstUpdated.Done()
-				firstUpdated.Wait() // Wait for both txns to do their first update
-
-				// Small delay to increase chance of deadlock
-				time.Sleep(1 * time.Millisecond)
-
-				_, _ = tx.Exec(ctx, "UPDATE deadlock_test SET value = value + 1 WHERE id = 1")
-				_ = tx.Commit(ctx)
-			}()
-
-			wg.Wait()
-			deadlockCount++
+			attempts++
+			found, err := deadlockPair(ctx, pool)
+			if err != nil {
+				return err
+			}
+			if found {
+				detected++
+			}
 		}
 	}
 
-	report.Succeeded = deadlockCount
-	report.Failed = attemptCount - deadlockCount
-	report.Details["pairs_attempted"] = attemptCount
-	report.Details["deadlocks_created"] = deadlockCount
-
+	report.Succeeded = detected
+	report.Failed = attempts - detected
+	report.Details["pairs_attempted"] = attempts
+	report.Details["deadlocks_detected"] = detected
 	return nil
+}
+
+// deadlockPair runs two transactions that update the same two rows in opposite
+// order, with a barrier between the two updates, so each one holds the row the
+// other needs. It reports whether PostgreSQL ended one of them with
+// deadlock_detected; any other error is returned.
+func deadlockPair(ctx context.Context, pool *pgxpool.Pool) (bool, error) {
+	const update = "UPDATE deadlock_test SET value = value + 1 WHERE id = $1"
+	var wg, firstUpdated sync.WaitGroup
+	wg.Add(2)
+	firstUpdated.Add(2)
+
+	run := func(first, second int) error {
+		tx, err := pool.Begin(ctx)
+		if err == nil {
+			defer func() { _ = tx.Rollback(ctx) }()
+			_, err = tx.Exec(ctx, update, first)
+		}
+		// Reported even on failure: the other transaction would otherwise wait
+		// at the barrier for good.
+		firstUpdated.Done()
+		if err != nil {
+			return err
+		}
+		firstUpdated.Wait()
+		if _, err := tx.Exec(ctx, update, second); err != nil {
+			return err
+		}
+		return tx.Commit(ctx)
+	}
+
+	errs := make([]error, 2)
+	go func() { defer wg.Done(); errs[0] = run(1, 2) }()
+	go func() { defer wg.Done(); errs[1] = run(2, 1) }()
+	wg.Wait()
+
+	found := false
+	for _, err := range errs {
+		var pgErr *pgconn.PgError
+		switch {
+		case err == nil:
+		case errors.As(err, &pgErr) && pgErr.Code == "40P01":
+			found = true
+		default:
+			return false, err
+		}
+	}
+	return found, nil
 }

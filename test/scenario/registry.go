@@ -113,6 +113,10 @@ type Env struct {
 	// AssertInvariants runs the global invariant checks (phase_06.md §5.6).
 	// Every scenario must call this at the end, per phase_06.md §5.7.
 	AssertInvariants func(t *testing.T)
+	// AssertConnectionCeiling checks I-6 on a monitored service: the agent holds
+	// no more connections to it than it may with that many monitored databases.
+	// It is a snapshot, so call it while the load runs.
+	AssertConnectionCeiling func(t *testing.T, service string, databases int)
 	// KillServerReplica terminates exactly one scaled server container. L3
 	// alert tests use it to exercise advisory-lock failover.
 	KillServerReplica func() error

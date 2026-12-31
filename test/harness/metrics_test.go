@@ -1,6 +1,7 @@
 package harness
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -15,13 +16,13 @@ type spyT struct {
 
 func (s *spyT) Helper() {}
 func (s *spyT) Logf(format string, args ...any) {
-	s.logs = append(s.logs, sprintfLike(format, args...))
+	s.logs = append(s.logs, fmt.Sprintf(format, args...))
 }
 func (s *spyT) Errorf(format string, args ...any) {
-	s.errors = append(s.errors, sprintfLike(format, args...))
+	s.errors = append(s.errors, fmt.Sprintf(format, args...))
 }
 func (s *spyT) Fatalf(format string, args ...any) {
-	s.fatals = append(s.fatals, sprintfLike(format, args...))
+	s.fatals = append(s.fatals, fmt.Sprintf(format, args...))
 }
 
 const healthyExposition = `# HELP pglens_series_total distinct metric series currently tracked for the instance (I-8 cardinality budget)

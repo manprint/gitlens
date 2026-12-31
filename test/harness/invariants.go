@@ -5,6 +5,7 @@ package harness
 import (
 	"context"
 	"fmt"
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -297,18 +298,25 @@ func assertNoNegativeRates(ctx context.Context, t TestingT, pool *pgxpool.Pool) 
 	})
 }
 
-// assertNoOrphanMetrics backs I-4: every instance_id in every metric table
-// resolves to an existing instances row.
+// assertNoOrphanMetrics backs I-4: every instance_id in every hypertable
+// resolves to an existing instances row. The tables come from the catalog, so
+// one that a later migration adds is checked too.
 func assertNoOrphanMetrics(ctx context.Context, t TestingT, pool *pgxpool.Pool) {
 	t.Helper()
-	tables := []string{"metrics", "metrics_statements", "metrics_ash", "metrics_replication"}
+	tables, err := instanceHypertables(ctx, pool)
+	if err != nil {
+		t.Fatalf("I-4: list the hypertables: %v", err)
+	}
+	if len(tables) == 0 {
+		t.Fatalf("I-4: the store has no hypertable with an instance_id: nothing was checked")
+	}
 	for _, table := range tables {
 		rows, err := pool.Query(ctx, fmt.Sprintf(`
 			SELECT DISTINCT m.instance_id
 			  FROM %s m
 			  LEFT JOIN instances i ON i.instance_id = m.instance_id
 			 WHERE i.instance_id IS NULL
-			 LIMIT 20`, table))
+			 LIMIT 20`, pgx.Identifier{table}.Sanitize()))
 		if err != nil {
 			t.Fatalf("I-4 (%s): query failed: %v", table, err)
 		}
@@ -318,6 +326,22 @@ func assertNoOrphanMetrics(ctx context.Context, t TestingT, pool *pgxpool.Pool) 
 		})
 		rows.Close()
 	}
+}
+
+// instanceHypertables lists the hypertables of the store that have an
+// instance_id column.
+func instanceHypertables(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
+	rows, err := pool.Query(ctx, `
+		SELECT h.hypertable_name
+		  FROM timescaledb_information.hypertables h
+		  JOIN information_schema.columns c
+		    ON c.table_schema = h.hypertable_schema AND c.table_name = h.hypertable_name AND c.column_name = 'instance_id'
+		 WHERE h.hypertable_schema = current_schema()
+		 ORDER BY 1`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // assertClusterIDStable backs I-1: cluster_id never changes for a cluster
@@ -344,36 +368,49 @@ func assertClusterIDStable(ctx context.Context, t TestingT, pool *pgxpool.Pool) 
 	})
 }
 
-// AssertConnectionCeiling backs I-6: the agent never holds more than
-// maxConnsPerInstance connections to a monitored instance. This is a
-// point-in-time snapshot via pg_stat_activity, not a true peak-during-run
-// sample — a scenario asserting this meaningfully must call it while load is
-// active, not only at teardown.
-func AssertConnectionCeiling(ctx context.Context, t *testing.T, monitoredPool *pgxpool.Pool, maxConnsPerInstance int) {
+// connectionCeiling is what README.md promises for one monitored instance: 4
+// connections to the DSN's own database, and 2 to each monitored one.
+func connectionCeiling(databases int) int { return 4 + 2*databases }
+
+// AssertConnectionCeiling backs I-6: with that many monitored databases, the
+// agent holds no more connections to a monitored instance than
+// connectionCeiling allows. This is a point-in-time snapshot of
+// pg_stat_activity, not a true peak-during-run sample: a scenario must call it
+// while load is active, not only at teardown.
+//
+// The agent is recognized by its role, since a pooled connection carries the
+// "pglens/..." application name only once a check has used it.
+func AssertConnectionCeiling(ctx context.Context, t TestingT, monitoredPool *pgxpool.Pool, databases int) {
 	t.Helper()
 	var n int
 	err := monitoredPool.QueryRow(ctx,
-		`SELECT count(*) FROM pg_stat_activity WHERE application_name LIKE 'pglens/%'`).Scan(&n)
+		`SELECT count(*) FROM pg_stat_activity WHERE usename LIKE 'pglens%' OR application_name LIKE 'pglens/%'`).Scan(&n)
 	if err != nil {
 		t.Fatalf("I-6: query pg_stat_activity failed: %v", err)
 	}
-	if n > maxConnsPerInstance {
-		t.Errorf("I-6: connection ceiling violated: %d pglens/%% backends open, ceiling is %d", n, maxConnsPerInstance)
+	if ceiling := connectionCeiling(databases); n > ceiling {
+		t.Errorf("I-6: connection ceiling violated: %d agent backends open, ceiling is %d", n, ceiling)
 	}
 }
 
-// AssertCleanTeardown backs the "no container/volume/network survives"
-// check. Unlike the other invariants it only makes sense to run after
-// cleanup() has completed, not from inside AssertInvariants — call it after
-// the harness's own teardown (e.g. by wrapping Start's t.Cleanup) if a
-// scenario needs to prove it explicitly.
+// AssertCleanTeardown proves that no container, volume or network of the stack
+// survives. Unlike the other invariants it only makes sense once cleanup() has
+// run, so a test registers it with t.Cleanup before it calls Start (cleanups
+// run last registered first).
 func (h *Harness) AssertCleanTeardown(t *testing.T) {
 	t.Helper()
-	out, err := h.composeOutput("ps", "-a", "--format", "{{.Names}}")
-	if err != nil {
-		t.Fatalf("clean-teardown check: docker compose ps failed: %v", err)
-	}
-	if out != "" {
-		t.Errorf("clean teardown violated: containers still present for project %s:\n%s", h.projectName, out)
+	label := "label=com.docker.compose.project=" + h.projectName
+	for _, args := range [][]string{
+		{"ps", "-a", "--filter", label, "--format", "container {{.Names}}"},
+		{"volume", "ls", "--filter", label, "--format", "volume {{.Name}}"},
+		{"network", "ls", "--filter", label, "--format", "network {{.Name}}"},
+	} {
+		out, err := exec.Command("docker", args...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("clean-teardown check: docker %s: %v, output: %s", args[0], err, out)
+		}
+		if left := strings.TrimSpace(string(out)); left != "" {
+			t.Errorf("clean teardown violated: project %s left behind:\n%s", h.projectName, left)
+		}
 	}
 }

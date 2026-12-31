@@ -66,8 +66,8 @@ func (t Latency) toxicAttrs() map[string]interface{} {
 	}
 }
 
-// Timeout simulates a connection timeout (black hole).
-// The connection is accepted but never responds.
+// Timeout is a black hole: the connection is accepted, and nothing sent over
+// it arrives.
 type Timeout struct {
 }
 
@@ -77,7 +77,7 @@ func (t Timeout) toxicType() string {
 
 func (t Timeout) toxicAttrs() map[string]interface{} {
 	return map[string]interface{}{
-		"timeout": int64(0), // 0 = immediate timeout
+		"timeout": int64(0), // 0: the connection stays open, without data, until the toxic is removed
 	}
 }
 

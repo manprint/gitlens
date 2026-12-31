@@ -80,19 +80,43 @@ func printReport(r Report) {
 	fmt.Println(string(data))
 }
 
+// openPool connects with room for sessions connections at once. pgxpool's own
+// limit is the larger of 4 and the number of CPUs, so on a small runner most of
+// the sessions a command promises would wait in the client instead of in
+// PostgreSQL. 0 keeps that limit, for the commands that promise no number.
+func openPool(ctx context.Context, dsn string, sessions int) (*pgxpool.Pool, error) {
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		return nil, err
+	}
+	if sessions > 0 {
+		cfg.MaxConns = int32(sessions) //nolint:gosec // a session count from the command line
+	}
+	return pgxpool.NewWithConfig(ctx, cfg)
+}
+
+// createTable recreates a workload's own table with ids 1 to rows.
+func createTable(ctx context.Context, pool *pgxpool.Pool, name string, rows int) error {
+	_, err := pool.Exec(ctx, fmt.Sprintf(`
+		DROP TABLE IF EXISTS %[1]s CASCADE;
+		CREATE TABLE %[1]s (id INT PRIMARY KEY, value INT);
+		INSERT INTO %[1]s SELECT i, 0 FROM generate_series(1, %[2]d) i`, name, rows))
+	return err
+}
+
 // cmdDeadlock creates deterministic deadlocks by having pairs of transactions
 // update two rows in opposite order with a WaitGroup barrier to ensure timing.
 func cmdDeadlock(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("deadlock", flag.ContinueOnError)
 	dsn := fs.String("dsn", os.Getenv("PGLENS_TEST_DSN"), "PostgreSQL connection string")
-	pairs := fs.Int("pairs", 10, "number of deadlock pairs to create")
-	duration := fs.Duration("duration", 30*time.Second, "how long to run")
+	pairs := fs.Int("pairs", 10, "number of deadlocks to provoke in each round")
+	duration := fs.Duration("duration", 30*time.Second, "how long to keep starting rounds")
 	seed := fs.Int64("seed", time.Now().UnixNano(), "random seed")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 
-	pool, err := pgxpool.New(ctx, *dsn)
+	pool, err := openPool(ctx, *dsn, 2)
 	if err != nil {
 		return err
 	}
@@ -101,27 +125,10 @@ func cmdDeadlock(ctx context.Context, args []string) error {
 	report := newReport("deadlock", *seed)
 	rand.Seed(*seed) //nolint:staticcheck // deterministic replay via --seed is the point; threading a *rand.Rand through every workload helper is not worth it for a test-only tool
 
-	// Create test table
-	_, err = pool.Exec(ctx, `
-		DROP TABLE IF EXISTS deadlock_test CASCADE;
-		CREATE TABLE deadlock_test (
-			id INT PRIMARY KEY,
-			value INT
-		)
-	`)
-	if err != nil {
+	if err := createTable(ctx, pool, "deadlock_test", 2); err != nil {
 		return err
 	}
 
-	// Insert rows
-	for i := 1; i <= 2; i++ {
-		_, err = pool.Exec(ctx, "INSERT INTO deadlock_test (id, value) VALUES ($1, 0)", i)
-		if err != nil {
-			return err
-		}
-	}
-
-	// Run deadlock generator
 	err = deadlock(ctx, pool, *pairs, *duration, &report)
 	if err != nil {
 		return err
@@ -144,7 +151,7 @@ func cmdLockStorm(ctx context.Context, args []string) error {
 		return err
 	}
 
-	pool, err := pgxpool.New(ctx, *dsn)
+	pool, err := openPool(ctx, *dsn, *sessions)
 	if err != nil {
 		return err
 	}
@@ -153,20 +160,7 @@ func cmdLockStorm(ctx context.Context, args []string) error {
 	report := newReport("lock-storm", *seed)
 	rand.Seed(*seed) //nolint:staticcheck // deterministic replay via --seed is the point; threading a *rand.Rand through every workload helper is not worth it for a test-only tool
 
-	// Create test table
-	_, err = pool.Exec(ctx, `
-		DROP TABLE IF EXISTS lockstorm_test CASCADE;
-		CREATE TABLE lockstorm_test (
-			id INT PRIMARY KEY,
-			value INT
-		)
-	`)
-	if err != nil {
-		return err
-	}
-
-	_, err = pool.Exec(ctx, "INSERT INTO lockstorm_test (id, value) VALUES (1, 0)")
-	if err != nil {
+	if err := createTable(ctx, pool, "lockstorm_test", 1); err != nil {
 		return err
 	}
 
@@ -191,7 +185,7 @@ func cmdSlowQuery(ctx context.Context, args []string) error {
 		return err
 	}
 
-	pool, err := pgxpool.New(ctx, *dsn)
+	pool, err := openPool(ctx, *dsn, *count)
 	if err != nil {
 		return err
 	}
@@ -220,7 +214,7 @@ func cmdIdleInTxn(ctx context.Context, args []string) error {
 		return err
 	}
 
-	pool, err := pgxpool.New(ctx, *dsn)
+	pool, err := openPool(ctx, *dsn, *sessions)
 	if err != nil {
 		return err
 	}
@@ -243,13 +237,13 @@ func cmdDistinctQueries(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("distinct-queries", flag.ContinueOnError)
 	dsn := fs.String("dsn", os.Getenv("PGLENS_TEST_DSN"), "PostgreSQL connection string")
 	count := fs.Int("count", 5000, "number of distinct queries to execute")
-	duration := fs.Duration("duration", 0, "keep re-executing all --count queries for this long (0 = run once)")
+	duration := fs.Duration("duration", 0, "start a new group of heavier queries every 65s for this long (0 = none)")
 	seed := fs.Int64("seed", time.Now().UnixNano(), "random seed")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 
-	pool, err := pgxpool.New(ctx, *dsn)
+	pool, err := openPool(ctx, *dsn, 0)
 	if err != nil {
 		return err
 	}
@@ -281,7 +275,11 @@ func cmdOLTP(ctx context.Context, args []string) error {
 		return err
 	}
 
-	pool, err := pgxpool.New(ctx, *dsn)
+	if *tps <= 0 {
+		return fmt.Errorf("--tps must be above 0, got %d", *tps)
+	}
+
+	pool, err := openPool(ctx, *dsn, 0)
 	if err != nil {
 		return err
 	}
@@ -290,24 +288,8 @@ func cmdOLTP(ctx context.Context, args []string) error {
 	report := newReport("oltp", *seed)
 	rand.Seed(*seed) //nolint:staticcheck // deterministic replay via --seed is the point; threading a *rand.Rand through every workload helper is not worth it for a test-only tool
 
-	// Create test table
-	_, err = pool.Exec(ctx, `
-		DROP TABLE IF EXISTS oltp_test CASCADE;
-		CREATE TABLE oltp_test (
-			id INT PRIMARY KEY,
-			value INT
-		)
-	`)
-	if err != nil {
+	if err := createTable(ctx, pool, "oltp_test", oltpRows); err != nil {
 		return err
-	}
-
-	// Insert initial rows
-	for i := 1; i <= 100; i++ {
-		_, err = pool.Exec(ctx, "INSERT INTO oltp_test (id, value) VALUES ($1, 0)", i)
-		if err != nil {
-			return err
-		}
 	}
 
 	err = oltp(ctx, pool, *tps, *duration, &report)
@@ -333,16 +315,7 @@ func cmdRace(ctx context.Context, args []string) error {
 		return err
 	}
 
-	poolCfg, err := pgxpool.ParseConfig(*dsn)
-	if err != nil {
-		return err
-	}
-	// The race workload is explicitly a 20-session contention generator.
-	// pgxpool's default limit is only a handful of connections on CI
-	// runners, which serializes most workers in the client and makes
-	// ClientRead outnumber the transactionid waits we intend to produce.
-	poolCfg.MaxConns = int32(*workers)
-	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
+	pool, err := openPool(ctx, *dsn, *workers)
 	if err != nil {
 		return err
 	}
@@ -351,24 +324,8 @@ func cmdRace(ctx context.Context, args []string) error {
 	report := newReport("race", *seed)
 	rand.Seed(*seed) //nolint:staticcheck // deterministic replay via --seed is the point; threading a *rand.Rand through every workload helper is not worth it for a test-only tool
 
-	// Create test table
-	_, err = pool.Exec(ctx, `
-		DROP TABLE IF EXISTS race_test CASCADE;
-		CREATE TABLE race_test (
-			id INT PRIMARY KEY,
-			value INT
-		)
-	`)
-	if err != nil {
+	if err := createTable(ctx, pool, "race_test", *rows); err != nil {
 		return err
-	}
-
-	// Insert initial rows
-	for i := 1; i <= *rows; i++ {
-		_, err = pool.Exec(ctx, "INSERT INTO race_test (id, value) VALUES ($1, 0)", i)
-		if err != nil {
-			return err
-		}
 	}
 
 	err = race(ctx, pool, *workers, *rows, *duration, &report)

@@ -397,9 +397,6 @@ exec gosu postgres postgres
 	return primaryPG, standbyPG
 }
 
-// setupRoles creates the permission tiers the integration tests connect as.
-// It stops at the first statement that fails: a half-applied setup would have
-// the permission tests check a privilege set other than the one they name.
 // queryIDFlags turns on query IDs in core. compute_query_id exists from
 // PostgreSQL 14; on 13 pg_stat_statements computes them itself and the server
 // refuses to start with an unknown setting.
@@ -410,12 +407,12 @@ func queryIDFlags(major int) []string {
 	return []string{"-c", "compute_query_id=on"}
 }
 
-// readAllDataRole is the tier-1 role: pg_read_all_data from PostgreSQL 14, and
-// on 13 the group role deploy/sql/monitoring_user.sql creates in its place.
 // ReadAllData names the tier 1 read role of this instance: pg_read_all_data,
 // or its stand-in on PostgreSQL 13.
 func (p *PG) ReadAllData() string { return readAllDataRole(p.Major) }
 
+// readAllDataRole is the tier 1 role: pg_read_all_data from PostgreSQL 14, and
+// on 13 the group role deploy/sql/monitoring_user.sql creates in its place.
 func readAllDataRole(major int) string {
 	if major < 14 {
 		return "pglens_read_all_data"
@@ -445,6 +442,9 @@ func readAllDataStandIn(major int) []string {
 	}
 }
 
+// setupRoles creates the permission tiers the integration tests connect as.
+// It stops at the first statement that fails: a half-applied setup would have
+// the permission tests check a privilege set other than the one they name.
 func setupRoles(ctx context.Context, pool *pgxpool.Pool, major int) error {
 	// Create test roles for permission tiers.
 	// All passwords are 'test'.

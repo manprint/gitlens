@@ -147,11 +147,8 @@ func TestFull_PgPausedTreatedAsUnreachable(t *testing.T) {
 // TestFull_BufferFillsAndDropsWithoutCrashing runs SYS-AGENT-003
 // (test/scenario/agent.go) — a real (tiny) tmpfs genuinely fills from
 // ordinary agent traffic while the server is down; asserts
-// buffer_stats.dropped grows, the agent never crashes, and PostgreSQL is
-// unaffected. Deliberately does NOT assert the backlog ever drains once the
-// server is back — see the scenario's own comment (V001-F12, STATE.md §9):
-// once a buffer this small hits real ENOSPC, it can never accept another
-// write until the agent process itself restarts.
+// buffer_stats.dropped grows, the agent never crashes, PostgreSQL is
+// unaffected, and new samples arrive once the server is back.
 func TestFull_BufferFillsAndDropsWithoutCrashing(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping E2E test in short mode")
@@ -211,8 +208,7 @@ func TestFull_LockStormActivityKeepsAdvancing(t *testing.T) {
 }
 
 // TestFull_RaceTransactionIDContention runs SYS-LOAD-005
-// (test/scenario/ash.go) — workloadctl race --workers 20 --rows 100 (a new
-// test/workload subcommand, since 'race' did not previously exist) creates
+// (test/scenario/ash.go) — workloadctl race --workers 20 --rows 100 creates
 // UPDATE-UPDATE contention on a shared row pool; asserts the dominant ASH
 // wait event is Lock/transactionid and avg_active_sessions rises above 5.
 func TestFull_RaceTransactionIDContention(t *testing.T) {
@@ -227,18 +223,12 @@ func TestFull_RaceTransactionIDContention(t *testing.T) {
 
 // TestFull_AgentModeBinaryReachesServer proves phase_06.md's own minimum
 // AgentModeBinary criterion directly: "all three AGENT_MODE values bring up
-// a stack whose agent reaches the server." AgentModeBinary's compose
-// fragment (agent-binary.yml) deliberately defines no pglens-agent service —
-// until this session, nothing ever actually spawned the agent binary as a
-// host subprocess in this mode, so the agent simply never ran and no
-// scenario ever noticed because every existing scenario uses
-// AgentModeContainer. This does not attempt phase_06.md's larger,
-// not-yet-built vision of running the WHOLE suite under both AGENT_MODE
-// values via a CI matrix (no such wiring exists in the Makefile or test
-// code) — it verifies the underlying capability genuinely works: a real
-// `go build`-produced pglens-agent binary, run with `os/exec` against the
-// stack's published ports, registers an instance with the server exactly
-// like the containerized agent does.
+// a stack whose agent reaches the server." AgentModeBinary's compose fragment
+// (agent-binary.yml) defines no pglens-agent service: the harness builds the
+// binary and runs it with os/exec against the stack's published ports, and it
+// must register an instance exactly like the containerized agent does. This
+// test always uses that mode; the rest of the suite follows AGENT_MODE
+// (make test-e2e-matrix, and the matrix in .github/workflows/e2e.yml).
 func TestFull_AgentModeBinaryReachesServer(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping E2E test in short mode")

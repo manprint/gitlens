@@ -49,9 +49,8 @@ func init() {
 
 			// Polled, not a one-shot count: the `instances` row updates on
 			// any push (including a bare re-registration), but an actual
-			// metric sample needs the next scheduled check tick — activity/
-			// instance_info run every 10s (plus jitter) on their own
-			// hardcoded DefaultInterval(), so a single immediate query here
+			// metric sample needs the next scheduled check tick, an
+			// interval plus jitter away, so a single immediate query here
 			// raced the agent's own scheduler and failed on a fresh restart
 			// where the very first push after coming back up carries no
 			// results yet.
@@ -154,22 +153,15 @@ func init() {
 		Covers:   []string{"phase_06.md#5.7", "I-7"},
 		Expect:   Expectations{Invariants: []string{"I-1", "I-2", "I-3", "I-4"}},
 		Run: func(ctx context.Context, e *Env) error {
-			// phase_06.md specifies a 16 MiB tmpfs. internal/agent/buffer's
-			// segments roll at a hardcoded 8 MiB (not configurable), so 16
-			// MiB was clearly sized to exercise 2 segment rolls before real
-			// ENOSPC — but the agent's own check intervals are NOT
-			// configurable (V001-F09; only `checks.ash.enabled` is a real
-			// config consumer), so real envelope data accrues at whatever
-			// rate the fixed check cadence produces it. Filling 16 MiB
-			// would take too long for a testable window. `agent-container-
-			// tiny-buffer.yml` therefore uses a 2 MiB tmpfs instead — 8x
-			// smaller and below one segment roll, still holding the first
-			// ~300 KiB envelopes, same exact code path (real ENOSPC on a real
-			// filesystem -> buffer.Buffer.handleWriteError ->
-			// BufferFull=true -> every subsequent Queue() drops and counts),
-			// fillable in about a minute of real agent traffic. A
-			// deliberate, documented correction to the plan's literal size,
-			// not a fake/synthetic trigger.
+			// phase_06.md specifies a 16 MiB tmpfs. A segment is 8 MiB when
+			// max_size allows it, so 16 MiB would exercise two segment rolls
+			// before ENOSPC, but filling it takes too long for a test window.
+			// agent-container-tiny-buffer.yml uses 2 MiB: below one segment,
+			// still room for the first ~300 KiB envelopes, the same code path
+			// (ENOSPC on a real filesystem, every Queue() dropped and counted),
+			// and full within about a minute of agent traffic. It is also the
+			// hardest case for the recovery below, because the one segment on
+			// the volume is the active one.
 			resolveCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			defer cancel()
 			if err := poll(resolveCtx, 2*time.Second, func(ctx context.Context) (bool, error) {
@@ -213,35 +205,28 @@ func init() {
 				return fmt.Errorf("PostgreSQL unreachable while the agent's buffer was full: %w", err)
 			}
 
-			// phase_06.md's own spec for this scenario ends here: dropped
-			// grows, the agent doesn't crash, PostgreSQL is unaffected, the
-			// host disk doesn't fill. It does NOT require the backlog to
-			// drain once the server comes back — and live investigation
-			// (a manual debug stack, watching buffer_stats every 15s across
-			// a full run) found that requirement is not just slow but
-			// structurally unreachable here: buffer.Buffer's size/age-based
-			// eviction (the only thing that ever frees space) requires a
-			// SECOND segment to exist before it can delete the first one,
-			// but segments only roll at a hardcoded 8 MiB — far above any
-			// tmpfs small enough to fill in a testable window — so a small
-			// buffer that hits real ENOSPC latches BufferFull permanently
-			// (Append() checks it first and returns immediately, never
-			// reaching the write that would clear it) and can never accept
-			// another envelope until the agent process itself restarts.
-			// acked froze at a fixed count the instant ENOSPC first hit and
-			// stayed there for a full 10-minute observation while dropped
-			// climbed monotonically — not a bug to route around here (a
-			// real gap, worth its own investigation outside this test: the
-			// 8 MiB segment-roll threshold should probably scale with the
-			// configured buffer size, not be a fixed constant). Restarting
-			// the server is still worth doing (proves the agent doesn't
-			// error out reconnecting, and lets the harness's own teardown
-			// query the API cleanly), just not asserted as a recovery.
+			// phase_06.md ends here. The recovery is asserted as well: once the
+			// server is back the backlog is delivered, and the space it held has
+			// to serve new envelopes. The buffer used to keep the delivered
+			// segment, because it was the active one, and dropped everything
+			// from the first ENOSPC until the agent restarted. The envelope in
+			// flight retries with a backoff of up to a minute, so the wait is
+			// longer than the drain itself.
 			if err := e.Compose("start", "pglens-server"); err != nil {
 				return fmt.Errorf("restart pglens-server: %w", err)
 			}
-			if _, err := e.AgentHealthz(); err != nil {
-				return fmt.Errorf("agent /healthz errored after the server restarted (must never crash, even permanently full): %w", err)
+			backTS := time.Now().UTC()
+			recoverCtx, cancel3 := context.WithTimeout(ctx, 4*time.Minute)
+			defer cancel3()
+			if err := poll(recoverCtx, 3*time.Second, func(ctx context.Context) (bool, error) {
+				if _, err := e.AgentHealthz(); err != nil {
+					return false, fmt.Errorf("agent /healthz errored after the server restarted (must never crash, even with a full buffer): %w", err)
+				}
+				var n int
+				err := e.DB.QueryRow(ctx, `SELECT count(*) FROM metrics WHERE ts >= $1`, backTS).Scan(&n)
+				return err == nil && n > 0, err
+			}); err != nil {
+				return fmt.Errorf("no sample taken after the server came back ever arrived: the full buffer never took a new envelope: %w", err)
 			}
 
 			e.AssertInvariants(e.T)

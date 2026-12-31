@@ -69,12 +69,9 @@ func init() {
 			// surfacing anywhere else. The samples prove each check worked
 			// once; the counter block after the polls proves it stayed clean.
 			// Polled, not a one-shot count: each check runs on its own
-			// hardcoded DefaultInterval() (activity 10s, database_stats
-			// 30s — the agent config's per-check `interval:` override is
-			// parsed but never actually consulted by the scheduler, a real
-			// gap STATE.md §8 records), plus scheduling jitter, plus
-			// database_stats needs two raw observations before its first
-			// rate exists at all.
+			// interval (test/fixtures/agent-standalone.yaml, or the check's
+			// default) plus scheduling jitter, and database_stats needs two
+			// raw observations before its first rate exists at all.
 			backendsCtx, cancel2 := context.WithTimeout(ctx, 30*time.Second)
 			defer cancel2()
 			if err := poll(backendsCtx, 3*time.Second, func(ctx context.Context) (bool, error) {
@@ -100,8 +97,7 @@ func init() {
 			// The baseline is taken once the first samples have landed, which
 			// keeps startup noise outside the window. The window closes when
 			// each mandatory check has completed one more scrape, so it covers
-			// at least one scrape of each: activity and instance_info run every
-			// 10s and database_stats every 30s.
+			// at least one scrape of each.
 			okBefore, errsBefore, err := scrapeCheckCounters(e)
 			if err != nil {
 				return fmt.Errorf("baseline check counters: %w", err)

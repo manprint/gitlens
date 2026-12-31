@@ -556,7 +556,7 @@ func (h *Harness) AssertInvariants(t *testing.T) {
 	AssertDBInvariants(context.Background(), t, h.DB(t))
 	//   I-3  stessa (series_id, ts) mai inserita due volte
 	//   I-2  nessun rate negativo (un rate negativo = reset detection rotta)
-	//   I-4  nessun instance_id orfano in metrics/statements/ash/replication
+	//   I-4  nessun instance_id orfano in nessuna hypertable
 	//   I-1  nessun evento cluster_id_changed: il cluster_id non cambia mai
 	h.AssertServerMetricInvariants(t, DefaultMetricBudget())
 	//   I-8  pglens_series_total sotto budget per ogni istanza
@@ -614,7 +614,9 @@ abbassare i tetti è una decisione da prendere su misure di uno stack più grand
 
 `AssertConnectionCeiling` (I-6) resta una chiamata esplicita, perché è uno
 snapshot puntuale di `pg_stat_activity`: ha senso solo mentre il carico è
-attivo, non a teardown.
+attivo, non a teardown. La fa `SYS-LOAD-002` durante tutta la lock-storm. Allo
+stesso modo `AssertCleanTeardown` ha senso solo dopo il teardown: la fa
+`TestSmoke_HarnessStartsHealthy`.
 
 L'invariante "nessuna goroutine orfana" non è qui: richiede uno snapshot a
 inizio run che questa singola chiamata di fine scenario non possiede.
@@ -843,7 +845,7 @@ Il catalogo è generato dai `Register` in `test/scenario/` e dalle registrazioni
 | `SYS-ASH-001` | ASH conservation end to end: idle instance, then 10 known sessions | standalone |  | phase_08.md#7.2, phase_08.md#7.4 |
 | `SYS-ASH-002` | ASH disabled in configuration | standalone |  | phase_08.md#7.4 |
 | `SYS-DEADLOCK-001` | PostgreSQL deadlock increments the database counter once | standalone |  | phase_10.md#9.3, IDEA.md#5 |
-| `SYS-LOAD-002` | workloadctl lock-storm --sessions 50 | standalone |  | phase_06.md#5.7, phase_08.md#7.4, IDEA.md#4.4 |
+| `SYS-LOAD-002` | workloadctl lock-storm --sessions 50 | standalone |  | phase_06.md#5.7, phase_08.md#7.4, IDEA.md#4.4, I-6 |
 | `SYS-LOAD-003` | workloadctl slow-query --sleep 30s --count 3: ASH and pg_stat_statements agree | standalone | sì | phase_08.md#7.4 |
 | `SYS-LOAD-005` | workloadctl race --workers 20 --rows 100: transactionid contention | standalone |  | phase_08.md#7.4 |
 | `SYS-LOAD-008` | workloadctl distinct-queries --count 5000: cardinality budget holds | standalone | sì | phase_06.md#5.7, I-8 |
@@ -894,28 +896,28 @@ Questi ID compaiono nei piani ma non hanno ancora un `Register`, quindi non sono
 
 ## 9. Generatore di carico e guasti
 
-`test/workload/` è un binario Go (`workloadctl`) che produce patologie **deterministiche** e verificabili.
+`test/workload/` è un binario Go (`workloadctl`) che produce patologie **deterministiche** e verificabili. Il DSN viene da `--dsn` o da `PGLENS_TEST_DSN`; ogni comando accetta anche `--seed`.
 
 ```bash
-workloadctl deadlock     --dsn … --pairs 10 --duration 30s
-workloadctl lock-storm   --dsn … --sessions 50 --table t --duration 20s
-workloadctl slow-query   --dsn … --sleep 30s --count 3
-workloadctl idle-in-txn  --dsn … --sessions 5 --hold 10m
-workloadctl race         --dsn … --workers 20 --rows 100 --isolation repeatable-read
-workloadctl bloat        --dsn … --table t --updates 500000
-workloadctl distinct-queries --dsn … --count 5000
-workloadctl oltp         --dsn … --tps 200 --duration 5m   # rumore di fondo realistico
+workloadctl deadlock         --dsn … --pairs 10 --duration 30s
+workloadctl lock-storm       --dsn … --sessions 50 --hold 1ms --duration 20s
+workloadctl slow-query       --dsn … --sleep 30s --count 3 [--plan-safe]
+workloadctl idle-in-txn      --dsn … --sessions 5 --hold 2m
+workloadctl race             --dsn … --workers 20 --rows 100 --duration 20s
+workloadctl distinct-queries --dsn … --count 5000 --duration 390s
+workloadctl oltp             --dsn … --tps 200 --duration 60s   # rumore di fondo realistico
 ```
 
 **Note di implementazione che contano:**
 
+- **Sessioni vere.** Un comando che promette N sessioni apre un pool di N connessioni. Il limite predefinito di pgxpool è il maggiore tra 4 e il numero di CPU: su un runner piccolo le altre sessioni aspetterebbero nel client, e PostgreSQL non vedrebbe la contesa.
 - **`deadlock`**: due transazioni che aggiornano due righe in ordine opposto, con barriera di sincronizzazione tra le goroutine. Senza la barriera il deadlock si verifica in modo intermittente e il test diventa flaky.
-- **`distinct-queries`**: per ottenere 5000 `queryid` distinti servono query **strutturalmente** diverse — `pg_stat_statements` normalizza i letterali, quindi `SELECT 1`, `SELECT 2`… collassano in un solo id. Il generatore emette espressioni di lunghezza crescente (`SELECT 1+1`, `SELECT 1+1+1`, …): parse tree diversi, id distinti garantiti su **tutte** le versioni supportate. (Le liste `IN` di lunghezza variabile non vanno bene: PG18 le comprime.)
-- **`race`**: worker concorrenti in `REPEATABLE READ` sulle stesse righe → errori di serializzazione + attese di lock reali, non simulate.
-- **`bloat`**: `ALTER TABLE … SET (autovacuum_enabled = false)` prima degli UPDATE, altrimenti autovacuum ripulisce e il test non osserva nulla.
-- **`oltp`**: usa `pgbench` con uno script custom quando basta; il binario Go serve dove serve controllo fine sulla concorrenza.
+- **`lock-storm`**: tutte le sessioni fanno `SELECT … FOR UPDATE` sulla stessa riga; `--hold` è quanto a lungo ciascuna la tiene.
+- **`race`**: worker concorrenti che aggiornano poche righe calde e tengono aperta la transazione → attese `Lock`/`transactionid` reali, non simulate. `--rows` è la dimensione della tabella, non il numero di righe contese.
+- **`distinct-queries`**: per ottenere 5000 `queryid` distinti servono query **strutturalmente** diverse — `pg_stat_statements` normalizza i letterali, quindi `SELECT 1`, `SELECT 2`… collassano in un solo id. Il generatore emette espressioni di lunghezza crescente (`SELECT 1+1`, `SELECT 1+1+1`, …): parse tree diversi, id distinti garantiti su **tutte** le versioni supportate. (Le liste `IN` di lunghezza variabile non vanno bene: PG18 le comprime.) Con `--duration` parte un gruppo di query più pesanti ogni 65 s.
+- **`oltp`**: transazioni brevi, 70% letture, al ritmo di `--tps`. Il binario non usa `pgbench`.
 
-Ogni comando emette su stdout un **report JSON** (quanti deadlock effettivi, quanti errori di serializzazione, quante query distinte): il test asserisce sul report, non sulla speranza che il carico abbia funzionato.
+Ogni comando emette su stdout un **report JSON** con `succeeded`, `failed` e i dettagli del comando (`deadlocks_detected`, `max_wait_ms`, `observed_conflicts`, …). I conteggi sono quelli osservati, non quelli richiesti: `deadlock` conta gli errori `40P01`, e un comando di contesa in cui nessuna transazione riesce esce con errore. Li verificano `INT-WL-002`…`INT-WL-006`.
 
 **Wraparound XID:** consumare un miliardo di transazioni non è praticabile in CI. Si testa la **logica** dell'advisor a L1 con `xid_age` iniettato, e si dichiara nei limiti noti che la soglia di wraparound non è verificata end-to-end.
 

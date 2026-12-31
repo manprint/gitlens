@@ -5,6 +5,7 @@ package e2e
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -223,6 +224,30 @@ func TestInvariant_I4_OrphanMetricDetected(t *testing.T) {
 	spy := &spyT{T: t}
 	harness.AssertDBInvariants(ctx, spy, pool)
 	require.True(t, spy.failed, "expected I-4 to report the orphan instance_id")
+	require.Contains(t, strings.Join(spy.messages, "\n"), "I-4: orphan instance_id in metrics ")
+}
+
+// TestInvariant_I4_CoversEveryHypertable plants the orphan in a table that a
+// late migration added: the check takes its tables from the catalog, not from a
+// list that stays behind.
+func TestInvariant_I4_CoversEveryHypertable(t *testing.T) {
+	pool, instID, clusterID := invariantsFixture(t)
+	ctx := context.Background()
+	t.Cleanup(func() { _, _ = pool.Exec(ctx, "TRUNCATE TABLE autovacuum_runs") })
+
+	_, err := pool.Exec(ctx, `
+		INSERT INTO metrics (ts, cluster_id, instance_id, metric, series_id, value)
+		VALUES (now(), $1, $2, 'test_metric', 1003, 1.0)`, clusterID, instID)
+	require.NoError(t, err)
+	_, err = pool.Exec(ctx, `
+		INSERT INTO autovacuum_runs (ts, instance_id, cluster_id, datname, schemaname, relname, kind)
+		VALUES (now(), $1, $2, 'app', 'public', 't', 'vacuum')`, uuid.New(), clusterID)
+	require.NoError(t, err)
+
+	spy := &spyT{T: t}
+	harness.AssertDBInvariants(ctx, spy, pool)
+	require.Len(t, spy.messages, 1)
+	require.Contains(t, spy.messages[0], "I-4: orphan instance_id in autovacuum_runs")
 }
 
 // TestInvariant_I1_ClusterIDChangedEventDetected plants a cluster_id_changed
@@ -240,6 +265,7 @@ func TestInvariant_I1_ClusterIDChangedEventDetected(t *testing.T) {
 	spy := &spyT{T: t}
 	harness.AssertDBInvariants(ctx, spy, pool)
 	require.True(t, spy.failed, "expected I-1 to report the planted cluster_id_changed event")
+	require.Contains(t, strings.Join(spy.messages, "\n"), "I-1: cluster_id_changed")
 }
 
 // spyT wraps a *testing.T to observe whether Errorf/Fatalf was called,
@@ -249,16 +275,19 @@ func TestInvariant_I1_ClusterIDChangedEventDetected(t *testing.T) {
 // detection works.
 type spyT struct {
 	*testing.T
-	failed bool
+	failed   bool
+	messages []string
 }
 
 func (s *spyT) Errorf(format string, args ...any) {
 	s.failed = true
+	s.messages = append(s.messages, fmt.Sprintf(format, args...))
 	s.Logf("(expected) "+format, args...)
 }
 
 func (s *spyT) Fatalf(format string, args ...any) {
 	s.failed = true
+	s.messages = append(s.messages, fmt.Sprintf(format, args...))
 	s.Logf("(expected, fatal) "+format, args...)
 	// Do not call s.T.FailNow(): the caller (AssertDBInvariants) must stop
 	// its own execution the same way a real *testing.T would, but the outer

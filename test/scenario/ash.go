@@ -431,15 +431,10 @@ func init() {
 			Invariants: []string{"I-2", "I-3", "I-4"},
 		},
 		Run: func(ctx context.Context, e *Env) error {
-			// `race` did not exist as a test/workload subcommand — only
-			// deadlock, lock-storm, slow-query, idle-in-txn,
-			// distinct-queries, oltp did. lock-storm's SELECT...FOR UPDATE
-			// produces wait_event=tuple, not the transactionid contention
-			// this scenario specifically needs (two sessions UPDATEing the
-			// SAME row while one's transaction is still open, which is a
-			// materially different PostgreSQL wait condition) — added a
-			// real new `race` subcommand (test/workload/race.go) rather
-			// than fake the signal or misuse an existing command.
+			// lock-storm's SELECT...FOR UPDATE mostly waits on the tuple
+			// lock. This scenario needs transactionid waits: two sessions
+			// UPDATE the same row while one's transaction is still open,
+			// which is what `race` (test/workload/race.go) does.
 			var instanceID string
 			resolveCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			defer cancel()

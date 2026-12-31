@@ -15,14 +15,13 @@ services:
       - ../fixtures/agent-standalone.yaml:/etc/pglens/agent.yaml:ro
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
-    # phase_06.md specifies 16 MiB; that is not fillable by the agent's real
-    # (non-configurable) check cadence within any reasonable test window — see
-    # SYS-AGENT-003's own comment in test/scenario/agent.go for the full
-    # reasoning. 2 MiB (below the 8 MiB segment roll) exercises the exact same
-    # real-ENOSPC code path within a minute of real agent traffic instead of
-    # hours. It must still hold the agent's first envelopes: with every check's
-    # first run inside its warm-up cap a single envelope is ~300 KiB, which
-    # latched a smaller buffer full before the instance ever registered.
+    # phase_06.md specifies 16 MiB, which the agent's traffic does not fill
+    # within a reasonable test window; SYS-AGENT-003 (test/scenario/agent.go) has
+    # the full reasoning. 2 MiB, below the 8 MiB of one segment, takes the same
+    # ENOSPC path in about a minute. It must still hold the agent's first
+    # envelopes: with every check's first run inside its warm-up cap a single
+    # envelope is ~300 KiB, which filled a smaller buffer before the instance
+    # ever registered.
     tmpfs:
       - /var/lib/pglens/buffer:size=2m
     healthcheck:

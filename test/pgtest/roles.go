@@ -26,6 +26,8 @@ func (r Role) String() string {
 		return "T1"
 	case RoleT2:
 		return "T2"
+	case RoleVictim:
+		return "victim"
 	default:
 		return "unknown"
 	}
