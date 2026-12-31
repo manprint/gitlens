@@ -252,6 +252,7 @@ function SortableRelationTable({
   captionId,
   items,
   columns,
+  rankedBy,
 }: {
   caption: string
   noun: string
@@ -259,6 +260,7 @@ function SortableRelationTable({
   captionId: CaptionId
   items: RelationItem[]
   columns: RelationColumn[]
+  rankedBy: string
 }) {
   const t = useT()
   const toolbar = useMemo(() => relationToolbar(t), [t])
@@ -279,8 +281,7 @@ function SortableRelationTable({
       })),
     [columns, t],
   )
-  const firstKey = columns[0]?.key
-  // The first column, descending, as before the URL held the order.
+  // The default order is the server's ranking: what most needs a look comes first.
   return (
     <SimpleTable
       ariaLabel={caption}
@@ -297,7 +298,7 @@ function SortableRelationTable({
       toolbar={toolbar}
       // Eleven sortable columns fit 1600 px only with the dense cells (D26).
       className={DENSE_TABLE}
-      {...(firstKey === undefined ? {} : { defaultSort: { id: firstKey, desc: true } })}
+      defaultSort={{ id: rankedBy, desc: true }}
     />
   )
 }
@@ -581,6 +582,8 @@ interface RelationPanelProps {
   endpoint: string
   query: RelationQueryState
   columns: RelationColumn[]
+  /** The column the server ranks the list by, highest first: the default order. */
+  rankedBy: string
   emptyTitleKey: MessageKey
   emptyDescriptionKey: MessageKey
   captionId: CaptionId
@@ -594,6 +597,7 @@ function RelationPanel({
   endpoint,
   query,
   columns,
+  rankedBy,
   emptyTitleKey,
   emptyDescriptionKey,
   captionId,
@@ -631,6 +635,7 @@ function RelationPanel({
         captionId={captionId}
         items={query.data.items}
         columns={columns}
+        rankedBy={rankedBy}
       />
     </div>
   )
@@ -827,6 +832,7 @@ export function RelationsSection({
       endpoint: 'table relations',
       query: tablesQuery,
       columns: TABLE_COLUMNS,
+      rankedBy: 'dead_tuples',
       emptyTitleKey: 'instance.relations.empty.tables',
       emptyDescriptionKey: 'instance.relations.emptyDescription.tables',
       captionId: 'relations.tables',
@@ -839,6 +845,7 @@ export function RelationsSection({
       endpoint: 'index relations',
       query: indexesQuery,
       columns: INDEX_COLUMNS,
+      rankedBy: 'size',
       emptyTitleKey: 'instance.relations.empty.indexes',
       emptyDescriptionKey: 'instance.relations.emptyDescription.indexes',
       captionId: 'relations.indexes',
@@ -851,6 +858,7 @@ export function RelationsSection({
       endpoint: 'table bloat estimates',
       query: bloatTablesQuery,
       columns: bloatTableColumns,
+      rankedBy: 'bloat_bytes',
       emptyTitleKey: 'instance.relations.empty.tableBloat',
       emptyDescriptionKey: 'instance.relations.emptyDescription.tableBloat',
       captionId: 'relations.table-bloat',
@@ -863,6 +871,7 @@ export function RelationsSection({
       endpoint: 'index bloat estimates',
       query: bloatIndexesQuery,
       columns: INDEX_BLOAT_COLUMNS,
+      rankedBy: 'bloat_bytes',
       emptyTitleKey: 'instance.relations.empty.indexBloat',
       emptyDescriptionKey: 'instance.relations.emptyDescription.indexBloat',
       captionId: 'relations.index-bloat',

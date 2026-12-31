@@ -133,7 +133,7 @@ export const alertsCaptions = {
   'silences.list': {
     what: 'Silences that stop alert notifications: pending, active and expired ones, with their matchers, reason and time window.',
     source:
-      'Server silences endpoint over the silences table, newest ending first and capped like the alert list; the state is computed in the browser from the window.',
+      'Server silences endpoint over the silences table, capped like the alert list to the ones ending last; the ones still to end come first; the state is computed in the browser from the window.',
     unit: 'silences',
     window:
       'Pending before Start, active from Start until End, expired after End; times in the console time zone.',

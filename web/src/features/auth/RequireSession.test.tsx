@@ -38,6 +38,29 @@ describe('RequireSession', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('keeps the page when a later check fails', async () => {
+    server.use(
+      sequence(
+        'getSession',
+        { authenticated: true, configured: true },
+        { status: 500, body: { detail: 'down', error: 'internal_error' } },
+      ),
+    )
+    const view = renderWithProviders(
+      <RequireSession>
+        <p>Protected content</p>
+      </RequireSession>,
+      { route: '/private' },
+    )
+    await settle()
+    await act(async () => {
+      await view.queryClient.refetchQueries()
+    })
+    await settle()
+
+    expect(screen.getByText('Protected content')).toBeInTheDocument()
+  })
+
   it('sends a signed-out operator to sign-in with the requested page as next', async () => {
     server.use(ok('getSession', { authenticated: false, configured: true }))
     const result = renderRoute('/instances/i1/ash?range=6h')

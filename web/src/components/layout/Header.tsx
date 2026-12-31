@@ -118,6 +118,7 @@ export function Header({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setShortcutSheetOpen(false)
       const target = event.target
       const isEditable =
         target instanceof HTMLElement &&

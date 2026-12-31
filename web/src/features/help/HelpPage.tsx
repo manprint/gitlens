@@ -376,11 +376,20 @@ function useHelp(): { lang: HelpLang; topics: readonly HelpTopic[] | undefined }
   return { lang, topics }
 }
 
+/** The section a hash names; a hand-typed one with a malformed escape names itself. */
+function decodeHash(hash: string): string {
+  try {
+    return decodeURIComponent(hash.slice(1))
+  } catch {
+    return hash.slice(1)
+  }
+}
+
 function useScrollToAnchor(enabled: boolean, topicId: string | undefined) {
   const { hash } = useLocation()
   useEffect(() => {
     if (!enabled) return
-    const id = decodeURIComponent(hash.slice(1))
+    const id = decodeHash(hash)
     if (id === '') {
       window.scrollTo?.({ top: 0 })
       return

@@ -412,6 +412,12 @@ function AshChartsView({
   if (ashQuery.error && !ashQuery.data) {
     return (
       <div className="space-y-4">
+        {/* The server refuses a user, client or application over the hourly
+            averages: the way back is another group or one filter less. */}
+        <div className="flex flex-wrap items-center gap-3">
+          <GroupByControl groupBy={groupBy} onChange={chooseGroup} rollup={false} />
+          <FilterChips filters={dimensionFilters} onRemove={removeFilter} />
+        </div>
         <ErrorState
           endpoint="ASH"
           failure={ashQuery.error}

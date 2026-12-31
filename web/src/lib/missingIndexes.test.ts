@@ -7,7 +7,6 @@ import type { IndexSuggestion } from './indexSuggestions'
 import {
   buildMissingIndexes,
   createdIndexName,
-  ident,
   indexName,
   missingIndexScript,
   splitTable,
@@ -78,10 +77,7 @@ function build(input: Partial<MissingInput>) {
 }
 
 describe('missing index helpers', () => {
-  it('MISS-LIB-001 identifiers are bare when plain lower case and quoted otherwise', () => {
-    expect(ident('orders')).toBe('orders')
-    expect(ident('Orders')).toBe('"Orders"')
-    expect(ident('a"b')).toBe('"a""b"')
+  it('MISS-LIB-001 splits a table name, public when it has no schema', () => {
     expect(splitTable('sales.orders')).toEqual(['sales', 'orders'])
     expect(splitTable('orders')).toEqual(['public', 'orders'])
   })

@@ -50,6 +50,17 @@ function matcherLabel(silence: Silence, t: Translate): string {
     .join(', ')
 }
 
+/** Silences still to end first, the nearest end on top; then the ended ones, the latest on top. */
+function inWindowOrder(silences: readonly Silence[], now: number): Silence[] {
+  return silences
+    .map((silence) => ({ end: Date.parse(silence.ends_at), silence }))
+    .sort((left, right) => {
+      if (left.end > now !== right.end > now) return left.end > now ? -1 : 1
+      return left.end > now ? left.end - right.end : right.end - left.end
+    })
+    .map(({ silence }) => silence)
+}
+
 function windowLabel(silence: Silence, t: Translate): string {
   const window = silenceWindow(silence, new Date())
   if (window.state === 'pending')
@@ -136,20 +147,22 @@ function silenceColumns(
       srOnlyHeader: true,
       width: '8rem',
       className: 'text-right',
-      cell: (silence) => (
-        <Button
-          aria-label={t('alerts.silences.endAria', { id: silence.silence_id })}
-          // From 1600 px the button fits the one-line row (D26).
-          className="min-[1600px]:h-6 min-[1600px]:text-xs"
-          disabled={ending}
-          onClick={() => onEnd(silence)}
-          size="sm"
-          type="button"
-          variant="outline"
-        >
-          {t('alerts.silences.endButton')}
-        </Button>
-      ),
+      // An ended silence has nothing left to end.
+      cell: (silence) =>
+        silenceWindow(silence, new Date()).state === 'expired' ? null : (
+          <Button
+            aria-label={t('alerts.silences.endAria', { id: silence.silence_id })}
+            // From 1600 px the button fits the one-line row (D26).
+            className="min-[1600px]:h-6 min-[1600px]:text-xs"
+            disabled={ending}
+            onClick={() => onEnd(silence)}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            {t('alerts.silences.endButton')}
+          </Button>
+        ),
     },
   ]
 }
@@ -164,8 +177,8 @@ export function SilencesPage() {
   const silences = silencesQuery.data ?? EMPTY_SILENCES
   const firingAlerts = alertsQuery.data ?? EMPTY_ALERTS
   const sortedSilences = useMemo(
-    () => [...silences].sort((left, right) => Date.parse(left.ends_at) - Date.parse(right.ends_at)),
-    [silences],
+    () => inWindowOrder(silences, silencesQuery.dataUpdatedAt),
+    [silences, silencesQuery.dataUpdatedAt],
   )
 
   const { mutate: deleteMutate, isPending: deletePending } = deleteSilence
@@ -193,7 +206,7 @@ export function SilencesPage() {
       </section>
     )
   }
-  if (silencesQuery.error) {
+  if (silencesQuery.error && !silencesQuery.data) {
     return (
       <ErrorState
         endpoint={t('alerts.endpoint.silences')}
@@ -233,6 +246,14 @@ export function SilencesPage() {
         title={t('alerts.silences.title')}
       />
 
+      {/* A failed refresh keeps the list, and the text typed in the editor. */}
+      {silencesQuery.error ? (
+        <ErrorState
+          endpoint={t('alerts.endpoint.silences')}
+          failure={silencesQuery.error}
+          onRetry={() => void silencesQuery.refetch()}
+        />
+      ) : null}
       <AlertListTruncated truncated={alertsQuery.truncated} />
       {alertsQuery.error ? (
         <div className="border-warning/40 bg-warning/10 rounded-lg border p-3 text-sm" role="alert">

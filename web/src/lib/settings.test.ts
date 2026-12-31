@@ -28,6 +28,8 @@ describe('settings helpers', () => {
     expect(normalizeSettingValue('500', 'ms')).toBe('0.5s')
     expect(normalizeSettingValue('5', 'min')).toBe('5m')
     expect(normalizeSettingValue('on', '')).toBe('on')
+    // wal_segment_size and track_activity_query_size are stored in bytes.
+    expect(normalizeSettingValue('16777216', 'B')).toBe('16.0 MiB')
   })
 
   it('WD-06 shows the -1 sentinel as stored, not as a negative size or duration', () => {

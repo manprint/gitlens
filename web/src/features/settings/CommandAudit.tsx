@@ -226,7 +226,7 @@ function InstanceCommandAudit({ instance }: { instance: InstanceSummary }) {
     )
   }
 
-  if (query.error) {
+  if (query.error && !query.data) {
     return (
       <ErrorState
         endpoint={t('settings.audit.endpoint', { instance: label })}

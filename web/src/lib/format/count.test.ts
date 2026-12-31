@@ -38,9 +38,4 @@ describe('formatCountOf', () => {
   ])('%s', (value, expected) => {
     expect(formatCountOf(value, 'index', 'indexes')).toBe(expected)
   })
-
-  it('adds an s when no plural is given', () => {
-    expect(formatCountOf(1, 'statement')).toBe('1 statement')
-    expect(formatCountOf(3, 'statement')).toBe('3 statements')
-  })
 })

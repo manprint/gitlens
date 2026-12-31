@@ -5,6 +5,7 @@ export const workbook: Translation<typeof english> = {
   'workbook.title': 'Quaderno di tuning',
   'workbook.button': 'Quaderno di tuning',
   'workbook.listTitle': 'Quaderni di tuning di questo statement',
+  'workbook.listLoading': 'Caricamento dei quaderni…',
   'workbook.none': 'Ancora nessun quaderno per questo statement.',
   'workbook.new': 'Nuovo quaderno',
   'workbook.newName': 'Nome del quaderno',

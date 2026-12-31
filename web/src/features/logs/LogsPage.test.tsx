@@ -140,6 +140,34 @@ describe('LogsPage', () => {
     expect(text).toContain('log_destination = jsonlog')
   })
 
+  it('a page past the oldest line leads back to the newest', async () => {
+    mocks.logs.mockReturnValue(result([]))
+    mocks.classes.mockReturnValue(
+      result([{ class: 'lock.deadlock', count: 1, last_ts: '2026-11-21T10:00:00Z' }]),
+    )
+    render(`/instances/${INSTANCE}/logs?before=2026-11-21T09%3A00%3A00Z`)
+    fireEvent.click(await screen.findByRole('button', { name: 'Newest lines' }))
+    expect(mocks.logs).toHaveBeenLastCalledWith(
+      { instance_id: INSTANCE, limit: 100 },
+      expect.anything(),
+    )
+  })
+
+  it('a page longer than the limit still pages back, and an open line survives a poll', async () => {
+    const lines = Array.from({ length: 101 }, (_, index) => ({ ...deadlock, pid: index }))
+    mocks.logs.mockReturnValue(result(lines))
+    mocks.classes.mockReturnValue(result([]))
+    render()
+    expect(await screen.findByRole('button', { name: 'Older lines' })).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show the detail of this line' })[0]!)
+    mocks.logs.mockReturnValue(result([{ ...deadlock, message: 'a newer line' }, ...lines]))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Severity' }), {
+      target: { value: 'ERROR' },
+    })
+    expect(screen.getByText('a newer line')).toBeInTheDocument()
+    expect(screen.getByTestId('log-row-detail')).toBeInTheDocument()
+  })
+
   it('UI-PGL-004 reads in Italian', async () => {
     await setServerLanguage('it')
     mocks.logs.mockReturnValue(result([deadlock]))

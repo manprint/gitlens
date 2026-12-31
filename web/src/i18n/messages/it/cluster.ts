@@ -122,7 +122,6 @@ export const cluster: Translation<typeof english> = {
   'cluster.topology.lowConfidence': 'Uno o più archi hanno una confidenza bassa.',
   'cluster.topology.graphLabel': 'Grafico della topologia di replica',
   'cluster.topology.tableIntro': 'Tabella di testo equivalente al grafico della topologia.',
-  'cluster.topology.selectedEdge': 'Arco selezionato {id}.',
   'cluster.topology.tableLabel': 'Archi della topologia di replica',
   'cluster.topology.tableCaption': 'Ogni arco della topologia di replica con la sua confidenza.',
   'cluster.topology.noEdges': 'Nessun arco di replica.',
@@ -135,4 +134,5 @@ export const cluster: Translation<typeof english> = {
   'cluster.topology.unresolved': 'Endpoint non risolto {id}',
   'cluster.topology.note': ' Nota: {note}',
   'cluster.topology.edgeDescription': '{from} verso {to}, {type}, {sync}, {confidence}.{note}',
+  'cluster.lag.axis': 'secondi',
 }

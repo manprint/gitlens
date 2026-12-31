@@ -13,6 +13,7 @@ import { AlertListTruncated, EmptyState, ErrorState } from '@/components/state'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useT } from '@/i18n/react'
+import { formatTimestamp } from '@/lib/format'
 import { matchSilence, rankAlerts, summariseAlerts, type Alert, type Silence } from '@/lib/alerts'
 import { nameLookup } from '@/lib/names'
 
@@ -43,8 +44,9 @@ function readFilter<T extends string>(value: string | null, allowed: readonly T[
 
 function updateSearchParams(
   searchParams: URLSearchParams,
-  setSearchParams: (next: URLSearchParams) => void,
+  setSearchParams: (next: URLSearchParams, options?: { replace: boolean }) => void,
   updates: Record<string, string>,
+  replace: boolean,
 ) {
   const next = new URLSearchParams(searchParams)
   for (const [key, value] of Object.entries(updates)) {
@@ -53,7 +55,7 @@ function updateSearchParams(
   }
   // A narrower list starts on its first page (D23).
   next.delete('alerts.page')
-  setSearchParams(next)
+  setSearchParams(next, { replace })
 }
 
 function matchesFilter(
@@ -115,9 +117,11 @@ function Detail({ alertKey }: { alertKey: string }) {
           <dt className="font-medium">{t('alerts.detail.history')}</dt>
           <dd>
             {t('alerts.detail.historyText', {
-              started: alert.started_at,
-              evaluated: alert.last_eval_at,
-              resolved: alert.resolved_at ?? t('alerts.detail.notYet'),
+              started: formatTimestamp(alert.started_at),
+              evaluated: formatTimestamp(alert.last_eval_at),
+              resolved: alert.resolved_at
+                ? formatTimestamp(alert.resolved_at)
+                : t('alerts.detail.notYet'),
             })}
           </dd>
         </div>
@@ -235,10 +239,14 @@ export function AlertsPage() {
     })
   }
 
-  function updateFilter(key: string, value: string, defaultValue = '') {
-    updateSearchParams(searchParams, setSearchParams, {
-      [key]: value === defaultValue ? '' : value,
-    })
+  // A typed filter replaces the history entry: one per keystroke would bury Back.
+  function updateFilter(key: string, value: string, defaultValue = '', replace = false) {
+    updateSearchParams(
+      searchParams,
+      setSearchParams,
+      { [key]: value === defaultValue ? '' : value },
+      replace,
+    )
   }
 
   const unauthorized =
@@ -313,7 +321,7 @@ export function AlertsPage() {
           <Input
             className={`w-44 ${filterControl}`}
             id="alerts-cluster"
-            onChange={(event) => updateFilter('cluster_id', event.target.value)}
+            onChange={(event) => updateFilter('cluster_id', event.target.value, '', true)}
             placeholder={t('alerts.filter.clusterPlaceholder')}
             value={clusterId}
           />

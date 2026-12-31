@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { subtractSeries, toPercent, usedRatio } from './hostSeries'
+import { subtractSeries, sumSeries, toPercent, usedRatio } from './hostSeries'
 
 const at = (minute: number) => `2026-10-29T10:${String(minute).padStart(2, '0')}:00Z`
 
@@ -93,5 +93,16 @@ describe('host series', () => {
       { ts: '2026-10-29T10:00:00Z', value: 1 },
     ]
     expect(subtractSeries(total, part, 15_000)).toEqual([{ ts: total[0]?.ts, value: 9 }])
+  })
+
+  it('sums by time: a series that starts one bucket later is not added to the wrong bucket', () => {
+    const at = (minute: number, value: number | null) => ({
+      ts: `2026-10-29T10:0${minute}:00.000Z`,
+      value,
+    })
+    expect(sumSeries([at(0, 1), at(1, 2), at(2, 3)], [at(1, 10), at(2, null)], 30_000)).toEqual([
+      at(1, 12),
+      at(2, null),
+    ])
   })
 })

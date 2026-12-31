@@ -458,4 +458,5 @@ export const settings: Translation<typeof english> = {
     'La sessione è scaduta. Accedi di nuovo per modificare le impostazioni dell’advisor.',
   'settings.lib.advisor.error.refused':
     '{subject}: modifica non riuscita. Il server ha rifiutato la modifica.',
+  'settings.inventory.ruleCount': '{count, plural, one {# regola} other {# regole}}',
 }

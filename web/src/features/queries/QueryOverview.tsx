@@ -8,6 +8,7 @@ import { MetricTile } from '@/components/layout/MetricTile'
 import { HelpLink } from '@/components/layout/HelpLink'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { SqlText } from '@/components/layout/SqlText'
+import { ErrorState } from '@/components/state/ErrorState'
 import { Badge } from '@/components/ui/badge'
 import { useT } from '@/i18n/react'
 import { formatBytes, formatCount, formatMilliseconds, formatPercent } from '@/lib/format'
@@ -152,6 +153,12 @@ export function QueryOverview({ instanceId, queryid, datname }: QueryOverviewPro
           </section>
           <StatementMetrics statement={statement} />
         </>
+      ) : statementsQuery.error && !statementsQuery.data ? (
+        <ErrorState
+          endpoint={t('queries.list.statements')}
+          failure={statementsQuery.error}
+          onRetry={() => void statementsQuery.refetch()}
+        />
       ) : (
         <p className="text-muted-foreground bg-card rounded-xl border border-dashed px-5 py-4 text-sm">
           {t('queries.overview.noActivity')}

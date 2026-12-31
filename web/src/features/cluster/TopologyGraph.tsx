@@ -24,10 +24,8 @@ const topologyNodeTypes = { topology: TopologyNode }
 export interface TopologyGraphProps {
   instances: readonly ReplicationInstance[]
   topology: readonly TopologyEdge[]
-  /** Replay lag is supplied by the replication metrics section when available. */
-  replayLagByInstance?: ReadonlyMap<string, number | null> | Readonly<Record<string, number | null>>
-  /** Override the target id used when an edge is selected. */
-  lagChartId?: (edge: ReplicationGraphEdge) => string
+  /** The replay lag now of each standby, in seconds; absent or null reads Unknown. */
+  replayLagByInstance?: ReadonlyMap<string, number | null>
   onEdgeSelect?: (edge: ReplicationGraphEdge) => void
 }
 
@@ -39,15 +37,6 @@ const NODE_Y_SPACING = 190
 
 function syncLabel(syncState: string | null, t: Translate): string {
   return syncState === null || syncState.trim() === '' ? t('cluster.common.unknown') : syncState
-}
-
-function getReplayLag(
-  source: TopologyGraphProps['replayLagByInstance'],
-  instanceID: string,
-): number | null | undefined {
-  if (!source) return undefined
-  if ('get' in source && typeof source.get === 'function') return source.get(instanceID)
-  return (source as Readonly<Record<string, number | null>>)[instanceID]
 }
 
 function nodeLabel(node: TopologyNodeData | undefined, fallback: string, t: Translate): string {
@@ -235,15 +224,12 @@ export function TopologyGraph({
   instances,
   topology,
   replayLagByInstance,
-  lagChartId = (edge) => `lag-chart-${edge.id}`,
   onEdgeSelect,
 }: TopologyGraphProps) {
   const navigate = useNavigate()
   const t = useT()
   const [showTable, setShowTable] = useState(false)
-  const [selectedEdgeID, setSelectedEdgeID] = useState<string | null>(null)
   const fitted = useRef(false)
-  const highlightedChart = useRef<HTMLElement | null>(null)
 
   const graph = useMemo(() => buildGraph(instances, topology), [instances, topology])
   const positionedGraph = useMemo(() => layoutGraph(graph), [graph])
@@ -255,7 +241,7 @@ export function TopologyGraph({
         positionedGraph.nodes.map((node) => [
           node.id,
           (() => {
-            const replayLagSec = getReplayLag(replayLagByInstance, node.id)
+            const replayLagSec = replayLagByInstance?.get(node.id)
             return (
               replayLagSec === undefined ? { ...node } : { ...node, replayLagSec }
             ) satisfies TopologyNodeData
@@ -317,21 +303,9 @@ export function TopologyGraph({
   const handleEdgeClick = useCallback(
     (_event: ReactMouseEvent, edge: TopologyFlowEdge) => {
       const graphEdge = graph.edges.find((candidate) => candidate.id === edge.id)
-      if (!graphEdge) return
-      setSelectedEdgeID(graphEdge.id)
-      onEdgeSelect?.(graphEdge)
-
-      highlightedChart.current?.removeAttribute('data-highlighted')
-      const chart = document.getElementById(lagChartId(graphEdge))
-      if (chart) {
-        chart.setAttribute('data-highlighted', 'true')
-        chart.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        highlightedChart.current = chart
-      } else {
-        highlightedChart.current = null
-      }
+      if (graphEdge) onEdgeSelect?.(graphEdge)
     },
-    [graph.edges, lagChartId, onEdgeSelect],
+    [graph.edges, onEdgeSelect],
   )
 
   const hasCritical = anomalies.noPrimary.length > 0 || anomalies.multiplePrimary.length > 0
@@ -422,9 +396,6 @@ export function TopologyGraph({
           <div aria-describedby="topology-edge-table-description" id="topology-edge-table-visible">
             <VisibleEdgeTable edges={positionedGraph.edges} nodes={nodeData} />
           </div>
-        ) : null}
-        {selectedEdgeID ? (
-          <p className="sr-only">{t('cluster.topology.selectedEdge', { id: selectedEdgeID })}</p>
         ) : null}
       </div>
     </Section>

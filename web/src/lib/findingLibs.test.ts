@@ -90,7 +90,15 @@ describe('evidenceRows', () => {
           seq_scan_rate: 1.234,
           at: '2026-11-20T10:00:00Z',
           detail: { a: 1 },
-          pairs: [{ a: 1 }],
+          pairs: [{ a: 1 }, { a: 2 }],
+          xmin_holder: {
+            holder_kind: 'backend',
+            identity: 'pid 42',
+            age_xids: 1200,
+            age_seconds: 90,
+          },
+          sibling_values: { '0b1c2d3e-0000-4000-8000-000000000001': '64' },
+          spill_bytes_per_second: 1048576,
           queryid: '123',
         },
         'x',
@@ -101,8 +109,11 @@ describe('evidenceRows', () => {
       formatDuration(90),
       '1.23/s',
       formatTimestamp('2026-11-20T10:00:00Z'),
-      '{"a":1}',
-      '[{"a":1}]',
+      'A: 1',
+      'A: 1, A: 2',
+      `Held by: backend; Identity: pid 42; Age in transaction ids: 1,200; Age: ${formatDuration(90)}`,
+      '0b1c2d3e-0000-4000-8000-000000000001: 64',
+      `${formatBytes(1048576)}/s`,
       '123',
     ])
   })
@@ -166,6 +177,24 @@ describe('findingCheck', () => {
         )
       }
     }
+  })
+
+  // The file is what INT-FCHK-001 (internal/check) runs on every PostgreSQL major;
+  // `pnpm vitest -u` rewrites it after a change of a script.
+  it('UI-FIND-063 the scripts are the ones the integration test runs', async () => {
+    const scripts = Object.fromEntries(
+      ADVISOR_RULE_IDS.map((rule) => [
+        rule,
+        sqlOf(
+          rule,
+          OBJECTS.find(([re]) => re.test(rule))?.[1] ?? null,
+          'SELECT * FROM public.t1 WHERE id = $1',
+        )!.sql,
+      ]),
+    )
+    await expect(`${JSON.stringify(scripts, null, 2)}\n`).toMatchFileSnapshot(
+      './testdata/finding-checks.json',
+    )
   })
 
   it('UI-FIND-061 has no object check without a qualified object name', () => {

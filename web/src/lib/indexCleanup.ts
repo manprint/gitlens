@@ -150,9 +150,8 @@ function classify(
   locale: string,
 ): Pick<CleanupCandidate, 'reason' | 'why' | 'coveredBy' | 'basis'> | null {
   if (row.primary) return null
-  // A unique index is listed only as the duplicate of another unique or primary
-  // index, which keeps the column unique once it is gone.
-  if (row.unique) return duplicateOfConstraint(row, byName, locale)
+  // Before the unique check: a failed CREATE UNIQUE INDEX CONCURRENTLY leaves an
+  // invalid index that guarantees nothing.
   if (!row.valid || row.invalidFinding !== null) {
     return {
       reason: 'invalid',
@@ -161,6 +160,9 @@ function classify(
       basis: 'advisor',
     }
   }
+  // A unique index is listed only as the duplicate of another unique or primary
+  // index, which keeps the column unique once it is gone.
+  if (row.unique) return duplicateOfConstraint(row, byName, locale)
   if (row.duplicateOf.length > 0) {
     const keeper = keeperOf(duplicateGroup(row, byName))
     if (keeper.key !== row.key) {

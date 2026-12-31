@@ -245,4 +245,16 @@ export const shell: Translation<typeof english> = {
   'shell.rollup.note': 'Medie orarie (oltre la retention dei dati grezzi)',
   'shell.rollup.dropped':
     'Non conservato nei rollup orari: scegli un intervallo entro la retention dei dati grezzi.',
+  'shell.command.claimedThenExpired':
+    'l’agent lo ha preso in carico, ma il TTL è scaduto prima di un risultato. Potrebbe essere ancora in esecuzione: attendi prima di rilanciarlo.',
+  'shell.range.reason.combined': 'range non si può combinare con from e to',
+  'shell.range.reason.fromRequired': 'un intervallo assoluto richiede from',
+  'shell.range.reason.toRequired': 'un intervallo assoluto richiede to',
+  'shell.range.reason.fromFormat': 'from deve essere un timestamp RFC 3339',
+  'shell.range.reason.toFormat': 'to deve essere un timestamp RFC 3339',
+  'shell.range.reason.order': 'from non può essere successivo a to',
+  'shell.range.reason.tooLong': 'l’intervallo non può superare 30 giorni',
+  'shell.range.reason.unknownPreset': 'intervallo predefinito sconosciuto',
+  'shell.crumb.logs': 'Log',
+  'shell.crumb.workbooks': 'Quaderni',
 }

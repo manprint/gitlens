@@ -10,7 +10,6 @@ import {
   countOf,
   firstLine,
   hasOrigin,
-  originSentence,
   sessionApplication,
   sessionOrigin,
   sessionQueryText,
@@ -102,7 +101,6 @@ describe('sessions library', () => {
   it('SESSLIB-005 summarises connection counts, shares and the sessions a session blocks', () => {
     expect(countOf(summary.by_origin, 'pglens')).toBe(1)
     expect(countOf(summary.by_origin, 'missing')).toBe(0)
-    expect(originSentence(summary)).toBe('application 3 · pglens 1')
     const cut: ConnectionsSummary = {
       ...summary,
       truncated: true,
@@ -115,7 +113,6 @@ describe('sessions library', () => {
       },
     }
     expect(connectionGroup(cut, 'by_origin')[0]?.count).toBe(240)
-    expect(originSentence(cut)).toBe('application 240 · pglens 4')
     expect(
       withShare([
         { key: 'a', count: 3 },

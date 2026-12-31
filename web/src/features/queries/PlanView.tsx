@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { CopyButton } from '@/components/layout/CopyButton'
 import { InfoHint } from '@/components/layout/InfoHint'
+import { activeIntl } from '@/i18n/activeIntl'
 import { useT } from '@/i18n/react'
 import { formatCount, formatDecimal, formatMilliseconds } from '@/lib/format'
 import {
@@ -16,7 +17,12 @@ import {
   valuesFromLabel,
 } from '@/lib/planTree'
 
-const pct = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 0 })
+function wholePercent(share: number): string {
+  return new Intl.NumberFormat(activeIntl(), {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  }).format(share)
+}
 
 type View = 'tree' | 'text' | 'json'
 
@@ -166,19 +172,22 @@ function NodeRow({
   analyzed,
   expanded,
   focused,
+  focusRequest,
   onToggle,
 }: {
   node: PlanNodeView
   analyzed: boolean
   expanded: boolean
   focused: boolean
+  /** Changes with every "Show in plan", so asking twice for one node scrolls twice. */
+  focusRequest: number
   onToggle: () => void
 }) {
   const t = useT()
   const rowRef = useRef<HTMLTableRowElement>(null)
   useEffect(() => {
     if (focused) rowRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
-  }, [focused])
+  }, [focused, focusRequest])
   const hasMore = node.details.length > 0 || node.output !== null
   return (
     <tr
@@ -282,7 +291,7 @@ function NodeRow({
           <>
             <span>{formatMilliseconds(node.exclusiveMs)}</span>
             <span className="text-muted-foreground ml-1 text-xs">
-              {node.timeShare === null ? '' : pct.format(node.timeShare)}
+              {node.timeShare === null ? '' : wholePercent(node.timeShare)}
             </span>
             <Bar share={node.timeShare} tone="time" />
           </>
@@ -290,7 +299,7 @@ function NodeRow({
           <>
             <span>{node.exclusiveCost === null ? '—' : formatDecimal(node.exclusiveCost, 2)}</span>
             <span className="text-muted-foreground ml-1 text-xs">
-              {node.costShare === null ? '' : pct.format(node.costShare)}
+              {node.costShare === null ? '' : wholePercent(node.costShare)}
             </span>
             <Bar share={node.costShare} tone="cost" />
           </>
@@ -321,11 +330,13 @@ function NodeRow({
 function PlanTable({
   plan,
   focusId,
+  focusRequest,
   expanded,
   onToggle,
 }: {
   plan: ParsedPlan
   focusId: string | null
+  focusRequest: number
   expanded: ReadonlySet<string>
   onToggle: (id: string) => void
 }) {
@@ -360,6 +371,7 @@ function PlanTable({
               analyzed={plan.analyzed}
               expanded={expanded.has(node.id)}
               focused={focusId === node.id}
+              focusRequest={focusRequest}
               onToggle={() => onToggle(node.id)}
             />
           ))}
@@ -381,6 +393,7 @@ export function PlanView({ plan, valuesFrom = null, title }: PlanViewProps) {
   const heading = title ?? t('queries.planView.defaultTitle')
   const [view, setView] = useState<View>('tree')
   const [focusId, setFocusId] = useState<string | null>(null)
+  const [focusRequest, setFocusRequest] = useState(0)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const toggle = (id: string) =>
     setExpanded((current) => {
@@ -426,11 +439,18 @@ export function PlanView({ plan, valuesFrom = null, title }: PlanViewProps) {
         onShow={(id) => {
           setView('tree')
           setFocusId(id)
+          setFocusRequest((current) => current + 1)
           setExpanded((current) => new Set(current).add(id))
         }}
       />
       {view === 'tree' && (
-        <PlanTable plan={plan} focusId={focusId} expanded={expanded} onToggle={toggle} />
+        <PlanTable
+          plan={plan}
+          focusId={focusId}
+          focusRequest={focusRequest}
+          expanded={expanded}
+          onToggle={toggle}
+        />
       )}
       {view !== 'tree' && (
         <div className="relative">

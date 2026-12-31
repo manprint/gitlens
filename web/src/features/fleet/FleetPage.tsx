@@ -168,14 +168,15 @@ export function FleetPage() {
     void navigate(`/login?next=${encodeURIComponent(next)}`, { replace: true })
   }, [location.pathname, location.search, navigate, unauthorized])
 
+  // Typing replaces the history entry: one per keystroke would bury Back.
   function updateSearchParam(key: 'q' | 'health', value: string | null) {
     const next = new URLSearchParams(searchParams)
     if (value) next.set(key, value)
     else next.delete(key)
-    setSearchParams(next)
+    setSearchParams(next, { replace: key === 'q' })
   }
 
-  if (clustersQuery.error) {
+  if (clustersQuery.error && !clustersQuery.data) {
     return (
       <ErrorState
         endpoint="clusters"
@@ -204,6 +205,13 @@ export function FleetPage() {
         freshness={<FreshnessBadge dataUpdatedAt={clustersQuery.dataUpdatedAt} policy="fleet" />}
       />
 
+      {clustersQuery.error ? (
+        <ErrorState
+          endpoint="clusters"
+          failure={clustersQuery.error}
+          onRetry={() => void clustersQuery.refetch()}
+        />
+      ) : null}
       {alertsQuery.error ? (
         <Callout variant="warning">
           <strong>{t('fleet.page.alertsUnavailable')}</strong>

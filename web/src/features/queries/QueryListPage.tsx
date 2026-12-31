@@ -15,6 +15,7 @@ import { SearchBox } from '@/components/layout/SearchBox'
 import { Section } from '@/components/layout/Section'
 import { SqlText } from '@/components/layout/SqlText'
 import { Button } from '@/components/ui/button'
+import { activeIntl } from '@/i18n/activeIntl'
 import type { MessageKey } from '@/i18n/messages/en'
 import { type Translate, useT } from '@/i18n/react'
 import { EmptyState } from '@/components/state/EmptyState'
@@ -83,14 +84,14 @@ function readSort(value: string | null): StatementSort {
     : DEFAULT_SORT
 }
 
-// The same queryid can name different statements in different databases, and
-// EXPLAIN runs in the database it is given, so the link carries the database.
 function formatNumber(value: number | null | undefined): string {
   return value == null
     ? '—'
-    : new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(value)
+    : new Intl.NumberFormat(activeIntl(), { maximumFractionDigits: 2 }).format(value)
 }
 
+// The same queryid can name different statements in different databases, and
+// EXPLAIN runs in the database it is given, so the link carries the database.
 function queryTextCell(row: StatementDisplayRow, instanceId: string, term: string, t: Translate) {
   const queryText = row.query_text ?? ''
   const normalised = normaliseQueryText(queryText)

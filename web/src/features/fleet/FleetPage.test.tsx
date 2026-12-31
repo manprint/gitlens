@@ -97,7 +97,7 @@ describe('FleetPage', () => {
     await settleInitialQuery()
 
     expect(
-      screen.getByRole('status', { name: /Health: degraded.*standby replay lag.*12\.5 seconds/i }),
+      screen.getByRole('status', { name: /Health: degraded.*standby replay lag.*12\.5\s?s/i }),
     ).toBeInTheDocument()
   })
 

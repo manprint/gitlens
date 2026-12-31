@@ -46,6 +46,19 @@ function longRange(): TimeRangeResult {
 }
 
 describe('LagSection', () => {
+  it('outlines the chart of the edge chosen in the topology graph', () => {
+    renderWithProviders(
+      <LagSection edges={edges} selectedEdge={{ from: edges[0]!.from, to: edges[0]!.to }} />,
+      { route: '/' },
+    )
+    expect(screen.getByRole('article')).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('names the bucket width of a long range as the step', () => {
+    renderWithProviders(<LagSection edges={edges} stepSeconds={605} />, { route: '/' })
+    expect(screen.getByRole('article')).toHaveTextContent(/10m 5s|605/)
+  })
+
   it('HA-V-3-3 prints the current replay byte lag of an edge, Unknown without one', () => {
     const from = '00000000-0000-0000-0000-000000000001'
     const to = '00000000-0000-0000-0000-000000000002'

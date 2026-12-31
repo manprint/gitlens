@@ -1,6 +1,7 @@
 import type { DomainTexts } from '../../domainTypes'
 
 import { captions } from './captions'
+import { checkSteps } from './checkSteps'
 import { columnHelp } from './columnHelp'
 import { events } from './events'
 import { glossary } from './glossary'
@@ -17,4 +18,5 @@ export const domain: DomainTexts = {
   units,
   unitsOne,
   events,
+  checkSteps,
 }

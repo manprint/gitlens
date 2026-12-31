@@ -14,7 +14,7 @@ import { Callout } from '@/components/ui/callout'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import type { MessageKey } from '@/i18n/messages/en'
 import { useT, type Translate } from '@/i18n/react'
-import { formatCountOf, formatPostgresVersion, formatTimestamp } from '@/lib/format'
+import { formatPostgresVersion, formatTimestamp } from '@/lib/format'
 import { clusterLabel, hasDisplayName, instanceAddress, instanceLabel } from '@/lib/names'
 import { ruleText } from '@/lib/ruleText'
 import { matchesSearch, type SearchField } from '@/lib/tableControls'
@@ -400,7 +400,7 @@ function TierSummary({ instances, rules }: Pick<InventoryTablesProps, 'instances
                 {tierRules.length > 0 ? (
                   <>
                     <span className="min-[1600px]:mr-2">
-                      {formatCountOf(tierRules.length, 'rule')}
+                      {t('settings.inventory.ruleCount', { count: tierRules.length })}
                     </span>
                     <details className="mt-1 min-[1600px]:inline">
                       <summary className="text-primary cursor-pointer min-[1600px]:inline">

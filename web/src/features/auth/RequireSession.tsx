@@ -28,7 +28,9 @@ export default function RequireSession({ children }: RequireSessionProps) {
 
   // Window focus and reconnect refetch a failed check, but an operator who stays
   // on this screen otherwise has no way to ask again from the page.
-  if (session.error) {
+  // A check that fails after one that worked, such as on window focus while the
+  // server restarts, keeps the page and what is typed in it.
+  if (session.error && !session.data) {
     return (
       <main className="bg-background flex min-h-screen items-center justify-center p-6">
         <div

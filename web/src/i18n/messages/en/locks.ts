@@ -189,6 +189,7 @@ export const locks = {
     'Also waits on this blocker. Its details are shown under the first blocker that reaches it.',
   'locks.blocking.lockMode': 'Lock mode',
   'locks.blocking.waitsOn': 'Waits on',
+  'locks.blocking.lockTarget': '{type} on {relation}',
   'locks.blocking.waitDuration': 'Wait duration',
   'locks.blocking.notWaiting': 'Not waiting',
   'locks.blocking.waitingSince': 'Waiting since',

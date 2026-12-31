@@ -100,7 +100,7 @@ export const clusterTopic: HelpTopic = {
                 {
                   term: '{{ui:shell.topology.replayLag}}',
                   meaning:
-                    'Su uno standby: il suo replay lag in secondi, con tre decimali, oppure Unknown quando non è stato riportato.',
+                    "Su uno standby: il suo replay lag attuale, in secondi con tre decimali; 0 quando non ha più nulla da riprodurre. Unknown quando nell'intervallo selezionato non c'è una lettura degli ultimi 60 secondi.",
                 },
               ],
             },
@@ -127,7 +127,7 @@ export const clusterTopic: HelpTopic = {
                 {
                   term: 'Selezionare un arco',
                   meaning:
-                    "Segna l'arco come arco selezionato. Il grafico non mostra altri dettagli: i valori sono nella tabella degli archi.",
+                    'Apre la tab {{ui:cluster.tabs.lag}} sul grafico di quel collegamento, evidenziato. Un collegamento senza letture del lag non ha un grafico.',
                 },
               ],
             },
@@ -218,7 +218,7 @@ export const clusterTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: "La tab {{ui:cluster.tabs.lag}} disegna un grafico per ogni standby e per il suo upstream, sull'intervallo di tempo selezionato. Ogni grafico indica il collegamento dallo standby al suo upstream, con il suo sync state, e traccia tre linee in secondi: write lag, flush lag e replay lag. I grafici usano campioni grezzi, presi ogni 10 secondi, e coprono al massimo 30 giorni.",
+          text: "La tab {{ui:cluster.tabs.lag}} disegna un grafico per ogni standby e per il suo upstream, sull'intervallo di tempo selezionato. Ogni grafico indica il collegamento dallo standby al suo upstream, con il suo sync state, e traccia tre linee in secondi: write lag, flush lag e replay lag. Un intervallo fino a circa 4 ore mostra ogni lettura, una ogni 10 secondi; uno più lungo mostra il lag più alto di ogni passo, così un picco resta visibile. I grafici coprono al massimo 30 giorni.",
         },
         {
           kind: 'terms',

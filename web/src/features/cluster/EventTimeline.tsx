@@ -39,7 +39,7 @@ export interface EventTimelineProps {
 function eventWhen(ts: string, t: Translate): string {
   const formatted = formatTimestamp(ts, undefined, 'en-GB')
   if (formatted === UNKNOWN) return t('cluster.events.unknownTime')
-  return `${new Date(ts).toISOString().slice(0, 10)} ${formatted.slice(11, 19)}`
+  return formatted.slice(0, 19)
 }
 
 function instanceLink(id: string | null, t: Translate) {
@@ -197,7 +197,8 @@ export function EventTimeline({ events }: EventTimelineProps) {
               onChange={(event) => updateType(event.target.value)}
             >
               <option value="">{t('cluster.events.allTypes')}</option>
-              {[...new Set([...events.map((event) => event.type)])]
+              {/* The selected type stays in the list when no event of this window has it. */}
+              {[...new Set([...events.map((event) => event.type), selectedType].filter(Boolean))]
                 .sort((left, right) => left.localeCompare(right))
                 .map((type) => (
                   <option key={type} value={type}>

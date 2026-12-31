@@ -82,7 +82,7 @@ describe('EventsPage', () => {
     await renderPage('/events?range=1h', [baseEvent], [alert()])
 
     expect(
-      screen.getByText('No alerts firing. Last evaluated: 2026-09-01T04:00:00Z.'),
+      screen.getByText('No alerts firing. Last evaluated: 2026-09-01 04:00:00 UTC.'),
     ).toBeInTheDocument()
   })
 

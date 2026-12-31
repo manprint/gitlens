@@ -81,6 +81,8 @@ export interface FilterSpec<T> {
   label: string
   kind: 'select' | 'multi' | 'min'
   options?: readonly FilterOption[]
+  /** The text of a choice found in the rows; the value itself without it. */
+  optionLabel?: (value: string) => string
   accessor: Accessor<T>
   predicate?: (row: T, value: string) => boolean
 }

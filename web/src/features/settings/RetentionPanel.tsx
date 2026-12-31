@@ -421,7 +421,7 @@ export function RetentionPanel() {
           <li id={helpIds.preview}>{t(RETENTION_HELP.preview)}</li>
           <li id={helpIds.apply}>{t(RETENTION_HELP.apply)}</li>
         </ul>
-        {retentionQuery.error ? (
+        {retentionQuery.error && !retentionQuery.data ? (
           <ErrorState
             endpoint={t('settings.retention.endpoint')}
             failure={retentionQuery.error}

@@ -566,6 +566,7 @@ describe('RelationsSection table controls', () => {
             relname: `t_${n}`,
             datname: index < 4 ? 'crm' : 'app',
             n_live_tup: (index + 1) * 10,
+            n_dead_tup: index + 1,
           }),
         ),
       ),
@@ -576,7 +577,7 @@ describe('RelationsSection table controls', () => {
       dataRows(name).map((row) => within(row).getByRole('rowheader').textContent)
 
     expect(dataRows(name)).toHaveLength(20)
-    // The first column, descending, stays the default order.
+    // The server's ranking, most dead rows first, is the default order.
     expect(relations()[0]).toBe('public.t_25')
     searchTable(name, 't_2')
     expect(dataRows(name)).toHaveLength(6)

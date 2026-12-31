@@ -117,7 +117,7 @@ export const silencesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'La tabella elenca ogni silenziamento salvato, compresi quelli con stato {{ui:alerts.silences.expired}}, ordinati per {{ui:alerts.silences.end}} dalla fine più vicina a quella più lontana. Colonne: {{ui:alerts.silences.matchers}}, {{ui:alerts.silences.reason}}, {{ui:alerts.silences.start}}, {{ui:alerts.silences.end}}, {{ui:alerts.column.state}} e {{ui:alerts.silences.actions}}. {{ui:alerts.silences.start}} e {{ui:alerts.silences.end}} sono mostrati nel fuso orario della console. Ogni riga ha il pulsante {{ui:alerts.silences.endButton}}.',
+          text: 'La tabella elenca ogni silenziamento salvato, compresi quelli con stato {{ui:alerts.silences.expired}}, prima quelli ancora da terminare, dalla {{ui:alerts.silences.end}} più vicina, poi quelli con stato {{ui:alerts.silences.expired}}, dal più recente. Colonne: {{ui:alerts.silences.matchers}}, {{ui:alerts.silences.reason}}, {{ui:alerts.silences.start}}, {{ui:alerts.silences.end}}, {{ui:alerts.column.state}} e {{ui:alerts.silences.actions}}. {{ui:alerts.silences.start}} e {{ui:alerts.silences.end}} sono mostrati nel fuso orario della console. Ogni riga ha il pulsante {{ui:alerts.silences.endButton}}.',
         },
         {
           kind: 'terms',
@@ -139,7 +139,7 @@ export const silencesTopic: HelpTopic = {
             {
               term: '{{ui:alerts.silences.actions}}',
               meaning:
-                '{{ui:alerts.silences.endButton}}, che termina il silenziamento in anticipo. Vedi [Terminare un silenziamento](/help/silences#end-silence).',
+                '{{ui:alerts.silences.endButton}}, che termina il silenziamento in anticipo; assente sulle righe con stato {{ui:alerts.silences.expired}}. Vedi [Terminare un silenziamento](/help/silences#end-silence).',
             },
           ],
         },
@@ -274,8 +274,7 @@ export const silencesTopic: HelpTopic = {
             },
             {
               term: '{{ui:alerts.silences.expired}}',
-              meaning:
-                'Non cambia nulla. La sua {{ui:alerts.silences.end}} resta quella originale.',
+              meaning: 'Non ha il pulsante: non resta nulla da terminare.',
             },
           ],
         },

@@ -143,7 +143,12 @@ export function SignalActions({
     cancel: cancelCommand,
     terminate: terminateCommand,
   }
-  const selectedHandle = openKind ? handles[openKind] : null
+  // The dialog closes on submit: the request in flight says which signal is sent.
+  const submitting: SignalKind | null = terminateCommand.isPending
+    ? 'terminate'
+    : cancelCommand.isPending
+      ? 'cancel'
+      : null
   const belowT2 = currentTier !== 'T2'
   const unavailable = !isClientBackend(node)
   // A sample that shows the PID as another kind of backend ends the
@@ -181,13 +186,13 @@ export function SignalActions({
         t,
         'cancel',
         () => setPending({ kind: 'cancel', target: node }),
-        belowT2 || pid === null || sampleStale,
+        belowT2 || pid === null || sampleStale || submitting !== null,
       )}
       {actionButton(
         t,
         'terminate',
         () => setPending({ kind: 'terminate', target: node }),
-        belowT2 || pid === null || sampleStale,
+        belowT2 || pid === null || sampleStale || submitting !== null,
       )}
     </div>
   )
@@ -290,11 +295,11 @@ export function SignalActions({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {selectedHandle?.isPending ? (
+      {submitting !== null ? (
         <p role="status">
           {t('locks.signal.submitting', {
             kind: t(
-              openKind === 'terminate' ? 'locks.signal.kindTerminate' : 'locks.signal.kindCancel',
+              submitting === 'terminate' ? 'locks.signal.kindTerminate' : 'locks.signal.kindCancel',
             ),
           })}
         </p>

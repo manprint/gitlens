@@ -18,10 +18,20 @@ const segmentLabels: Record<string, MessageKey> = {
   indexes: 'shell.crumb.indexes',
   instances: 'shell.crumb.instances',
   locks: 'shell.crumb.locks',
+  logs: 'shell.crumb.logs',
   queries: 'shell.crumb.queries',
   rules: 'shell.crumb.rules',
   settings: 'shell.crumb.settings',
   silences: 'shell.crumb.silences',
+  workbooks: 'shell.crumb.workbooks',
+}
+
+// Segments without a page of their own: the fleet overview lists clusters and
+// instances, a query's workbooks have no list, so their crumb is plain text.
+const segmentPaths: Record<string, string | null> = {
+  clusters: '/',
+  instances: '/',
+  workbooks: null,
 }
 
 // A mangled or hand-typed link can carry a malformed escape such as %E0. The
@@ -86,7 +96,10 @@ export function Breadcrumbs() {
           return {
             label,
             title: decodeSegment(segment),
-            path: `/${segments.slice(0, index + 1).join('/')}`,
+            path:
+              segment in segmentPaths
+                ? segmentPaths[segment]
+                : `/${segments.slice(0, index + 1).join('/')}`,
             // A shortened id or a name keeps the raw id in its tooltip.
             titled: label.endsWith('…') || label !== labelForSegment(t, segment),
           }
@@ -103,7 +116,7 @@ export function Breadcrumbs() {
           const named = !current && item.titled
           return (
             <li
-              key={item.path}
+              key={index}
               className={`flex items-center gap-1.5 ${current || named ? 'min-w-0' : 'shrink-0'}`}
             >
               {index > 0 ? (
@@ -117,9 +130,11 @@ export function Breadcrumbs() {
                 >
                   {item.label}
                 </span>
+              ) : item.path === null || item.path === undefined ? (
+                <span title={item.title}>{item.label}</span>
               ) : (
                 <Link
-                  className={`hover:text-foreground transition-colors${named ? 'block max-w-[16rem] min-w-0 truncate' : ''}`}
+                  className={`hover:text-foreground transition-colors ${named ? 'block max-w-[16rem] min-w-0 truncate' : ''}`}
                   {...(named
                     ? { 'aria-label': item.label, title: `${item.label} (${item.title})` }
                     : {})}

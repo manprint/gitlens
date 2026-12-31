@@ -70,11 +70,22 @@ export type ValidAbsoluteTimeRange = AbsoluteTimeRange & {
 
 export type ValidTimeRange = ValidRelativeTimeRange | ValidAbsoluteTimeRange
 
+/** Why a range was refused; the console words it with `shell.range.reason.*`. */
+export type TimeRangeReason =
+  | 'combined'
+  | 'fromRequired'
+  | 'toRequired'
+  | 'fromFormat'
+  | 'toFormat'
+  | 'order'
+  | 'tooLong'
+  | 'unknownPreset'
+
 export type InvalidTimeRange = RelativeTimeRange & {
   valid: false
   fallback: true
   parameter: string
-  reason: string
+  reason: TimeRangeReason
 }
 
 export type TimeRangeResult = ValidTimeRange | InvalidTimeRange
@@ -113,7 +124,7 @@ function relativeRange(preset: RangePreset, now: Date): ValidRelativeTimeRange {
 function invalidRange(
   now: Date,
   parameter: string,
-  reason: string,
+  reason: TimeRangeReason,
   defaultPreset: RangePreset,
 ): InvalidTimeRange {
   const fallback = relativeRange(defaultPreset, now)
@@ -153,29 +164,27 @@ export function parseRange(
 
   if (fromValue !== null || toValue !== null) {
     if (rangeValue !== null) {
-      return invalidRange(now, 'range', 'range cannot be combined with from and to', defaultPreset)
+      return invalidRange(now, 'range', 'combined', defaultPreset)
     }
-    if (fromValue === null)
-      return invalidRange(now, 'from', 'from is required for an absolute range', defaultPreset)
-    if (toValue === null)
-      return invalidRange(now, 'to', 'to is required for an absolute range', defaultPreset)
+    if (fromValue === null) return invalidRange(now, 'from', 'fromRequired', defaultPreset)
+    if (toValue === null) return invalidRange(now, 'to', 'toRequired', defaultPreset)
 
     const from = parseAbsolute(fromValue)
-    if (!from) return invalidRange(now, 'from', 'from must be an RFC 3339 timestamp', defaultPreset)
+    if (!from) return invalidRange(now, 'from', 'fromFormat', defaultPreset)
     const to = parseAbsolute(toValue)
-    if (!to) return invalidRange(now, 'to', 'to must be an RFC 3339 timestamp', defaultPreset)
+    if (!to) return invalidRange(now, 'to', 'toFormat', defaultPreset)
     if (from.getTime() > to.getTime()) {
-      return invalidRange(now, 'from/to', 'from must not be later than to', defaultPreset)
+      return invalidRange(now, 'from/to', 'order', defaultPreset)
     }
     if (to.getTime() - from.getTime() > MAX_RANGE_MS) {
-      return invalidRange(now, 'from/to', 'the range cannot exceed 30 days', defaultPreset)
+      return invalidRange(now, 'from/to', 'tooLong', defaultPreset)
     }
     return absoluteRange(from, to)
   }
 
   if (rangeValue !== null) {
     if (!Object.hasOwn(RANGE_PRESETS, rangeValue)) {
-      return invalidRange(now, 'range', `unknown preset ${rangeValue}`, defaultPreset)
+      return invalidRange(now, 'range', 'unknownPreset', defaultPreset)
     }
     return relativeRange(rangeValue as RangePreset, now)
   }

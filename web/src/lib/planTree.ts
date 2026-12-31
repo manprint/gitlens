@@ -1,9 +1,9 @@
 import type { MessageArgs } from '@/i18n/format'
 import type { MessageKey } from '@/i18n/messages/en'
-import { REFERENCE_LOCALE } from '@/i18n/locales'
 import { activeIntl, translate } from '@/i18n/store'
 
 import { formatBytes, formatCount, formatDecimal, formatMilliseconds } from './format'
+import { quoteIdent } from './sqlIdent'
 
 /*
  * An EXPLAIN (FORMAT JSON) plan as a reader needs it: one row per operation in
@@ -205,7 +205,8 @@ function nodeObject(node: PlanRecord): string | null {
     const name = schema ? `${schema}.${relation}` : relation
     parts.push(alias && alias !== relation ? `${name} ${alias}` : name)
   }
-  if (index) parts.push(`using ${index}`)
+  // A bitmap index scan reads the index alone; the heap scan above names the table.
+  if (index) parts.push(relation ? `using ${index}` : index)
   const fn = str(node['Function Name'])
   if (fn) parts.push(`function ${fn}()`)
   const cte = str(node['CTE Name'])
@@ -244,12 +245,11 @@ const KB = 1024
 
 type Say = (key: MessageKey, args?: MessageArgs) => string
 
-/** Detail rows of a node, in the console language or in `locale`. */
-function detailRows(node: PlanRecord, loops: number, locale?: string): PlanDetail[] {
-  const intl = locale === undefined ? activeIntl() : 'en-US'
-  const say: Say = (key, args) => translate(key, args, locale)
-  const count = (n: number) => formatCount(n, intl)
-  const bytes = (n: number) => formatBytes(n, intl)
+/** Detail rows of a node, in the console language. */
+function detailRows(node: PlanRecord, loops: number): PlanDetail[] {
+  const say: Say = (key, args) => translate(key, args)
+  const count = (n: number) => formatCount(n)
+  const bytes = (n: number) => formatBytes(n)
   const rows: PlanDetail[] = []
   const push = (key: PlanDetailKey, value: string) =>
     rows.push({ key, label: say(`queries.plan.detail.${key}`), value })
@@ -399,7 +399,15 @@ function walk(
   }
   const entry: Walked = { node: view, childIds: [] }
   out.push(entry)
-  const nextParallel = launched !== null ? launched + 1 : parallel
+  // The loops of a Gather's child count the processes that ran it: the leader
+  // stays out when parallel_leader_participation is off.
+  const processes = num(children(record)[0]?.['Actual Loops'])
+  const nextParallel =
+    launched === null
+      ? parallel
+      : processes
+        ? Math.max(1, processes / Math.max(1, loopCount))
+        : launched + 1
   const kids = children(record).map((child, index) =>
     walk(child, `${id}.${index}`, depth + 1, nextParallel, out),
   )
@@ -756,6 +764,89 @@ function fixed(value: unknown, digits: number): string {
   return n === null ? '?' : n.toFixed(digits)
 }
 
+/** A row count as the text format prints it: PostgreSQL 18 averages with decimals. */
+function rowsText(value: unknown): string {
+  const n = num(value)
+  return n === null ? '?' : n.toFixed(Number.isInteger(n) ? 0 : 2)
+}
+
+/** What a node reads, in the text format: `using idx on tbl t`, `on idx`, `on fn f`. */
+function textTarget(node: PlanRecord): string {
+  const index = str(node['Index Name'])
+  const alias = str(node.Alias)
+  const name = str(node['Relation Name']) ?? str(node['Function Name']) ?? str(node['CTE Name'])
+  const schema = str(node.Schema)
+  if (name === null) {
+    const target = index ?? alias
+    return target === null ? '' : ` on ${quoteIdent(target)}`
+  }
+  const target = `${schema ? `${quoteIdent(schema)}.` : ''}${quoteIdent(name)}${alias && alias !== name ? ` ${quoteIdent(alias)}` : ''}`
+  return `${index ? ` using ${quoteIdent(index)}` : ''} on ${target}`
+}
+
+/** The lines under a node that EXPLAIN prints after its conditions, figures per loop. */
+function textDetails(node: PlanRecord): string[] {
+  const lines: string[] = []
+  const figure = (key: string) => num(node[key])
+  for (const key of [
+    'Rows Removed by Filter',
+    'Rows Removed by Join Filter',
+    'Rows Removed by Index Recheck',
+  ]) {
+    if ((figure(key) ?? 0) > 0) lines.push(`${key}: ${rowsText(node[key])}`)
+  }
+  if (figure('Heap Fetches') !== null) lines.push(`Heap Fetches: ${rowsText(node['Heap Fetches'])}`)
+  const method = str(node['Sort Method'])
+  if (method) {
+    const space = figure('Sort Space Used')
+    const kind = str(node['Sort Space Type']) ?? 'Memory'
+    lines.push(`Sort Method: ${method}${space === null ? '' : `  ${kind}: ${space}kB`}`)
+  }
+  const batches = figure('Hash Batches') ?? figure('HashAgg Batches')
+  if (batches !== null) {
+    const buckets = figure('Hash Buckets')
+    const disk = figure('Disk Usage')
+    lines.push(
+      [
+        ...(buckets === null ? [] : [`Buckets: ${buckets}`]),
+        `Batches: ${batches}`,
+        `Memory Usage: ${figure('Peak Memory Usage') ?? 0}kB`,
+        ...(disk ? [`Disk Usage: ${disk}kB`] : []),
+      ].join('  '),
+    )
+  }
+  for (const key of ['Workers Planned', 'Workers Launched', 'Subplans Removed']) {
+    if (figure(key) !== null) lines.push(`${key}: ${figure(key)}`)
+  }
+  const exact = figure('Exact Heap Blocks') ?? 0
+  const lossy = figure('Lossy Heap Blocks') ?? 0
+  if (exact > 0 || lossy > 0) {
+    lines.push(
+      `Heap Blocks:${exact > 0 ? ` exact=${exact}` : ''}${lossy > 0 ? ` lossy=${lossy}` : ''}`,
+    )
+  }
+  const hits = figure('Cache Hits')
+  if (hits !== null) {
+    lines.push(
+      `Hits: ${hits}  Misses: ${figure('Cache Misses') ?? 0}  Evictions: ${figure('Cache Evictions') ?? 0}  Overflows: ${figure('Cache Overflows') ?? 0}  Memory Usage: ${figure('Peak Memory Usage') ?? 0}kB`,
+    )
+  }
+  const buffers = ['Shared', 'Local', 'Temp'].flatMap((area) => {
+    const counts = [
+      ['hit', 'Hit'],
+      ['read', 'Read'],
+      ['dirtied', 'Dirtied'],
+      ['written', 'Written'],
+    ].flatMap(([label, field]) => {
+      const blocks = figure(`${area} ${field} Blocks`) ?? 0
+      return blocks > 0 ? [`${label}=${blocks}`] : []
+    })
+    return counts.length > 0 ? [`${area.toLowerCase()} ${counts.join(' ')}`] : []
+  })
+  if (buffers.length > 0) lines.push(`Buffers: ${buffers.join(', ')}`)
+  return lines
+}
+
 /** The plan in PostgreSQL's text format, to paste where EXPLAIN text is read. */
 export function planText(plan: ParsedPlan): string {
   const lines: string[] = []
@@ -764,27 +855,23 @@ export function planText(plan: ParsedPlan): string {
     const pad = node.depth === 0 ? '' : ' '.repeat(node.depth * 6 - 4)
     const arrow = node.depth === 0 ? '' : '->  '
     if (node.role && node.depth > 0) lines.push(`${' '.repeat(node.depth * 6 - 4)}${node.role}`)
-    let head = `${pad}${arrow}${node.title}`
-    if (node.object) head += ` on ${node.object}`
+    let head = `${pad}${arrow}${node.title}${textTarget(record)}`
     if (record['Total Cost'] !== undefined) {
       head += `  (cost=${fixed(record['Startup Cost'], 2)}..${fixed(record['Total Cost'], 2)} rows=${fixed(record['Plan Rows'], 0)} width=${fixed(record['Plan Width'], 0)})`
     }
     if (node.neverExecuted) head += ' (never executed)'
     else if (hasActuals(record)) {
-      head += ` (actual time=${fixed(record['Actual Startup Time'], 3)}..${fixed(record['Actual Total Time'], 3)} rows=${fixed(record['Actual Rows'], 0)} loops=${fixed(record['Actual Loops'], 0)})`
+      const timing =
+        num(record['Actual Total Time']) === null
+          ? ''
+          : `time=${fixed(record['Actual Startup Time'], 3)}..${fixed(record['Actual Total Time'], 3)} `
+      head += ` (actual ${timing}rows=${rowsText(record['Actual Rows'])} loops=${fixed(record['Actual Loops'], 0)})`
     }
     lines.push(head)
     const indent = ' '.repeat(node.depth === 0 ? 2 : node.depth * 6 + 2)
     for (const condition of node.conditions)
       lines.push(`${indent}${condition.label}: ${condition.text}`)
-    for (const detail of detailRows(record, node.loops ?? 1, REFERENCE_LOCALE)) {
-      if (detail.key !== 'startupCost' && detail.key !== 'rowWidth') {
-        lines.push(`${indent}${detail.label}: ${detail.value}`)
-      }
-    }
-    if (node.sharedHit !== null || node.sharedRead !== null) {
-      lines.push(`${indent}Buffers: shared hit=${node.sharedHit ?? 0} read=${node.sharedRead ?? 0}`)
-    }
+    for (const detail of textDetails(record)) lines.push(`${indent}${detail}`)
   }
   if (plan.planningMs !== null) lines.push(`Planning Time: ${plan.planningMs.toFixed(3)} ms`)
   for (const trigger of plan.triggers) {

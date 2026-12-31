@@ -307,6 +307,23 @@ export function currentValue(
   return now - Date.parse(newest.ts) > REPLAY_LAG_FRESH_MS ? null : newest.value
 }
 
+/**
+ * The replay lag now of each edge's `from` end, in seconds. PostgreSQL reports
+ * no time on an idle cluster: a standby with no bytes left to replay is at 0.
+ */
+export function replayLagNow(
+  edges: readonly ReplicationMetricEdge[],
+  now: number,
+): ReadonlyMap<string, number | null> {
+  const lags = new Map<string, number | null>()
+  for (const from of new Set(edges.map((edge) => edge.from))) {
+    const seconds = currentValue(edges, from, 'replay_lag_sec', now)
+    const caughtUp = currentValue(edges, from, 'replay_lag_bytes', now) === 0
+    lags.set(from, seconds ?? (caughtUp ? 0 : null))
+  }
+  return lags
+}
+
 /** Align one edge's three metric responses on one timestamp axis. */
 export function alignSeries(edges: readonly ReplicationMetricEdge[]): AlignedReplicationSeries {
   const timestamps = [

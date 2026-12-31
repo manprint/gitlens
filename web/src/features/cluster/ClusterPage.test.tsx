@@ -15,13 +15,21 @@ import { server } from '@/test/msw/server'
 
 import { ClusterPage } from './ClusterPage'
 
+vi.mock('echarts-for-react/lib/core', () => ({
+  default: () => <div data-testid="mock-echarts" />,
+}))
+
 vi.mock('./TopologyGraph', () => ({
   TopologyGraph: ({
     instances,
     topology,
+    replayLagByInstance,
+    onEdgeSelect,
   }: {
     instances: readonly unknown[]
     topology: readonly unknown[]
+    replayLagByInstance: ReadonlyMap<string, number | null>
+    onEdgeSelect: (edge: { from: string; to: string }) => void
   }) => (
     <section aria-label="Replication topology graph" data-testid="cluster-topology-graph">
       <h2>Replication topology</h2>
@@ -29,10 +37,13 @@ vi.mock('./TopologyGraph', () => ({
         {instances.length} instance{instances.length === 1 ? '' : 's'}, {topology.length}{' '}
         replication edge{topology.length === 1 ? '' : 's'}.
       </p>
+      <p data-testid="graph-lag">{JSON.stringify([...replayLagByInstance])}</p>
+      <button onClick={() => onEdgeSelect({ from: INSTANCE_ID, to: OTHER_ID })}>edge</button>
     </section>
   ),
 }))
 
+const OTHER_ID = '00000000-0000-4000-8000-000000000099'
 const cluster = CLUSTER as unknown as Cluster
 
 function configurePage() {
@@ -216,6 +227,34 @@ describe('ClusterPage', () => {
     expect(table).toHaveTextContent('Inactive')
     expect(table).toHaveTextContent('2.0 GiB')
     expect(table).toHaveTextContent('1h 0m')
+  })
+
+  it('gives the graph the replay lag now and opens the lag chart of a selected arc', async () => {
+    configurePage()
+    server.use(
+      ok('getClusterReplication', {
+        ...replicationBase,
+        edges: [
+          {
+            from: INSTANCE_ID,
+            to: OTHER_ID,
+            metric: 'replay_lag_sec',
+            series: [{ ts: new Date(Date.now() - 5_000).toISOString(), value: 1.5 }],
+          },
+        ],
+      }),
+    )
+    renderPage()
+    await settle()
+    expect(screen.getByTestId('graph-lag')).toHaveTextContent(`[["${INSTANCE_ID}",1.5]]`)
+
+    fireEvent.click(screen.getByRole('button', { name: 'edge' }))
+    await settle()
+    expect(screen.getByRole('tab', { name: 'Replication lag' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(screen.getByRole('article')).toHaveAttribute('aria-current', 'true')
   })
 
   it('UI-CLUS-047 keeps the page when the slots endpoint fails', async () => {

@@ -61,7 +61,7 @@ describe('parseRange', () => {
 
     expect(result).toMatchObject({ fallback: true, parameter: 'from/to', valid: false })
     if (result.valid) throw new Error('expected an invalid time range')
-    expect(result.reason).toContain('30 days')
+    expect(result.reason).toBe('tooLong')
   })
 
   it('UI-TIME-005 round-trips relative and absolute ranges through URL params', () => {

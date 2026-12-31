@@ -9,7 +9,7 @@ export function formatCount(n: number, locale = activeIntl()): string {
 }
 
 /** A count with its noun in the right number: `1 index`, `2 indexes`. */
-export function formatCountOf(n: number, singular: string, plural = `${singular}s`): string {
+export function formatCountOf(n: number, singular: string, plural: string): string {
   return `${formatCount(n)} ${n === 1 ? singular : plural}`
 }
 

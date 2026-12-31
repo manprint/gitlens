@@ -5,7 +5,7 @@ import IndexAnalysisPage from './IndexAnalysisPage'
 import { DEFAULT_INDEX_VIEW, INDEX_VIEWS, readIndexView } from './indexViews'
 
 import { expectNoA11yViolations } from '@/test/a11y'
-import { STANDBY_STATS_NOTE } from '@/lib/standby'
+import { messages } from '@/i18n/messages/en'
 import { INSTANCE_ID } from '@/test/fixture-helpers'
 import { base as advisorWindows } from '@/test/fixtures/getAdvisorWindows'
 import { base as clusters } from '@/test/fixtures/getClusters'
@@ -126,7 +126,7 @@ describe('IndexAnalysisPage on a Full HD screen (15.3)', () => {
     await flushNetwork(30)
     const note = screen.getAllByTestId('standby-stats-note').at(-1)!
     expect(note).toHaveAttribute('role', 'note')
-    expect(note).toHaveAttribute('title', STANDBY_STATS_NOTE)
+    expect(note).toHaveAttribute('title', messages['instance.standbyStats.note'])
     for (const name of ['truncate', 'min-[1600px]:py-0.5', 'min-[1600px]:text-xs'])
       expect(note.className.split(' ')).toContain(name)
     unmount()

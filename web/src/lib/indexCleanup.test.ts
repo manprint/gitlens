@@ -143,6 +143,10 @@ describe('buildCleanup', () => {
   it('CLEAN-006 proposes an invalid index', () => {
     const [candidate] = candidates([item('bad', def('bad'), { is_valid: false })])
     expect(candidate).toMatchObject({ reason: 'invalid', basis: 'advisor', coveredBy: null })
+    // What a failed CREATE UNIQUE INDEX CONCURRENTLY leaves guarantees nothing.
+    expect(
+      candidates([item('bad', def('bad'), { is_unique: true, is_valid: false })]),
+    ).toMatchObject([{ reason: 'invalid' }])
   })
 
   it('CLEAN-007 keeps the used one of two duplicates and names it', () => {

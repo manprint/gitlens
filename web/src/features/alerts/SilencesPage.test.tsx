@@ -341,6 +341,12 @@ describe('SilencesPage table controls', () => {
     const name = 'Alert silences'
 
     expect(dataRows(name)).toHaveLength(20)
+    // The nearest end first; the ended ones close the list, with nothing left to end.
+    expect(columnTexts(name, 1)[0]).toBe('job_05')
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(columnTexts(name, 1)).toEqual(['job_25', 'job_01', 'job_02', 'job_03', 'job_04'])
+    expect(screen.getAllByRole('button', { name: /^End silence/ })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Previous page' }))
     searchTable(name, 'job_2')
     expect(dataRows(name)).toHaveLength(6)
     searchTable(name, '')

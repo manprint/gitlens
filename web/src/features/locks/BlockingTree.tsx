@@ -9,7 +9,7 @@ import { HelpLink } from '@/components/layout/HelpLink'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Section } from '@/components/layout/Section'
 import { Degraded, EmptyState, ErrorState, Stale, Truncated } from '@/components/state'
-import { useT } from '@/i18n/react'
+import { useT, type Translate } from '@/i18n/react'
 import { ActivitySection, type ActivityResponseLike } from './ActivitySection'
 import { CapturedIncidents } from './CapturedIncidents'
 import { SignalActions } from './SignalActions'
@@ -67,7 +67,7 @@ interface TreeItemProps {
   onKeyDown: (event: KeyboardEvent<HTMLLIElement>, entry: TreeEntry) => void
   onToggle: (key: string) => void
   registerRef: (key: string, element: HTMLLIElement | null) => void
-  expandedKeys: ReadonlySet<string>
+  collapsedKeys: ReadonlySet<string>
 }
 
 function pidFrom(value: unknown): LockPID | null {
@@ -97,11 +97,11 @@ function nodeText(value: unknown): string {
 
 // lockTarget names the lock a session waits on: its type, and the relation when
 // the agent could name it (a relation of another database is left out).
-function lockTarget(node: LockNode): string {
+function lockTarget(node: LockNode, t: Translate): string {
   const type = nodeText(node.lock_type)
   if (type === '—') return type
   const relation = nodeText(node.lock_relation)
-  return relation === '—' ? type : `${type} on ${relation}`
+  return relation === '—' ? type : t('locks.blocking.lockTarget', { type, relation })
 }
 
 function queryBytes(query: string): number {
@@ -126,20 +126,7 @@ function itemKey(parentKey: string | undefined, tree: BlockingTreeNode, index: n
   return `${parentKey ?? 'root'}/${String(tree.node.pid)}-${index}`
 }
 
-function expandableKeys(forest: BlockingForest): Set<string> {
-  const keys = new Set<string>()
-  const visit = (tree: BlockingTreeNode, parentKey: string | undefined, index: number) => {
-    const key = itemKey(parentKey, tree, index)
-    if (!tree.cycle && tree.children.length > 0) {
-      keys.add(key)
-      tree.children.forEach((child, childIndex) => visit(child, key, childIndex))
-    }
-  }
-  forest.forEach((tree, index) => visit(tree, undefined, index))
-  return keys
-}
-
-function visibleEntries(forest: BlockingForest, expandedKeys: ReadonlySet<string>): TreeEntry[] {
+function visibleEntries(forest: BlockingForest, collapsedKeys: ReadonlySet<string>): TreeEntry[] {
   const entries: TreeEntry[] = []
   const visit = (
     tree: BlockingTreeNode,
@@ -149,7 +136,7 @@ function visibleEntries(forest: BlockingForest, expandedKeys: ReadonlySet<string
   ) => {
     const key = itemKey(parentKey, tree, index)
     entries.push({ key, parentKey, level, tree })
-    if (!tree.cycle && expandedKeys.has(key)) {
+    if (!tree.cycle && !collapsedKeys.has(key)) {
       tree.children.forEach((child, childIndex) => visit(child, key, level + 1, childIndex))
     }
   }
@@ -206,7 +193,7 @@ function LockDetails({ node, sampledAt }: { node: LockNode; sampledAt: string | 
       </div>
       <div>
         <span className="text-muted-foreground">{t('locks.blocking.waitsOn')}</span>
-        <span className="block">{lockTarget(node)}</span>
+        <span className="block">{lockTarget(node, t)}</span>
       </div>
       <div>
         <span className="text-muted-foreground">{t('locks.blocking.waitDuration')}</span>
@@ -247,7 +234,7 @@ function TreeItem({
   onKeyDown,
   onToggle,
   registerRef,
-  expandedKeys,
+  collapsedKeys,
 }: TreeItemProps) {
   const t = useT()
   const { tree } = entry
@@ -344,11 +331,11 @@ function TreeItem({
                 instanceId={instanceId}
                 sampledAt={sampledAt}
                 sampleStale={sampleStale}
-                expanded={expandedKeys.has(childEntry.key)}
+                expanded={!collapsedKeys.has(childEntry.key)}
                 onKeyDown={onKeyDown}
                 onToggle={onToggle}
                 registerRef={registerRef}
-                expandedKeys={expandedKeys}
+                collapsedKeys={collapsedKeys}
               />
             )
           })}
@@ -378,8 +365,8 @@ export function BlockingTree({
     () => rankRoots(buildBlockingTree(normalizedNodes), response.sampled_at ?? undefined),
     [normalizedNodes, response.sampled_at],
   )
-  const initialExpanded = useMemo(() => expandableKeys(forest), [forest])
-  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(initialExpanded)
+  // The items the reader collapsed: an item a later sample brings starts expanded.
+  const [collapsedKeys, setCollapsedKeys] = useState<ReadonlySet<string>>(new Set())
   const itemRefs = useRef(new Map<string, HTMLLIElement>())
 
   if (response.sampled_at === null) {
@@ -388,7 +375,7 @@ export function BlockingTree({
 
   const age = sampleAge(response.sampled_at, now)
   const sampleStale = sampleIsStale(response, now)
-  const entries = visibleEntries(forest, expandedKeys)
+  const entries = visibleEntries(forest, collapsedKeys)
 
   if (forest.length === 0) {
     return (
@@ -413,7 +400,7 @@ export function BlockingTree({
   }
 
   const handleToggle = (key: string) => {
-    setExpandedKeys((current) => {
+    setCollapsedKeys((current) => {
       const next = new Set(current)
       if (next.has(key)) next.delete(key)
       else next.add(key)
@@ -426,8 +413,11 @@ export function BlockingTree({
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLLIElement>, entry: TreeEntry) => {
+    // A key pressed on a nested item, a button or a dialog bubbles up to every item
+    // around it; only the focused item answers.
+    if (event.target !== event.currentTarget) return
     const currentIndex = entries.findIndex((candidate) => candidate.key === entry.key)
-    const isExpanded = expandedKeys.has(entry.key)
+    const isExpanded = !collapsedKeys.has(entry.key)
     const hasChildren = !entry.tree.cycle && entry.tree.children.length > 0
 
     if (event.key === 'ArrowRight' && hasChildren) {
@@ -487,14 +477,14 @@ export function BlockingTree({
               instanceId={instanceId}
               sampledAt={response.sampled_at}
               sampleStale={sampleStale}
-              expanded={expandedKeys.has(entry.key)}
+              expanded={!collapsedKeys.has(entry.key)}
               onKeyDown={handleKeyDown}
               onToggle={handleToggle}
               registerRef={(key, element) => {
                 if (element) itemRefs.current.set(key, element)
                 else itemRefs.current.delete(key)
               }}
-              expandedKeys={expandedKeys}
+              collapsedKeys={collapsedKeys}
             />
           )
         })}

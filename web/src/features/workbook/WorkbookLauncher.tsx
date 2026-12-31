@@ -50,7 +50,15 @@ export function WorkbookLauncher({
       {open && (
         <div className="bg-card space-y-3 rounded-xl border p-4">
           <h3 className="font-medium">{t('workbook.listTitle')}</h3>
-          {books.length === 0 ? (
+          {list.error && !list.data ? (
+            <Callout role="alert" variant="destructive">
+              {requestErrorText(list.error, t)}
+            </Callout>
+          ) : list.data === undefined ? (
+            <p className="text-muted-foreground text-sm" role="status">
+              {t('workbook.listLoading')}
+            </p>
+          ) : books.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t('workbook.none')}</p>
           ) : (
             <ul className="space-y-1 text-sm">

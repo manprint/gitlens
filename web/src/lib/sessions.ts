@@ -30,8 +30,6 @@ export interface ConnectionsSummary extends ConnectionGroups {
 
 export type ConnectionGroupId = keyof ConnectionGroups
 
-export const SESSION_ORIGINS: readonly SessionOrigin[] = ['application', 'pglens']
-
 function text(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value : null
 }
@@ -233,12 +231,6 @@ export function connectionGroup(
     : connections[group]
 }
 
-/** `application 240 · pglens 4`: the split of the client connections by origin. */
-export function originSentence(connections: ConnectionsSummary): string {
-  const rows = connectionGroup(connections, 'by_origin')
-  return `application ${countOf(rows, 'application')} · pglens ${countOf(rows, 'pglens')}`
-}
-
 export interface ShareRow extends ConnectionCount {
   /** Fraction of the group total, 0 to 1. */
   share: number
@@ -254,12 +246,11 @@ export function connectionKeyLabel(key: string): string {
   return key === '' ? translate('locks.connections.emptyName') : key
 }
 
-export const CONNECTION_GROUPS: readonly { id: ConnectionGroupId; label: string; noun: string }[] =
-  [
-    { id: 'by_origin', label: 'By origin', noun: 'Origin' },
-    { id: 'by_application', label: 'By application', noun: 'Application' },
-    { id: 'by_user', label: 'By user', noun: 'User' },
-    { id: 'by_client', label: 'By client', noun: 'Client' },
-    { id: 'by_database', label: 'By database', noun: 'Database' },
-    { id: 'by_state', label: 'By state', noun: 'State' },
-  ]
+export const CONNECTION_GROUPS: readonly { id: ConnectionGroupId }[] = [
+  { id: 'by_origin' },
+  { id: 'by_application' },
+  { id: 'by_user' },
+  { id: 'by_client' },
+  { id: 'by_database' },
+  { id: 'by_state' },
+]

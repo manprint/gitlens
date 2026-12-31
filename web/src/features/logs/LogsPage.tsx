@@ -23,6 +23,7 @@ import {
   type LogFilters,
   logExtraEntries,
   logQueryHref,
+  logRowKeys,
   logSeverityVariant,
   logsRequest,
   readLogFilters,
@@ -200,16 +201,23 @@ export function LogsPage({ instanceId: explicitInstanceId }: LogsPageProps = {})
   const logsQuery = useLogs(logsRequest(instanceId, filters), queryWindow)
   const classesQuery = useLogClasses(instanceId, queryWindow)
 
+  const setFilter = (key: keyof LogFilters, value: string) =>
+    setSearchParams((current) => withLogFilter(current, key, value), { replace: true })
+
   if (!instanceId) {
     return <p role="status">{t('logs.page.selectInstance')}</p>
   }
 
-  const setFilter = (key: keyof LogFilters, value: string) =>
-    setSearchParams((current) => withLogFilter(current, key, value), { replace: true })
-
   const events = logsQuery.data
   const classes = classesQuery.data
   const nothingShipped = classes?.length === 0 && events?.length === 0
+
+  // Kept without lines too: a page past the oldest one must lead back.
+  const newestButton = filters.before ? (
+    <Button onClick={() => setFilter('before', '')} size="sm" variant="outline">
+      {t('logs.events.newest')}
+    </Button>
+  ) : null
 
   let body
   if (logsQuery.isPending && events === undefined) {
@@ -223,9 +231,15 @@ export function LogsPage({ instanceId: explicitInstanceId }: LogsPageProps = {})
       />
     )
   } else if (!events || events.length === 0) {
-    body = <p className="text-muted-foreground text-sm">{t('logs.events.none')}</p>
+    body = (
+      <div className="space-y-3">
+        <p className="text-muted-foreground text-sm">{t('logs.events.none')}</p>
+        {newestButton}
+      </div>
+    )
   } else {
     const last = events[events.length - 1]
+    const keys = logRowKeys(events)
     body = (
       <div className="space-y-3">
         <div className="overflow-x-auto">
@@ -243,22 +257,14 @@ export function LogsPage({ instanceId: explicitInstanceId }: LogsPageProps = {})
             </thead>
             <tbody>
               {events.map((event, index) => (
-                <LogRow
-                  event={event}
-                  instanceId={instanceId}
-                  key={`${event.ts}-${event.pid ?? ''}-${index}`}
-                />
+                <LogRow event={event} instanceId={instanceId} key={keys[index]} />
               ))}
             </tbody>
           </table>
         </div>
         <div className="flex gap-2">
-          {filters.before ? (
-            <Button onClick={() => setFilter('before', '')} size="sm" variant="outline">
-              {t('logs.events.newest')}
-            </Button>
-          ) : null}
-          {events.length === LOGS_PAGE_LIMIT && last ? (
+          {newestButton}
+          {events.length >= LOGS_PAGE_LIMIT && last ? (
             <Button onClick={() => setFilter('before', last.ts)} size="sm" variant="outline">
               {t('logs.events.older')}
             </Button>

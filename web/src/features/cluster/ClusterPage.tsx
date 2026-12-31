@@ -1,5 +1,5 @@
 import { Network } from 'lucide-react'
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import {
@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTimeRange } from '@/hooks/useTimeRange'
 import { useT } from '@/i18n/react'
 import { clusterLabel } from '@/lib/names'
-import { toSlotRows } from '@/lib/replication'
+import { replayLagNow, toSlotRows } from '@/lib/replication'
 import { queryWindowOf } from '@/lib/timerange'
 
 import {
@@ -96,6 +96,7 @@ export function ClusterPage({ clusterId: clusterIdOverride }: ClusterPageProps =
   const redirectedForUnauthorized = useRef(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const section = readClusterSection(searchParams.get('section'))
+  const [selectedEdge, setSelectedEdge] = useState<{ from: string; to: string } | null>(null)
 
   function showSection(next: ClusterSectionId) {
     setSearchParams(
@@ -119,6 +120,12 @@ export function ClusterPage({ clusterId: clusterIdOverride }: ClusterPageProps =
   const slots = useMemo(
     () => (slotsData ? toSlotRows(slotsData.slots, instances, new Date(slotsUpdatedAt)) : []),
     [instances, slotsData, slotsUpdatedAt],
+  )
+  const replicationData = replicationQuery.data
+  const replicationUpdatedAt = replicationQuery.dataUpdatedAt
+  const replayLag = useMemo(
+    () => replayLagNow(replicationData?.edges ?? [], replicationUpdatedAt),
+    [replicationData, replicationUpdatedAt],
   )
   const topology = topologyQuery.data?.topology ?? []
   const events = topologyQuery.data?.events ?? []
@@ -170,7 +177,15 @@ export function ClusterPage({ clusterId: clusterIdOverride }: ClusterPageProps =
   const content: Record<ClusterSectionId, () => ReactNode> = {
     topology: () => (
       <>
-        <TopologyGraph instances={instances} topology={topology} />
+        <TopologyGraph
+          instances={instances}
+          onEdgeSelect={(edge) => {
+            setSelectedEdge({ from: edge.from, to: edge.to })
+            showSection('lag')
+          }}
+          replayLagByInstance={replayLag}
+          topology={topology}
+        />
         {topology.length === 0 ? <p role="status">{t('cluster.topology.none')}</p> : null}
       </>
     ),
@@ -179,7 +194,7 @@ export function ClusterPage({ clusterId: clusterIdOverride }: ClusterPageProps =
         <h2 id="cluster-lag-heading" className="sr-only">
           {t('cluster.lag.heading')}
         </h2>
-        {replicationQuery.error ? (
+        {replicationQuery.error && !replicationQuery.data ? (
           <ErrorState
             endpoint={t('cluster.endpoint.lagCharts')}
             failure={replicationQuery.error}
@@ -191,7 +206,12 @@ export function ClusterPage({ clusterId: clusterIdOverride }: ClusterPageProps =
             description={t('cluster.lag.loadingDescription')}
           />
         ) : (
-          <LagSection edges={replicationQuery.data?.edges ?? []} instances={instances} />
+          <LagSection
+            edges={replicationQuery.data?.edges ?? []}
+            instances={instances}
+            selectedEdge={selectedEdge}
+            stepSeconds={replicationQuery.data?.step_seconds ?? 0}
+          />
         )}
       </section>
     ),
@@ -221,7 +241,7 @@ export function ClusterPage({ clusterId: clusterIdOverride }: ClusterPageProps =
           entries={driftQuery.data ?? []}
           instances={instances}
           onRetry={() => void driftQuery.refetch()}
-          {...(driftQuery.error ? { failure: driftQuery.error } : {})}
+          {...(driftQuery.error && !driftQuery.data ? { failure: driftQuery.error } : {})}
         />
       ),
     events: () => <EventTimeline events={events} />,
@@ -246,7 +266,13 @@ export function ClusterPage({ clusterId: clusterIdOverride }: ClusterPageProps =
       ) : null}
 
       {/* One view per tab (15.3); every query above stays in the page, as before. */}
-      <Tabs onValueChange={(value) => showSection(readClusterSection(value))} value={section}>
+      <Tabs
+        onValueChange={(value) => {
+          setSelectedEdge(null)
+          showSection(readClusterSection(value))
+        }}
+        value={section}
+      >
         <TabsList aria-label={t('cluster.page.sectionsLabel')} className="h-auto flex-wrap">
           {CLUSTER_SECTIONS.map((entry) => (
             <TabsTrigger key={entry.id} value={entry.id}>

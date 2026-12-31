@@ -604,4 +604,7 @@ export const instance = {
   'instance.settings.loading': 'Loading settings…',
   'instance.settings.noChanges': 'No setting changes',
   'instance.settings.noChangesDescription': 'No setting changed since the date in Changed since.',
+  'instance.standbyStats.note':
+    "Activity statistics are this standby's own: PostgreSQL counts scans, row changes, dead rows and vacuums on each server, so they do not describe the primary or the other standbys. Sizes, definitions and row estimates match the primary.",
+  'instance.settings.noLimit': '{value} (no limit)',
 } as const

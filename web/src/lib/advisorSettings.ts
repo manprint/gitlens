@@ -8,7 +8,6 @@
 
 import type { ApiFailure } from '@/api/client'
 import type { Schemas } from '@/api/types'
-import { REFERENCE_LOCALE } from '@/i18n/locales'
 import type { MessageKey } from '@/i18n/messages/en'
 import { translate } from '@/i18n/store'
 
@@ -73,11 +72,6 @@ export function windowText(seconds: number, locale?: string): string {
     return translate('settings.lib.advisor.window.seconds', { seconds }, locale)
   }
   return translate('settings.lib.advisor.window.hours', { hours: n }, locale)
-}
-
-/** The English form of a window, for the index explanation that is not translated yet. */
-export function formatWindow(seconds: number): string {
-  return windowText(seconds, REFERENCE_LOCALE)
 }
 
 export type WindowValidation = { ok: true; seconds: number } | { ok: false; error: string }

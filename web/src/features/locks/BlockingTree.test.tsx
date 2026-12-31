@@ -171,6 +171,42 @@ describe('BlockingTree', () => {
     expect(expandedItems[1]).toHaveFocus()
   })
 
+  it('moves the focus inside a nested level: a key on a child is not also its parent’s', () => {
+    render(
+      <BlockingTree
+        response={response([
+          { pid: 1, blocked_by: [], state: 'active' },
+          { pid: 2, blocked_by: [1] },
+          { pid: 3, blocked_by: [1] },
+        ])}
+        now={NOW}
+      />,
+    )
+    const items = screen.getAllByRole('treeitem')
+    items[1]?.focus()
+    fireEvent.keyDown(items[1]!, { key: 'ArrowDown' })
+    expect(items[2]).toHaveFocus()
+    fireEvent.keyDown(items[2]!, { key: 'ArrowUp' })
+    expect(items[1]).toHaveFocus()
+    fireEvent.keyDown(items[1]!, { key: 'ArrowLeft' })
+    expect(items[0]).toHaveFocus()
+    expect(items[0]).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('shows expanded a chain that a later sample brings, and keeps a collapsed one collapsed', () => {
+    const chain = [
+      { pid: 1, blocked_by: [], state: 'active' },
+      { pid: 2, blocked_by: [1] },
+    ]
+    const view = render(<BlockingTree response={response([])} now={NOW} />)
+    expect(screen.queryByRole('tree')).toBeNull()
+    view.rerender(<BlockingTree response={response(chain)} now={NOW} />)
+    expect(screen.getAllByRole('treeitem')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse lock session 1' }))
+    view.rerender(<BlockingTree response={response([...chain])} now={NOW} />)
+    expect(screen.getAllByRole('treeitem')).toHaveLength(1)
+  })
+
   it('has no serious or critical accessibility violations', async () => {
     vi.useRealTimers()
     const { container } = render(

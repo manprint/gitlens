@@ -32,6 +32,29 @@ describe('Breadcrumbs', () => {
     expect(crumbs()).toEqual(['Instances', '%E0'])
   })
 
+  it('links only to pages that exist', () => {
+    const { unmount } = renderWithProviders(<Breadcrumbs />, {
+      route: `/instances/${INSTANCE_ID}/queries/42/workbooks/w1`,
+    })
+    expect(crumbs()).toEqual([
+      'Instances',
+      `${INSTANCE_ID.slice(0, 8)}…`,
+      'Queries',
+      '42',
+      'Workbooks',
+      'w1',
+    ])
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/',
+      `/instances/${INSTANCE_ID}`,
+      `/instances/${INSTANCE_ID}/queries`,
+      `/instances/${INSTANCE_ID}/queries/42`,
+    ])
+    unmount()
+    renderWithProviders(<Breadcrumbs />, { route: `/clusters/${CLUSTER_ID}` })
+    expect(screen.getByRole('link', { name: 'Clusters' })).toHaveAttribute('href', '/')
+  })
+
   it('WU-17 still decodes a well-formed segment', () => {
     renderWithProviders(<Breadcrumbs />, { route: '/instances/app%20one' })
 

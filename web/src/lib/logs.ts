@@ -136,6 +136,30 @@ export function logQueryHref(
   return `/instances/${encodeURIComponent(instanceId)}/queries/${encodeURIComponent(queryid)}`
 }
 
+interface LoggedLine {
+  ts: string
+  pid?: number | null
+  class: string
+  message: string
+}
+
+/**
+ * A key per line that a poll does not change: lines have no id, so equal ones
+ * are numbered from the oldest, where new lines never insert.
+ */
+export function logRowKeys(events: readonly LoggedLine[]): string[] {
+  const seen = new Map<string, number>()
+  return events
+    .toReversed()
+    .map((event) => {
+      const base = `${event.ts}|${event.pid ?? ''}|${event.class}|${event.message}`
+      const count = (seen.get(base) ?? 0) + 1
+      seen.set(base, count)
+      return `${base}|${count}`
+    })
+    .toReversed()
+}
+
 /** The badge variant of a severity. */
 export function logSeverityVariant(severity: string): 'destructive' | 'warning' | 'outline' {
   switch (severity) {

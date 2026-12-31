@@ -57,6 +57,7 @@ function renderPage(
   replicationHandler: ReturnType<typeof ok> = ok('getClusterReplication', {
     cluster_id: CLUSTER_ID,
     edges: replicationEdges,
+    step_seconds: 0,
   }),
   route = `/instances/${INSTANCE_ID}`,
 ) {

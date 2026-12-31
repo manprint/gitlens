@@ -190,6 +190,35 @@ describe('SignalActions', () => {
     )
   })
 
+  it('says the signal is being sent and holds both buttons until the server took it', async () => {
+    vi.useRealTimers()
+    let accept!: () => void
+    const accepted = new Promise<void>((resolve) => {
+      accept = resolve
+    })
+    server.use(
+      http.post('*/api/v1/instances/:id/commands', async () => {
+        await accepted
+        return HttpResponse.json({ command_id: COMMAND_ID }, { status: 202 })
+      }),
+      http.get('*/api/v1/commands/:id', () =>
+        HttpResponse.json({ command_id: COMMAND_ID, state: 'done', result: { signalled: true } }),
+      ),
+    )
+    renderActions()
+    fireEvent.click(
+      within(openDialog('terminate')).getByRole('button', { name: 'Terminate backend' }),
+    )
+    expect(await screen.findByText('Submitting terminate command…')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Terminate backend' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel query' })).toBeDisabled()
+    accept()
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Terminate backend' })).toBeEnabled(),
+    )
+    expect(screen.queryByText('Submitting terminate command…')).toBeNull()
+  })
+
   it('UI-LOCK-037 has no bulk action', () => {
     renderActions()
 

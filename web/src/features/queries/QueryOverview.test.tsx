@@ -52,6 +52,21 @@ describe('QueryOverview', () => {
     )
   })
 
+  it('says that the request failed instead of no activity', async () => {
+    server.use(
+      ok('getInstance', instance),
+      http.get('*/api/v1/statements', () =>
+        HttpResponse.json({ error: 'query failed', detail: 'boom' }, { status: 500 }),
+      ),
+    )
+
+    renderWithProviders(<QueryOverview instanceId={INSTANCE_ID} queryid="42" />)
+    await flushNetwork(30)
+
+    expect(screen.getByRole('alert')).toBeVisible()
+    expect(screen.queryByText(/no activity/i)).toBeNull()
+  })
+
   it('explains when the query had no activity in the window', async () => {
     server.use(ok('getInstance', instance), statements([{ ...STATEMENT, queryid: '7' }]))
 

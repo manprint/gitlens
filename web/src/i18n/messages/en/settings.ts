@@ -449,4 +449,5 @@ export const settings = {
   'settings.lib.advisor.error.unauthorized':
     'Your session has expired. Sign in again to change advisor settings.',
   'settings.lib.advisor.error.refused': '{subject} was not changed: the server refused the change.',
+  'settings.inventory.ruleCount': '{count, plural, one {# rule} other {# rules}}',
 } as const

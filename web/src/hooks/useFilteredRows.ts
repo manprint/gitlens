@@ -58,7 +58,11 @@ export function useFilteredRows<T>(
     for (const spec of filters) {
       if (spec.kind === 'min') continue
       byId[spec.id] =
-        spec.options?.slice() ?? filterOptions(data, spec).map((value) => ({ value, label: value }))
+        spec.options?.slice() ??
+        filterOptions(data, spec).map((value) => ({
+          value,
+          label: spec.optionLabel?.(value) ?? value,
+        }))
     }
     return byId
   }, [data, filters])

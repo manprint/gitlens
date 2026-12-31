@@ -116,7 +116,7 @@ export const silencesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The table lists every stored silence, {{ui:alerts.silences.expired}} ones included, sorted by {{ui:alerts.silences.end}} from the earliest to the latest. Columns: {{ui:alerts.silences.matchers}}, {{ui:alerts.silences.reason}}, {{ui:alerts.silences.start}}, {{ui:alerts.silences.end}}, {{ui:alerts.column.state}} and {{ui:alerts.silences.actions}}. {{ui:alerts.silences.start}} and {{ui:alerts.silences.end}} are shown in the console time zone. Each row has an {{ui:alerts.silences.endButton}} button.',
+          text: 'The table lists every stored silence, {{ui:alerts.silences.expired}} ones included, the ones still to end first, from the nearest {{ui:alerts.silences.end}}, then the {{ui:alerts.silences.expired}} ones, the latest first. Columns: {{ui:alerts.silences.matchers}}, {{ui:alerts.silences.reason}}, {{ui:alerts.silences.start}}, {{ui:alerts.silences.end}}, {{ui:alerts.column.state}} and {{ui:alerts.silences.actions}}. {{ui:alerts.silences.start}} and {{ui:alerts.silences.end}} are shown in the console time zone. Each row has an {{ui:alerts.silences.endButton}} button.',
         },
         {
           kind: 'terms',
@@ -138,7 +138,7 @@ export const silencesTopic: HelpTopic = {
             {
               term: '{{ui:alerts.silences.actions}}',
               meaning:
-                '{{ui:alerts.silences.endButton}}, which ends the silence early. See [End a silence](/help/silences#end-silence).',
+                '{{ui:alerts.silences.endButton}}, which ends the silence early; an {{ui:alerts.silences.expired}} one has no button. See [End a silence](/help/silences#end-silence).',
             },
           ],
         },
@@ -273,7 +273,7 @@ export const silencesTopic: HelpTopic = {
             },
             {
               term: '{{ui:alerts.silences.expired}}',
-              meaning: 'Nothing changes. Its {{ui:alerts.silences.end}} is kept.',
+              meaning: 'It has no button: there is nothing left to end.',
             },
           ],
         },

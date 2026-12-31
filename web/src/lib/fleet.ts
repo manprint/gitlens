@@ -1,6 +1,7 @@
 import { translate } from '@/i18n/store'
 import { REFRESH } from '@/api/policy'
 import type { Cluster, Schemas } from '@/api/types'
+import { formatLag } from '@/lib/format'
 import { instanceLabel } from '@/lib/names'
 
 export type FleetInstance = Cluster['instances'][number]
@@ -114,20 +115,21 @@ export function describeHealth(cluster: Cluster): string {
 
   switch (cluster.health) {
     case 'ok':
-      return 'Healthy: a primary is present, all instances are up, and replay lag is within the 30 s threshold.'
+      return translate('fleet.healthText.ok')
     case 'degraded': {
       const downInstance = cluster.instances.find((instance) => !instance.up)
-      if (downInstance) return `Degraded: instance ${instanceLabel(downInstance)} is down.`
+      if (downInstance)
+        return translate('fleet.healthText.down', { instance: instanceLabel(downInstance) })
 
       if (cluster.max_replay_lag_seconds != null && cluster.max_replay_lag_seconds > 0) {
-        return `Degraded: standby replay lag is ${cluster.max_replay_lag_seconds} seconds.`
+        return translate('fleet.healthText.lag', { lag: formatLag(cluster.max_replay_lag_seconds) })
       }
 
-      return 'Degraded: the cluster has a primary, but a health check requires attention.'
+      return translate('fleet.healthText.attention')
     }
     case 'critical':
-      if (primaryCount > 1)
-        return 'Critical: split brain detected; more than one primary is reporting.'
-      return 'Critical: no primary is reporting.'
+      return translate(
+        primaryCount > 1 ? 'fleet.healthText.splitBrain' : 'fleet.healthText.noPrimary',
+      )
   }
 }

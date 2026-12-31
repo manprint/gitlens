@@ -7,7 +7,7 @@ import { INSTANCE_ID, INSTANCE_SUMMARY } from '@/test/fixture-helpers'
 import { renderWithProviders } from '@/test/render'
 import { seq } from '@/test/table'
 
-import type { ReplicationGraphEdge, TopologyEdge } from '@/lib/replication'
+import type { TopologyEdge } from '@/lib/replication'
 
 import { TopologyGraph } from './TopologyGraph'
 
@@ -177,27 +177,13 @@ describe('TopologyGraph', () => {
     await expectNoA11yViolations(graphRegion)
   }, 15_000)
 
-  it('selects an edge and highlights its lag chart', () => {
-    const edge: ReplicationGraphEdge = {
-      confidence: 'high',
-      from: PRIMARY_ID,
-      id: 'edge-0-primary-standby',
-      sync_state: 'sync',
-      to: STANDBY_ID,
-      type: 'streaming',
-    }
-    const scrollIntoView = vi.fn()
-    const chart = document.createElement('div')
-    chart.id = `custom-${edge.id}`
-    chart.scrollIntoView = scrollIntoView
-    document.body.appendChild(chart)
-
-    renderGraph(topology(), { lagChartId: () => chart.id })
+  it('selects an edge', () => {
+    const onEdgeSelect = vi.fn()
+    renderGraph(topology(), { onEdgeSelect })
     fireEvent.click(screen.getByTestId(/^topology-edge-/))
 
-    expect(chart).toHaveAttribute('data-highlighted', 'true')
-    expect(scrollIntoView).toHaveBeenCalledOnce()
-    chart.remove()
+    expect(onEdgeSelect).toHaveBeenCalledOnce()
+    expect(onEdgeSelect.mock.calls[0]![0]).toMatchObject({ from: PRIMARY_ID, to: STANDBY_ID })
   })
 })
 

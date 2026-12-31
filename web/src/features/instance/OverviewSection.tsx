@@ -8,6 +8,7 @@ import {
   type MetricSeriesPoint,
 } from '@/lib/metrics'
 import { formatBytes, formatCount, formatRate } from '@/lib/format'
+import { sumSeries } from '@/lib/hostSeries'
 import { useQueryMetrics } from '@/api/queries'
 import { useT } from '@/i18n/react'
 import { HelpLink } from '@/components/layout/HelpLink'
@@ -77,20 +78,6 @@ function seriesFrom(query: ReturnType<typeof useQueryMetrics>): MetricSeriesPoin
   return (query.data?.series ?? []).map((point) => ({ ts: point.ts, value: point.value }))
 }
 
-function sumSeries(
-  first: readonly MetricSeriesPoint[],
-  second: readonly MetricSeriesPoint[],
-): MetricSeriesPoint[] {
-  return first.map((point, index) => {
-    const other = second[index]
-    return {
-      ts: point.ts,
-      value:
-        other && point.value !== null && other.value !== null ? point.value + other.value : null,
-    }
-  })
-}
-
 function formattedCount(value: number | null): string | null {
   return value === null ? null : formatCount(value)
 }
@@ -118,13 +105,19 @@ export function OverviewSection({ database, instanceId }: OverviewSectionProps) 
   // second, pg_wal_lsn_bytes is WAL bytes per second, and so on.
   const connectionsUsed = seriesFrom(queries.connectionsUsed)
   const connectionsLimit = seriesFrom(queries.connectionsLimit)
-  // Every transaction either commits or rolls back, so the tile counts both.
-  const transactionRate = sumSeries(seriesFrom(queries.transactions), seriesFrom(queries.rollbacks))
+  // Every transaction either commits or rolls back, so the tile counts both. The two
+  // queries can be offset, so buckets pair within half a step (500 ms per second of it).
+  const transactionRate = sumSeries(
+    seriesFrom(queries.transactions),
+    seriesFrom(queries.rollbacks),
+    databaseRateStep * 500,
+  )
   const blksHit = seriesFrom(queries.blksHit)
   const blksRead = seriesFrom(queries.blksRead)
   const checkpointRate = sumSeries(
     seriesFrom(queries.checkpointsTimed),
     seriesFrom(queries.checkpointsRequested),
+    checkpointStep * 500,
   )
   const deadlockRate = seriesFrom(queries.deadlocks)
   const tempByteRate = seriesFrom(queries.tempBytes)

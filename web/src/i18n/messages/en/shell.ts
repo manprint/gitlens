@@ -240,4 +240,16 @@ export const shell = {
   'shell.search.matches': '{count, plural, one {# match} other {# matches}}.',
   'shell.rollup.note': 'Hourly averages (older than raw retention)',
   'shell.rollup.dropped': 'Not kept in hourly rollups: choose a range within the raw retention.',
+  'shell.command.claimedThenExpired':
+    'the agent claimed it, but its TTL ended before a result arrived. It may still be running, so wait before running it again.',
+  'shell.range.reason.combined': 'range cannot be combined with from and to',
+  'shell.range.reason.fromRequired': 'from is required for an absolute range',
+  'shell.range.reason.toRequired': 'to is required for an absolute range',
+  'shell.range.reason.fromFormat': 'from must be an RFC 3339 timestamp',
+  'shell.range.reason.toFormat': 'to must be an RFC 3339 timestamp',
+  'shell.range.reason.order': 'from must not be later than to',
+  'shell.range.reason.tooLong': 'the range cannot exceed 30 days',
+  'shell.range.reason.unknownPreset': 'unknown preset',
+  'shell.crumb.logs': 'Logs',
+  'shell.crumb.workbooks': 'Workbooks',
 } as const

@@ -83,4 +83,12 @@ export const fleet: Translation<typeof english> = {
   'fleet.summary.ariaWithUnit': '{name} {count} {unit}: {label}',
   'fleet.summary.ariaNoUnit': '{name} {count}: {label}',
   'fleet.health.notReported': 'L’agent non ha inviato report di recente.',
+  'fleet.healthText.ok':
+    'Sano: il primario è presente, tutte le istanze sono attive e il ritardo di replay è entro la soglia di 30 s.',
+  'fleet.healthText.down': 'Degradato: l’istanza {instance} non è raggiungibile.',
+  'fleet.healthText.lag': 'Degradato: il ritardo di replay dello standby è {lag}.',
+  'fleet.healthText.attention':
+    'Degradato: il cluster ha un primario, ma un controllo dello stato richiede attenzione.',
+  'fleet.healthText.splitBrain': 'Critico: rilevato split brain; più di un primario invia report.',
+  'fleet.healthText.noPrimary': 'Critico: nessun primario invia report.',
 }

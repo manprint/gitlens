@@ -100,7 +100,7 @@ export const clusterTopic: HelpTopic = {
                 {
                   term: '{{ui:shell.topology.replayLag}}',
                   meaning:
-                    'On a standby: its replay lag in seconds, with three decimals, or Unknown when it has not been reported.',
+                    'On a standby: its replay lag now, in seconds with three decimals; 0 when it has nothing left to replay. Unknown when no reading of the last 60 seconds is in the selected time range.',
                 },
               ],
             },
@@ -127,7 +127,7 @@ export const clusterTopic: HelpTopic = {
                 {
                   term: 'Selecting an arc',
                   meaning:
-                    'Marks the arc as the selected edge. The graph shows no other detail: the values are in the edge table.',
+                    'Opens the {{ui:cluster.tabs.lag}} tab at the chart of that link, outlined. A link without lag readings has no chart.',
                 },
               ],
             },
@@ -218,7 +218,7 @@ export const clusterTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'The {{ui:cluster.tabs.lag}} tab draws one chart for each standby and its upstream, over the selected time range. Each chart names the link from the standby to its upstream, with its sync state, and plots three lines in seconds: write lag, flush lag and replay lag. The charts use raw samples, taken every 10 seconds, and cover at most 30 days.',
+          text: 'The {{ui:cluster.tabs.lag}} tab draws one chart for each standby and its upstream, over the selected time range. Each chart names the link from the standby to its upstream, with its sync state, and plots three lines in seconds: write lag, flush lag and replay lag. A range of up to about 4 hours shows every reading, one each 10 seconds; a longer one shows the highest lag of each step, so a peak stays visible. The charts cover at most 30 days.',
         },
         {
           kind: 'terms',

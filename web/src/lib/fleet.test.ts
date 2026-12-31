@@ -29,7 +29,7 @@ describe('describeHealth', () => {
     const needsAttention = describeHealth(cluster({ health: 'degraded' }))
 
     expect(down).toMatch(/postgres-down.*down/i)
-    expect(lagging).toMatch(/standby replay lag.*12\.5 seconds/i)
+    expect(lagging).toMatch(/standby replay lag is 12\.5\s?s/i)
     expect(needsAttention).toMatch(/health check requires attention/i)
   })
 

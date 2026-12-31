@@ -379,7 +379,7 @@ export default function WorkbookPage() {
   const query = useWorkbook(workbookId)
   const back = `/instances/${encodeURIComponent(instanceId)}/queries/${encodeURIComponent(queryid)}`
 
-  if (query.error) {
+  if (query.error && !query.data) {
     return (
       <ErrorState
         endpoint="workbook"

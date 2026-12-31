@@ -46,11 +46,16 @@ function activeText(active: boolean | null, t: Translate): string {
   return t('cluster.common.unknown')
 }
 
+/** The words this page adds to PostgreSQL's own values, in the active language. */
+function derivedText(value: string, t: Translate): string {
+  if (value === 'Retaining WAL') return t('cluster.slots.walRetaining')
+  if (value === 'Streaming') return t('cluster.slots.walStreaming')
+  if (value === 'Unknown') return t('cluster.common.unknown')
+  return value
+}
+
 function walStatusText(slot: SlotRow, t: Translate): string {
-  if (slot.walStatus) return slot.walStatus
-  if (slot.active === false) return t('cluster.slots.walRetaining')
-  if (slot.active === true) return t('cluster.slots.walStreaming')
-  return t('cluster.common.unknown')
+  return derivedText(walStatusLabel(slot), t)
 }
 
 // Accessors and option values stay English: they are the filter keys, the labels are translated.
@@ -63,6 +68,7 @@ function slotsToolbar(t: Translate): DataTableToolbar<SlotRow> {
         label: t('cluster.slots.filterType'),
         kind: 'select',
         accessor: (slot) => slot.slotType ?? 'Unknown',
+        optionLabel: (value) => derivedText(value, t),
       },
       {
         id: 'active',
@@ -75,7 +81,13 @@ function slotsToolbar(t: Translate): DataTableToolbar<SlotRow> {
         ],
         accessor: (slot) => activeLabel(slot.active).toLowerCase(),
       },
-      { id: 'wal', label: t('cluster.slots.filterWal'), kind: 'select', accessor: walStatusLabel },
+      {
+        id: 'wal',
+        label: t('cluster.slots.filterWal'),
+        kind: 'select',
+        accessor: walStatusLabel,
+        optionLabel: (value) => derivedText(value, t),
+      },
     ],
   }
 }

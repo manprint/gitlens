@@ -25,6 +25,7 @@ import { formatCount, formatMilliseconds, formatPercent } from '@/lib/format'
 import { matchCountNote, searchTermOf } from '@/lib/highlight'
 import {
   normaliseQueryText,
+  queryPath,
   shareOfTotal,
   summariseStatement,
   type StatementRow,
@@ -72,11 +73,6 @@ function instanceOptions(clusters: readonly Cluster[]): InstanceOption[] {
       up: instance.up,
     })),
   )
-}
-
-function queryPath(instanceId: string, queryid: number | string, datname?: string | null): string {
-  const path = `/instances/${encodeURIComponent(instanceId)}/queries/${encodeURIComponent(String(queryid))}`
-  return datname ? `${path}?db=${encodeURIComponent(datname)}` : path
 }
 
 interface StatementsPayload {

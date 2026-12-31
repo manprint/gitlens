@@ -207,7 +207,7 @@ describe('relative windows', () => {
       server.use(
         ok('getAsh', { buckets: [], enabled: true, resolution_seconds: 30, statistical: false }),
         ok('getAshTop', { entries: [], resolution_seconds: 30, statistical: false }),
-        ok('getClusterReplication', { cluster_id: '1', edges: [] }),
+        ok('getClusterReplication', { cluster_id: '1', edges: [], step_seconds: 0 }),
         ok('queryMetrics', { series: [] }),
         ok('getWorkloadSeries', { step_seconds: 120, source: 'statements', series: [] }),
       )

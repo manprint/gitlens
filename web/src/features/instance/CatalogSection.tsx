@@ -28,11 +28,13 @@ import {
   formatBytes,
   formatCount,
   formatIntegerString,
+  formatMilliseconds,
   formatPercent,
   formatRate,
   formatTimestamp,
   TIMESTAMP_COLUMN_WIDTH,
 } from '@/lib/format'
+import { activeIntl } from '@/i18n/activeIntl'
 import { useT, type Translate } from '@/i18n/react'
 import { NativeSelect } from '@/components/ui/native-select'
 
@@ -556,6 +558,8 @@ function spatialToolbar(t: Translate): DataTableToolbar<SpatialColumn> {
         id: 'index',
         label: t('instance.catalog.common.spatialIndex'),
         kind: 'select',
+        optionLabel: (value) =>
+          value === 'missing' ? t('instance.catalog.spatial.missing') : value,
         accessor: (column) => column.index_method || 'missing',
       },
     ],
@@ -1136,10 +1140,12 @@ function PartitionsTab({
   )
 }
 
-const MILLISECONDS = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
-
-function formatMilliseconds(value: number): string {
-  return `${MILLISECONDS.format(value)} ms`
+/** Milliseconds of execution per second: always in ms, so two functions compare at a glance. */
+function formatTimeRate(msPerSecond: number): string {
+  const value = new Intl.NumberFormat(activeIntl(), { maximumFractionDigits: 2 }).format(
+    msPerSecond,
+  )
+  return `${value} ms/s`
 }
 
 function functionName(fn: { schemaname: string; name: string; arguments: string }): string {
@@ -1176,13 +1182,13 @@ function functionColumns(t: Translate): DataTableProps<FunctionStat>['columns'] 
       accessorKey: 'self_ms_per_second',
       header: t('instance.catalog.fn.ownTime'),
       meta: { width: '11rem', help: 'catalog.function-own-time' },
-      cell: ({ row }) => `${formatMilliseconds(row.original.self_ms_per_second)}/s`,
+      cell: ({ row }) => formatTimeRate(row.original.self_ms_per_second),
     },
     {
       accessorKey: 'total_ms_per_second',
       header: t('instance.catalog.fn.totalTime'),
       meta: { width: '9.75rem' },
-      cell: ({ row }) => `${formatMilliseconds(row.original.total_ms_per_second)}/s`,
+      cell: ({ row }) => formatTimeRate(row.original.total_ms_per_second),
     },
     {
       id: 'mean',

@@ -80,4 +80,13 @@ export const fleet = {
   'fleet.summary.ariaWithUnit': '{name} {count} {unit}: {label}',
   'fleet.summary.ariaNoUnit': '{name} {count}: {label}',
   'fleet.health.notReported': 'The agent has not reported recently.',
+  'fleet.healthText.ok':
+    'Healthy: a primary is present, all instances are up, and replay lag is within the 30 s threshold.',
+  'fleet.healthText.down': 'Degraded: instance {instance} is down.',
+  'fleet.healthText.lag': 'Degraded: standby replay lag is {lag}.',
+  'fleet.healthText.attention':
+    'Degraded: the cluster has a primary, but a health check requires attention.',
+  'fleet.healthText.splitBrain':
+    'Critical: split brain detected; more than one primary is reporting.',
+  'fleet.healthText.noPrimary': 'Critical: no primary is reporting.',
 } as const

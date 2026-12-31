@@ -1,4 +1,5 @@
 import type { Schemas } from '@/api/types'
+import { translate } from '@/i18n/store'
 import { formatBytes, formatDuration } from '@/lib/format'
 
 export type DurabilitySeverity = 'critical' | 'warning' | null
@@ -12,16 +13,21 @@ export const DURABILITY_SETTING_NAMES = [
 ] as const
 
 const BYTE_MULTIPLIERS: Record<string, number> = {
+  B: 1,
   '8kB': 8 * 1024,
   kB: 1024,
   MB: 1024 ** 2,
   GB: 1024 ** 3,
+  TB: 1024 ** 4,
 }
 
 const DURATION_MULTIPLIERS: Record<string, number> = {
+  us: 1 / 1_000_000,
   ms: 1 / 1000,
   s: 1,
   min: 60,
+  h: 3_600,
+  d: 86_400,
 }
 
 function numericValue(value: string | null): number | null {
@@ -94,7 +100,7 @@ export function settingDisplayValue(setting: Schemas['Setting']): string | null 
     parsed < 0 &&
     NO_LIMIT_WHEN_NEGATIVE.has(setting.name)
   ) {
-    return `${display} (no limit)`
+    return translate('instance.settings.noLimit', { value: display })
   }
   return display
 }

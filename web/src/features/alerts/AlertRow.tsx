@@ -48,6 +48,7 @@ const SEVERITY_KEY: Readonly<Record<string, MessageKey | undefined>> = {
 
 const STATE_KEY: Readonly<Record<string, MessageKey | undefined>> = {
   firing: 'alerts.state.firing',
+  pending: 'alerts.state.pending',
   resolved: 'alerts.state.resolved',
 }
 

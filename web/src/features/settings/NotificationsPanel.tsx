@@ -456,7 +456,7 @@ export function NotificationsPanel() {
           {t('settings.notifications.intro')} <span id={urlHelpId}>{t(URL_HELP)}</span>{' '}
           <span id={helpId}>{t(SEND_TEST_HELP)}</span>
         </p>
-        {channelsQuery.error ? (
+        {channelsQuery.error && !channelsQuery.data ? (
           <ErrorState
             endpoint={t('settings.notifications.endpoint')}
             failure={channelsQuery.error}

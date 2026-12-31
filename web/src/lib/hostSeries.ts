@@ -13,6 +13,24 @@ export function subtractSeries(
   part: readonly MetricSeriesPoint[],
   toleranceMs = 0,
 ): MetricSeriesPoint[] {
+  return pairSeries(total, part, toleranceMs, (whole, share) => whole - share)
+}
+
+/** `first + second` per bucket, paired as in subtractSeries. */
+export function sumSeries(
+  first: readonly MetricSeriesPoint[],
+  second: readonly MetricSeriesPoint[],
+  toleranceMs = 0,
+): MetricSeriesPoint[] {
+  return pairSeries(first, second, toleranceMs, (left, right) => left + right)
+}
+
+function pairSeries(
+  total: readonly MetricSeriesPoint[],
+  part: readonly MetricSeriesPoint[],
+  toleranceMs: number,
+  combine: (left: number, right: number) => number,
+): MetricSeriesPoint[] {
   const parts = part
     .map((point) => ({ ms: Date.parse(point.ts), value: point.value }))
     .filter((point) => Number.isFinite(point.ms))
@@ -23,7 +41,8 @@ export function subtractSeries(
     return [
       {
         ts: point.ts,
-        value: point.value === null || other.value === null ? null : point.value - other.value,
+        value:
+          point.value === null || other.value === null ? null : combine(point.value, other.value),
       },
     ]
   })

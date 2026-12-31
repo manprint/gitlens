@@ -12,6 +12,7 @@ import { MetricTile } from '@/components/layout/MetricTile'
 import { EmptyState, ErrorState } from '@/components/state'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
+import { activeIntl } from '@/i18n/activeIntl'
 import type { MessageKey } from '@/i18n/messages/en'
 import { useT, type Translate } from '@/i18n/react'
 import { formatBytes, formatCount, formatPercent, formatRate } from '@/lib/format'
@@ -33,10 +34,9 @@ type RecoveryConflictRate = Schemas['RecoveryConflictRate']
 /** A WAL tile on the panel's heading line from 1600 px: one compact line. */
 const TILE_IN_HEADING = 'min-[1600px]:py-1'
 
-const perMinuteFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
-
 function perMinute(perSecond: number): string {
-  return `${perMinuteFormat.format(perSecond * 60)}/min`
+  const value = new Intl.NumberFormat(activeIntl(), { maximumFractionDigits: 1 })
+  return `${value.format(perSecond * 60)}/min`
 }
 
 function growth(bytes: number | null, t: Translate) {

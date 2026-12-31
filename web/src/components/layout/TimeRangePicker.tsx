@@ -168,7 +168,10 @@ export function TimeRangePicker() {
       </Button>
       {!range.valid ? (
         <Degraded
-          reason={t('shell.range.invalid', { parameter: range.parameter, reason: range.reason })}
+          reason={t('shell.range.invalid', {
+            parameter: range.parameter,
+            reason: t(`shell.range.reason.${range.reason}`),
+          })}
         />
       ) : null}
     </div>

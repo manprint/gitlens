@@ -74,6 +74,7 @@ describe('TimeRangePicker', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Degraded:')
     expect(screen.getByRole('status')).toHaveTextContent('range')
+    expect(screen.getByRole('status')).toHaveTextContent('unknown preset')
     expect(screen.getByRole('combobox', { name: 'Time range preset' })).toHaveValue('1h')
     expect(screen.getByText('Last hour')).toBeInTheDocument()
   })

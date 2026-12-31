@@ -103,7 +103,7 @@ function CardFrame({
     >
       <TimeSeriesChart
         ariaLabel={title}
-        dataTableLabel={`${title} data`}
+        dataTableLabel={t('instance.host.chart.dataTable', { title })}
         option={option}
         series={series}
       />

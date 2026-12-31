@@ -617,4 +617,7 @@ export const instance: Translation<typeof english> = {
   'instance.settings.noChanges': 'Nessuna modifica alle impostazioni',
   'instance.settings.noChangesDescription':
     'Nessuna impostazione è cambiata dalla data indicata in Modificate dal.',
+  'instance.standbyStats.note':
+    'Le statistiche di attività sono di questo standby: PostgreSQL conta scansioni, modifiche di righe, righe morte e vacuum su ogni server, quindi non descrivono il primario né gli altri standby. Dimensioni, definizioni e stime delle righe coincidono con il primario.',
+  'instance.settings.noLimit': '{value} (nessun limite)',
 }

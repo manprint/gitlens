@@ -66,7 +66,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Return replication lag series for a cluster. */
+        /**
+         * Return replication lag series for a cluster.
+         * @description A range longer than about 4 hours is cut into buckets, at most 1000 points per series. step_seconds gives their width; each point is the highest lag of its bucket, so a peak never disappears.
+         */
         get: operations["getClusterReplication"];
         put?: never;
         post?: never;
@@ -502,7 +505,7 @@ export interface paths {
         };
         /**
          * Return table relation statistics.
-         * @description The newest reading of each table reported in the last 15 minutes. seq_scan_rate and idx_scan_rate are scans per second over the last scrape interval; a column the agent could not read is absent. last_vacuum_age_seconds is the age of the last manual VACUUM at the scrape; last_vacuum_at, last_autovacuum_at, last_analyze_at and last_autoanalyze_at are the timestamps pg_stat_user_tables reports, absent when the table was never processed that way. seq_tup_read_rate, n_tup_ins_rate, n_tup_upd_rate, n_tup_del_rate, n_tup_hot_upd_rate, autovacuum_rate and autoanalyze_rate are per-second rates over the last scrape interval. hot_update_ratio is n_tup_hot_upd_rate over n_tup_upd_rate, and is absent when the table was not updated in the interval. n_mod_since_analyze, table_bytes, toast_bytes and relfrozenxid_age are the latest readings; table_bytes excludes indexes and TOAST.
+         * @description The newest reading of each table reported in the last 15 minutes. seq_scan_rate and idx_scan_rate are scans per second over the last scrape interval; a column the agent could not read is absent. last_vacuum_age_seconds is the age of the last manual VACUUM at the scrape; last_vacuum_at, last_autovacuum_at, last_analyze_at and last_autoanalyze_at are the timestamps pg_stat_user_tables reports, absent when the table was never processed that way. seq_tup_read_rate, n_tup_ins_rate, n_tup_upd_rate, n_tup_del_rate, n_tup_hot_upd_rate, autovacuum_rate and autoanalyze_rate are per-second rates over the last scrape interval. hot_update_ratio is n_tup_hot_upd_rate over n_tup_upd_rate, and is absent when the table was not updated in the interval. dead_ratio is n_dead_tup over n_live_tup; it is absent for a table that holds dead rows only, which order_by=dead_ratio lists first. n_mod_since_analyze, table_bytes, toast_bytes and relfrozenxid_age are the latest readings; table_bytes excludes indexes and TOAST.
          */
         get: operations["getInstanceTables"];
         put?: never;
@@ -759,7 +762,7 @@ export interface paths {
         };
         /**
          * List PostgreSQL log events of an instance, newest first.
-         * @description The log lines the agent ships with checks.logs.enabled. Without from, the hour before to (or before now). q matches a plain substring of the message, ignoring case. before pages back: pass the ts of the last row.
+         * @description The log lines the agent ships with checks.logs.enabled. Without from, the hour before to (or before now). q matches a plain substring of the message, ignoring case. before pages back: pass the ts of the last row. Every line that shares the ts of the last row is returned, so a page can hold a few more rows than limit and paging skips none.
          */
         get: operations["getLogs"];
         put?: never;
@@ -1848,6 +1851,11 @@ export interface components {
         ReplicationResponse: {
             cluster_id: components["schemas"]["ClusterId"];
             edges: components["schemas"]["ReplicationEdge"][];
+            /**
+             * Format: int64
+             * @description Width in seconds of the buckets a long range is cut into: each point is the highest lag of its bucket, except in the last 2 minutes, which keep every reading. 0 when every reading is returned.
+             */
+            step_seconds: number;
         };
         TopologyResponse: {
             cluster_id: components["schemas"]["ClusterId"];

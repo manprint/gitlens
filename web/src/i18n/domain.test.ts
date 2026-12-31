@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { CAPTIONS, captionOf, columnHelp, columnHelpOf, type CaptionId } from '@/lib/captions'
 import { describeEvent } from '@/lib/events'
+import { checkSteps } from '@/lib/findingSteps'
 import { glossary, glossaryOf, type Term } from '@/lib/glossary'
 import { resetPreferences, updatePreferences } from '@/lib/preferences'
 import { needsText, ruleText } from '@/lib/ruleText'
@@ -28,6 +29,7 @@ describe('domain texts follow the console language (plan 006 F4)', () => {
     )
     expect(ruleText('archive.disabled')).toBe(domain.rules['archive.disabled'])
     expect(needsText([])).toBe(domain.noNeeds)
+    expect(checkSteps('index.unused')).toEqual([...domain.checkSteps['index.unused']])
     expect(formatUnit('rows', 2)).toBe('righe')
     expect(formatUnit('rows', 1)).toBe('riga')
     expect(formatUnit('ms', 3)).toBe('ms')
@@ -65,6 +67,7 @@ describe('domain texts follow the console language (plan 006 F4)', () => {
       ...Object.values(domain.columnHelp),
       ...Object.values(domain.rules),
       ...Object.values(domain.needs),
+      ...Object.values(domain.checkSteps).flat(),
     ]) {
       expect(text.trim()).not.toBe('')
     }

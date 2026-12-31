@@ -3,6 +3,7 @@ export const workbook = {
   'workbook.title': 'Tuning workbook',
   'workbook.button': 'Tuning workbook',
   'workbook.listTitle': 'Tuning workbooks of this statement',
+  'workbook.listLoading': 'Loading the workbooks…',
   'workbook.none': 'No workbook yet for this statement.',
   'workbook.new': 'New workbook',
   'workbook.newName': 'Workbook name',

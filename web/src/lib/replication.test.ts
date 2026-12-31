@@ -8,6 +8,7 @@ import {
   REPLAY_LAG_FRESH_MS,
   detectAnomalies,
   hasGaps,
+  replayLagNow,
   replicationInstanceLabel,
   layoutGraph,
   summariseSlots,
@@ -298,6 +299,38 @@ describe('toSlotRows', () => {
     expect(active?.inactiveAgeSeconds).toBeNull()
     expect(neverActive?.inactiveAgeSeconds).toBeNull()
     expect(neverActive?.owningInstance).toBe(PRIMARY.instance_id)
+  })
+})
+
+describe('replayLagNow', () => {
+  it('reads the seconds, else 0 for a standby with nothing left to replay', () => {
+    const now = Date.parse('2026-08-27T02:00:00Z')
+    const edge = (
+      from: string,
+      metric: ReplicationMetricEdge['metric'],
+      value: number | null,
+    ): ReplicationMetricEdge => ({
+      from,
+      to: 'p',
+      metric,
+      series: [{ ts: '2026-08-27T01:59:50Z', value }],
+    })
+    const lags = replayLagNow(
+      [
+        edge('busy', 'replay_lag_sec', 1.5),
+        edge('busy', 'replay_lag_bytes', 4096),
+        edge('idle', 'replay_lag_sec', null),
+        edge('idle', 'replay_lag_bytes', 0),
+        edge('behind', 'replay_lag_sec', null),
+        edge('behind', 'replay_lag_bytes', 4096),
+      ],
+      now,
+    )
+    expect([...lags]).toEqual([
+      ['busy', 1.5],
+      ['idle', 0],
+      ['behind', null],
+    ])
   })
 })
 

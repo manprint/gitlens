@@ -198,6 +198,7 @@ export const locks: Translation<typeof english> = {
     'Attende anche questo bloccante. I suoi dettagli sono mostrati sotto il primo bloccante che lo raggiunge.',
   'locks.blocking.lockMode': 'Modalità di lock',
   'locks.blocking.waitsOn': 'Attende su',
+  'locks.blocking.lockTarget': '{type} su {relation}',
   'locks.blocking.waitDuration': 'Durata dell’attesa',
   'locks.blocking.notWaiting': 'Nessuna attesa',
   'locks.blocking.waitingSince': 'In attesa dal',

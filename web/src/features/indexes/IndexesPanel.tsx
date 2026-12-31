@@ -931,6 +931,10 @@ export function IndexesPanel({
   const configuredWindow =
     windowsQuery.data?.find((window) => window.key === 'window.unused_index')?.seconds ?? null
   const unusedWindow = windowPhrase(configuredWindow)
+  // Stable specs: the tables filter again only when their rows change.
+  const indexToolbar = useMemo(() => indexToolbarSpec(t), [t])
+  const findingsToolbar = useMemo(() => findingsToolbarSpec(t), [t])
+  const gapsToolbar = useMemo(() => gapsToolbarSpec(t), [t])
   const columns = useMemo(
     () => indexColumns(t, showDatabase, new Date(dataUpdatedAt), unusedWindow),
     [t, showDatabase, dataUpdatedAt, unusedWindow],
@@ -1077,7 +1081,7 @@ export function IndexesPanel({
           rows={rows}
           scope={t('indexes.panel.scopeIndexes')}
           tableId="indexes"
-          toolbar={indexToolbarSpec(t)}
+          toolbar={indexToolbar}
           focusKey={focusKey}
           {...(onFocusDone === undefined ? {} : { onFocusDone })}
         />
@@ -1227,7 +1231,7 @@ export function IndexesPanel({
           rows={listedFindings}
           scope={t('indexes.panel.scopeFindings')}
           tableId="index-findings"
-          toolbar={findingsToolbarSpec(t)}
+          toolbar={findingsToolbar}
         />
       ),
     'foreign-keys': () =>
@@ -1246,7 +1250,7 @@ export function IndexesPanel({
           rows={gaps}
           scope={t('indexes.panel.scopeForeignKeys')}
           tableId="fk-gaps"
-          toolbar={gapsToolbarSpec(t)}
+          toolbar={gapsToolbar}
         />
       ),
   }

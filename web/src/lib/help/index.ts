@@ -186,15 +186,3 @@ export function searchHelp(
   }
   return hits
 }
-
-/** The topic and section an anchor names, for a link inside the help. */
-export function resolveAnchor(
-  anchor: HelpAnchor,
-  topics: readonly HelpTopic[] = HELP_TOPICS,
-): { topic: HelpTopic; section?: HelpSection } | undefined {
-  const [topicId, sectionId] = anchor.split('#')
-  const topic = findTopic(topicId, topics)
-  if (topic === undefined) return undefined
-  const section = allSections(topic).find((candidate) => candidate.id === sectionId)
-  return section === undefined ? { topic } : { topic, section }
-}

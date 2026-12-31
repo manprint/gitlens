@@ -114,7 +114,6 @@ export const cluster = {
   'cluster.topology.lowConfidence': 'One or more edges have low confidence.',
   'cluster.topology.graphLabel': 'Replication topology graph',
   'cluster.topology.tableIntro': 'Equivalent text table for the topology graph.',
-  'cluster.topology.selectedEdge': 'Selected edge {id}.',
   'cluster.topology.tableLabel': 'Replication topology edges',
   'cluster.topology.tableCaption': 'Every replication topology edge and its confidence.',
   'cluster.topology.noEdges': 'No replication edges.',
@@ -127,4 +126,5 @@ export const cluster = {
   'cluster.topology.unresolved': 'Unresolved endpoint {id}',
   'cluster.topology.note': ' Note: {note}',
   'cluster.topology.edgeDescription': '{from} to {to}, {type}, {sync}, {confidence}.{note}',
+  'cluster.lag.axis': 'seconds',
 } as const

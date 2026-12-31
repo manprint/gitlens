@@ -134,7 +134,7 @@ export const alerts: Readonly<Record<keyof typeof english, CaptionEntry>> = {
   'silences.list': {
     what: 'Silenziamenti che bloccano le notifiche degli alert: in attesa, attivi e scaduti, con matcher, motivo e finestra temporale.',
     source:
-      'Endpoint silenziamenti del server sulla tabella silences, ordinati per fine dalla più recente e con lo stesso tetto della lista alert; lo stato è calcolato nel browser dalla finestra.',
+      'Endpoint silenziamenti del server sulla tabella silences, con lo stesso tetto della lista alert su quelli che finiscono per ultimi; in cima quelli ancora da terminare; lo stato è calcolato nel browser dalla finestra.',
     unit: 'silenziamenti',
     window:
       'In attesa prima di Start, attivo da Start a End, scaduto dopo End; orari nel fuso orario della console.',

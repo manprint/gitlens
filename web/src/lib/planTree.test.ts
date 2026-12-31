@@ -255,6 +255,23 @@ describe('parsePlan', () => {
   })
 })
 
+describe('parallel plans', () => {
+  it('divides the time of the workers by the processes that ran, without a leader that stayed out', () => {
+    const gather = (loops: number) =>
+      parsed({
+        Plan: {
+          'Node Type': 'Gather',
+          'Workers Launched': 2,
+          'Actual Loops': 1,
+          'Actual Total Time': 110,
+          Plans: [{ 'Node Type': 'Seq Scan', 'Actual Loops': loops, 'Actual Total Time': 100 }],
+        },
+      }).nodes[1]!.inclusiveMs
+    expect(gather(3)).toBe(100)
+    expect(gather(2)).toBe(100)
+  })
+})
+
 describe('planText', () => {
   it('prints the plan as psql does, with conditions and timings', () => {
     const text = planText(parsed(ANALYZED)).split('\n')
@@ -265,12 +282,51 @@ describe('planText', () => {
     expect(text[1]).toBe('  Hash Cond: (o.customer_id = c.id)')
     expect(text[2]).toMatch(/^ {2}-> {2}Seq Scan on orders o {2}\(cost=/)
     expect(text).toContain('        Filter: (status = 1)')
-    expect(text).toContain('        Rows removed by Filter: 99,000')
+    expect(text).toContain('        Rows Removed by Filter: 99000')
     expect(text.find((line) => line.includes('Index Scan'))).toMatch(
-      /^ {8}-> {2}Index Scan on customers c using customers_pkey/,
+      /^ {8}-> {2}Index Scan using customers_pkey on customers c/,
     )
     expect(text.at(-2)).toBe('Planning Time: 0.500 ms')
     expect(text.at(-1)).toBe('Execution Time: 101.000 ms')
+    expect(text).toContain('        Buckets: 1024  Batches: 4  Memory Usage: 64kB')
+  })
+
+  it('names what each kind of scan reads as EXPLAIN does, and keeps fractional rows', () => {
+    const text = planText(
+      parsed({
+        Plan: {
+          'Node Type': 'Append',
+          'Actual Rows': 0.33,
+          'Actual Loops': 3,
+          Plans: [
+            { 'Node Type': 'Bitmap Index Scan', 'Index Name': 'idx' },
+            { 'Node Type': 'Function Scan', 'Function Name': 'generate_series', Alias: 'g' },
+            { 'Node Type': 'CTE Scan', 'CTE Name': 'w', Alias: 'w' },
+            { 'Node Type': 'Values Scan', Alias: '*VALUES*' },
+            {
+              'Node Type': 'Sort',
+              'Sort Method': 'external merge',
+              'Sort Space Used': 2048,
+              'Sort Space Type': 'Disk',
+              'Shared Hit Blocks': 3,
+              'Shared Read Blocks': 0,
+              'Temp Read Blocks': 5,
+              'Temp Written Blocks': 6,
+            },
+          ],
+        },
+      }),
+    ).split('\n')
+    expect(text).toEqual([
+      'Append (actual rows=0.33 loops=3)',
+      '  ->  Bitmap Index Scan on idx',
+      '  ->  Function Scan on generate_series g',
+      '  ->  CTE Scan on w',
+      '  ->  Values Scan on "*VALUES*"',
+      '  ->  Sort',
+      '        Sort Method: external merge  Disk: 2048kB',
+      '        Buffers: shared hit=3, temp read=5 written=6',
+    ])
   })
 })
 

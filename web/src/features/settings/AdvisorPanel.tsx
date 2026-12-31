@@ -261,7 +261,7 @@ function AdvisorRules() {
       <p className="sr-only" id={helpIds.enabled}>
         {t(ADVISOR_HELP.enabled)} {t(ADVISOR_HELP.filters)}
       </p>
-      {rulesQuery.error ? (
+      {rulesQuery.error && !rulesQuery.data ? (
         <ErrorState
           endpoint={t('settings.advisor.endpointRules')}
           failure={rulesQuery.error}
@@ -519,10 +519,10 @@ function AdvisorWindows() {
           <strong>{t('settings.advisor.warningTitle')}</strong> {t('settings.advisor.warningBody')}
         </Callout>
         <ul className="text-muted-foreground grid gap-1 text-sm leading-relaxed min-[1600px]:grid-cols-2 min-[1600px]:gap-4">
-          <li id={helpIds.window}>{ADVISOR_HELP.window}</li>
-          <li id={helpIds.reset}>{ADVISOR_HELP.reset}</li>
+          <li id={helpIds.window}>{t(ADVISOR_HELP.window)}</li>
+          <li id={helpIds.reset}>{t(ADVISOR_HELP.reset)}</li>
         </ul>
-        {windowsQuery.error ? (
+        {windowsQuery.error && !windowsQuery.data ? (
           <ErrorState
             endpoint={t('settings.advisor.endpointWindows')}
             failure={windowsQuery.error}

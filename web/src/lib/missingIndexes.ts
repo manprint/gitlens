@@ -5,6 +5,7 @@ import { activeLocale, translate } from '@/i18n/store'
 import { formatBytes, formatCount, formatMilliseconds } from '@/lib/format'
 import { foreignKeyGaps } from '@/lib/indexAnalysis'
 import { keyText, weightText, type IndexSuggestion } from '@/lib/indexSuggestions'
+import { quoteIdent } from '@/lib/sqlIdent'
 
 type Finding = Schemas['Finding']
 type TableItem = Record<string, unknown>
@@ -108,15 +109,8 @@ export const SCAN_MIN_ROWS_PER_SECOND = 100
 export const LOW_GAIN_MS_PER_SECOND = 1
 export const LOW_GAIN_WEIGHT_PCT = 1
 
-const PLAIN_IDENTIFIER = /^[a-z_][a-z0-9_$]*$/
-
-/** An identifier as psql takes it: bare when it is plain lower case, quoted otherwise. */
-export function ident(name: string): string {
-  return PLAIN_IDENTIFIER.test(name) ? name : `"${name.replaceAll('"', '""')}"`
-}
-
 function qualified(schema: string, table: string): string {
-  return `${ident(schema)}.${ident(table)}`
+  return `${quoteIdent(schema)}.${quoteIdent(table)}`
 }
 
 /** `public.orders` → [`public`, `orders`]; a bare name is in `public`. */
@@ -142,8 +136,8 @@ export function createdIndexName(statement: string): string | null {
 }
 
 function dropCommand(schema: string, name: string): string {
-  const bare = name.startsWith('"') ? name : ident(name)
-  return `DROP INDEX CONCURRENTLY IF EXISTS ${ident(schema)}.${bare};`
+  const bare = name.startsWith('"') ? name : quoteIdent(name)
+  return `DROP INDEX CONCURRENTLY IF EXISTS ${quoteIdent(schema)}.${bare};`
 }
 
 function usageCheck(schema: string, name: string): string {
@@ -279,7 +273,7 @@ function fromForeignKey(
   const bytesValue = gap.finding.evidence?.table_bytes
   const tableBytes = typeof bytesValue === 'number' ? bytesValue : null
   const name = indexName(table, columns, 'idx')
-  const command = `CREATE INDEX CONCURRENTLY IF NOT EXISTS ${ident(name)} ON ${qualified(schema, table)} (${columns.map(ident).join(', ')});`
+  const command = `CREATE INDEX CONCURRENTLY IF NOT EXISTS ${quoteIdent(name)} ON ${qualified(schema, table)} (${columns.map(quoteIdent).join(', ')});`
   const parent = rates.get(tableKey(gap.datname, refSchema, refTable))
   const deletes = parent?.deleteRate ?? null
   const size =
@@ -362,7 +356,7 @@ function fromSpatial(finding: Finding, locale: string): Built | null {
   const rows = typeof evidence.rows === 'number' ? evidence.rows : null
   const type = typeof evidence.type === 'string' ? evidence.type : 'geometry'
   const name = indexName(table, [column], 'gist')
-  const command = `CREATE INDEX CONCURRENTLY IF NOT EXISTS ${ident(name)} ON ${qualified(schema, table)} USING gist (${ident(column)});`
+  const command = `CREATE INDEX CONCURRENTLY IF NOT EXISTS ${quoteIdent(name)} ON ${qualified(schema, table)} USING gist (${quoteIdent(column)});`
   const reads =
     rows === null
       ? translate('indexes.lib.missing.why.wholeTable', {}, locale)
@@ -395,7 +389,7 @@ ORDER BY total_exec_time DESC LIMIT 20;`,
         text: translate('indexes.lib.missing.step.verifySpatial', {}, locale),
         sql: `EXPLAIN (ANALYZE, BUFFERS)
 SELECT count(*) FROM ${qualified(schema, table)}
-WHERE ${ident(column)} && ST_MakeEnvelope(…); -- an area your queries use`,
+WHERE ${quoteIdent(column)} && ST_MakeEnvelope(…); -- an area your queries use`,
       },
       undoStep(schema, name, locale),
     ],
@@ -464,7 +458,7 @@ ORDER BY total_exec_time DESC LIMIT 20;`,
       {
         title: translate('indexes.lib.missing.step.title.create', {}, locale),
         text: translate('indexes.lib.missing.step.createScan', {}, locale),
-        sql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS ${ident(indexName(table, ['col'], 'idx'))} ON ${qualified(schema, table)} (col);`,
+        sql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS ${quoteIdent(indexName(table, ['col'], 'idx'))} ON ${qualified(schema, table)} (col);`,
       },
       {
         title: translate('indexes.lib.missing.step.title.verify', {}, locale),
@@ -577,7 +571,7 @@ export function missingIndexScript(items: readonly MissingIndex[], server: strin
   const usable = items.filter((item) => item.command !== null && item.recommendation !== 'skip')
   const databases = [...new Set(usable.map((item) => item.database))].sort()
   for (const database of databases) {
-    lines.push('', `\\connect ${ident(database)}`)
+    lines.push('', `\\connect ${quoteIdent(database)}`)
     for (const item of usable.filter((candidate) => candidate.database === database)) {
       lines.push(
         '',

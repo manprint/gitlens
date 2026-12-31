@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 
 import { StandbyStatsNote } from './StandbyStatsNote'
 
-import { isStandby, STANDBY_STATS_NOTE } from '@/lib/standby'
+import { messages } from '@/i18n/messages/en'
+import { isStandby } from '@/lib/standby'
+
+const NOTE = messages['instance.standbyStats.note']
 
 describe('StandbyStatsNote', () => {
   it('HA-V-10-1 a standby gets the note, any other role nothing', () => {
@@ -12,9 +15,9 @@ describe('StandbyStatsNote', () => {
 
     const { rerender } = render(<StandbyStatsNote role="standby" />)
     const note = screen.getByRole('note')
-    expect(note).toHaveTextContent(STANDBY_STATS_NOTE)
+    expect(note).toHaveTextContent(NOTE)
     expect(note).toHaveTextContent(/statistics are this standby's own/i)
-    expect(note).toHaveAttribute('title', STANDBY_STATS_NOTE)
+    expect(note).toHaveAttribute('title', NOTE)
 
     for (const role of ['primary', null, undefined]) {
       rerender(<StandbyStatsNote role={role} />)

@@ -10,6 +10,7 @@ import { client, toApiFailure, type ApiFailure } from './client'
 import type { components } from './generated'
 import { qk } from './keys'
 import { REFRESH } from './policy'
+import { translate } from '@/i18n/store'
 import { isTerminalCommandState, type CommandState } from '@/lib/commands'
 
 export type CommandKind = components['schemas']['CreateCommandRequest']['kind']
@@ -20,13 +21,6 @@ export type CommandArgs = Omit<components['schemas']['CommandArgs'], 'queryid'> 
 export type GeneratedCommandResponse = components['schemas']['CommandResponse']
 export type CommandResponse = Omit<GeneratedCommandResponse, 'state'> & { state: CommandState }
 export type CreateCommandResponse = components['schemas']['CreateCommandResponse']
-
-// The server reports the same expired state whether or not an agent took the
-// command. Once the client has seen a claim, it says so, because the agent may
-// still be running the statement and a second run would repeat its work. The
-// TTL is set by the server (PGLENS_COMMAND_TTL), so the copy does not name it.
-const CLAIMED_THEN_EXPIRED =
-  'the agent claimed it, but its TTL ended before a result arrived. It may still be running, so wait before running it again.'
 
 export interface CreateCommandVariables {
   kind: CommandKind
@@ -98,8 +92,12 @@ export function useCommand(commandId: string) {
         ),
       )
       if (command.state === 'claimed') claimedFor.current = commandId
+      // The server reports the same expired state whether or not an agent took the
+      // command. Once the client has seen a claim, it says so, because the agent may
+      // still be running the statement and a second run would repeat its work. The
+      // TTL is set by the server (PGLENS_COMMAND_TTL), so the copy does not name it.
       if (command.state === 'expired' && claimedFor.current === commandId) {
-        return { ...command, error: CLAIMED_THEN_EXPIRED }
+        return { ...command, error: translate('shell.command.claimedThenExpired') }
       }
       return command
     },

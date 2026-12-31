@@ -1,6 +1,8 @@
 import { isTruncatedQuery } from './format'
 import type { FindingRecord } from './findings'
+import { checkSteps } from './findingSteps'
 import { findingSubject, type FindingSubject } from './findingSubject'
+import { quoteIdent } from './sqlIdent'
 
 /*
  * How to confirm a finding on the database itself: the steps and a read-only
@@ -33,10 +35,6 @@ interface Context {
 /** A SQL string literal. */
 export function sqlLiteral(value: string): string {
   return `'${value.replace(/'/g, "''")}'`
-}
-
-function quoteIdent(part: string): string {
-  return /^[a-z_][a-z0-9_$]*$/.test(part) ? part : `"${part.replace(/"/g, '""')}"`
 }
 
 /** `schema.name` as the literal of its quoted form, for `::regclass`. */
@@ -122,32 +120,19 @@ function statementCheck(ruleId: string, ctx: Context): FindingCheck | null {
     case 'query.regression':
       return {
         database: ctx.db,
-        steps: [
-          'Read the statement in pg_stat_statements: mean_ms is its mean since the last reset; the finding compares the recent mean with the mean of the previous seven days.',
-          'Compare the current plan (EXPLAIN below) with the plans kept in Query performance › Plan history: a different join order, a sequential scan instead of an index scan or a lost index usually explain a regression.',
-          'Check whether the tables it reads changed a lot since their last analyze: stale statistics lead the planner to a worse plan.',
-          'EXPLAIN ANALYZE runs the statement: use it only for a SELECT, ideally on a standby, and only inside the read-only transaction.',
-        ],
+        steps: checkSteps('query.regression'),
         sql: script(stats, explain, staleStats),
       }
     case 'query.slow_mean':
       return {
         database: ctx.db,
-        steps: [
-          'Read the statement in pg_stat_statements: mean_ms and calls tell how slow and how frequent it is.',
-          'Read its plan: look for sequential scans of large tables, sorts or hashes spilling to disk and nested loops over many rows.',
-          'temp_blks_written above zero means it spills to disk; shared_blks_read much higher than shared_blks_hit means it reads from disk.',
-        ],
+        steps: checkSteps('query.slow_mean'),
         sql: script(stats, explain),
       }
     case 'query.total_time_share':
       return {
         database: ctx.db,
-        steps: [
-          'The top statements by total execution time show the share this one takes.',
-          'A high share with a low mean time comes from the number of calls: check whether the application runs it more often than needed.',
-          'A high share with a high mean time comes from the statement itself: read its plan.',
-        ],
+        steps: checkSteps('query.total_time_share'),
         sql: script(
           stats,
           block(
@@ -166,11 +151,7 @@ function statementCheck(ruleId: string, ctx: Context): FindingCheck | null {
     case 'query.temp_bytes_high':
       return {
         database: ctx.db,
-        steps: [
-          'temp_per_call is what one call writes to temporary files on average; compare it with work_mem.',
-          'In the plan, a Sort or Hash node that spills shows "Sort Method: external merge" or "Batches" above 1 in EXPLAIN ANALYZE.',
-          'Raising work_mem for this statement alone (SET LOCAL in its transaction) is safer than raising it for the whole instance.',
-        ],
+        steps: checkSteps('query.temp_bytes_high'),
         sql: script(
           block(
             'Temporary bytes this statement writes per call, and the work_mem in force.',
@@ -187,11 +168,7 @@ function statementCheck(ruleId: string, ctx: Context): FindingCheck | null {
     case 'query.cache_miss_high':
       return {
         database: ctx.db,
-        steps: [
-          'hit_pct is the share of blocks found in shared buffers; a low value means the statement reads from disk.',
-          'Compare the size of the tables it reads with shared_buffers: a scan of a table larger than the cache always reads from disk.',
-          'An index that narrows the rows read usually helps more than a larger cache.',
-        ],
+        steps: checkSteps('query.cache_miss_high'),
         sql: script(
           block(
             'Blocks found in shared buffers and read from disk by this statement.',
@@ -208,7 +185,7 @@ function statementCheck(ruleId: string, ctx: Context): FindingCheck | null {
   }
   return {
     database: ctx.db,
-    steps: ['Read the statement in pg_stat_statements and its plan.'],
+    steps: checkSteps('query'),
     sql: script(stats, explain),
   }
 }
@@ -284,21 +261,14 @@ function relationCheck(ruleId: string, ctx: Context): FindingCheck | null {
       if (!rel) return null
       return {
         database: db,
-        steps: [
-          'dead_pct is the share of dead rows; last_autovacuum tells when autovacuum last cleaned the table.',
-          'If autovacuum ran but the dead rows stay, a long transaction or an idle-in-transaction session holds an old snapshot: see the sessions below.',
-          'If autovacuum has not run for long, check its per-table settings and Autovacuum workers busy on other tables.',
-        ],
+        steps: checkSteps('table.dead_tuples_high'),
         sql: script(tableStats(rel), xminHolders, relOptions(rel)),
       }
     case 'table.never_autovacuumed':
       if (!rel) return null
       return {
         database: db,
-        steps: [
-          'last_autovacuum empty and autovacuum_count 0 confirm it; n_dead_tup tells whether the table needs it.',
-          'A table changed rarely can legitimately never reach the autovacuum threshold; a busy one points to autovacuum disabled for it (reloptions) or for the instance.',
-        ],
+        steps: checkSteps('table.never_autovacuumed'),
         sql: script(
           tableStats(rel),
           relOptions(rel),
@@ -314,10 +284,7 @@ function relationCheck(ruleId: string, ctx: Context): FindingCheck | null {
       if (!rel) return null
       return {
         database: db,
-        steps: [
-          'n_mod_since_analyze is the rows changed since the last analyze; compared with n_live_tup it tells how stale the statistics are.',
-          'Stale statistics lead the planner to wrong row estimates: compare estimated and actual rows in EXPLAIN ANALYZE of a query on this table.',
-        ],
+        steps: checkSteps('table.autoanalyze_stale'),
         sql: script(
           tableStats(rel),
           settings('autovacuum_analyze_threshold', 'autovacuum_analyze_scale_factor'),
@@ -328,10 +295,7 @@ function relationCheck(ruleId: string, ctx: Context): FindingCheck | null {
       if (!rel) return null
       return {
         database: db,
-        steps: [
-          'xid_age is how far the table is from its last freeze; at autovacuum_freeze_max_age autovacuum forces an aggressive vacuum, at about 2 billion the instance stops accepting writes.',
-          'A vacuum already working on it appears in pg_stat_progress_vacuum; if none runs, look for what blocks it (long transactions, prepared transactions, replication slots).',
-        ],
+        steps: checkSteps('table.wraparound_risk'),
         sql: script(
           block(
             'Transaction id and multixact age of the table.',
@@ -352,10 +316,7 @@ function relationCheck(ruleId: string, ctx: Context): FindingCheck | null {
       if (!rel) return null
       return {
         database: db,
-        steps: [
-          'seq_scan and seq_tup_read against idx_scan show how the table is read; on a large table many sequential scans are expensive.',
-          'Find the statements that read it (second query) and read their plan: a missing index on the filtered columns is the usual cause.',
-        ],
+        steps: checkSteps('table.seq_scan_heavy'),
         sql: script(
           block(
             'How the table is read.',
@@ -378,11 +339,7 @@ function relationCheck(ruleId: string, ctx: Context): FindingCheck | null {
       if (!rel) return null
       return {
         database: db,
-        steps: [
-          'The advisor estimates bloat from statistics; compare the table size with its live rows.',
-          'For a measured value use pgstattuple_approx (extension pgstattuple): it reads the table, so run it off-peak.',
-          'Bloat comes back unless dead rows are vacuumed in time: check dead rows and autovacuum history too.',
-        ],
+        steps: checkSteps('table.bloat_high'),
         sql: script(
           tableStats(rel),
           block(
@@ -395,10 +352,7 @@ function relationCheck(ruleId: string, ctx: Context): FindingCheck | null {
       if (!rel) return null
       return {
         database: db,
-        steps: [
-          'The advisor estimates bloat from statistics; pgstatindex (extension pgstattuple) measures it: avg_leaf_density far below 90 means a bloated B-tree.',
-          'REINDEX CONCURRENTLY rebuilds it without blocking writes.',
-        ],
+        steps: checkSteps('index.bloat_high'),
         sql: script(
           indexDefinition(rel),
           block(
@@ -411,21 +365,14 @@ function relationCheck(ruleId: string, ctx: Context): FindingCheck | null {
       if (!rel) return null
       return {
         database: db,
-        steps: [
-          'idx_scan is the scans since the statistics reset: check stats_reset, a recent reset makes every index look unused.',
-          'Scans on a standby are counted only there: run the same query on every standby before dropping it.',
-          'An index that enforces a unique or primary key constraint (indisunique, indisprimary) is needed even without scans.',
-        ],
+        steps: checkSteps('index.unused'),
         sql: script(indexDefinition(rel), statsReset),
       }
     case 'index.invalid':
     case 'partition.index_invalid':
       return {
         database: db,
-        steps: [
-          'indisvalid false: a CREATE INDEX CONCURRENTLY or REINDEX CONCURRENTLY failed or is still running; the planner ignores the index but writes still maintain it.',
-          'A build in progress shows in pg_stat_progress_create_index; if none runs, drop the index and create it again.',
-        ],
+        steps: checkSteps('index.invalid'),
         sql: script(
           block(
             'Invalid indexes of this database.',
@@ -444,20 +391,14 @@ function relationCheck(ruleId: string, ctx: Context): FindingCheck | null {
       if (!rel) return null
       return {
         database: db,
-        steps: [
-          'Indexes with the same definition (same columns, method and predicate) do the same work twice: every write maintains both.',
-          'Keep the one that backs a constraint, if any, and drop the other.',
-        ],
+        steps: checkSteps('index.duplicate'),
         sql: script(tableIndexes(`${rel}::regclass`)),
       }
     case 'index.redundant_prefix':
       if (!rel) return null
       return {
         database: db,
-        steps: [
-          'An index whose columns are the leading columns of another index is covered by it for most queries.',
-          'Check that it is not unique and that its smaller size does not matter to a hot query before dropping it.',
-        ],
+        steps: checkSteps('index.redundant_prefix'),
         sql: script(
           tableIndexes(`(SELECT indrelid FROM pg_index WHERE indexrelid = ${rel}::regclass)`),
         ),
@@ -466,10 +407,7 @@ function relationCheck(ruleId: string, ctx: Context): FindingCheck | null {
       if (!rel) return null
       return {
         database: db,
-        steps: [
-          'Run the query on this instance and on the instance named in the finding: the definitions differ or the index exists on one only.',
-          'A failover to the other instance changes the plans of the queries that use it.',
-        ],
+        steps: checkSteps('index.divergence'),
         sql: script(
           block(
             'The index definition on this instance.',
@@ -480,20 +418,24 @@ function relationCheck(ruleId: string, ctx: Context): FindingCheck | null {
     case 'index.fk_unindexed':
       return {
         database: db,
-        steps: [
-          'A foreign key without an index on its columns makes every delete or key update of the referenced table scan the referencing table.',
-          'Create an index on the foreign key columns (CREATE INDEX CONCURRENTLY).',
-        ],
+        steps: checkSteps('index.fk_unindexed'),
         sql: script(
           block(
-            'Foreign keys whose columns no index starts with.',
+            'Foreign keys whose columns no valid, non-partial B-tree or hash index starts with.',
             `SELECT c.conrelid::regclass AS table_name, c.conname,
        pg_get_constraintdef(c.oid) AS definition
   FROM pg_constraint c
  WHERE c.contype = 'f'
+   AND c.conparentid = 0
    AND NOT EXISTS (
-         SELECT 1 FROM pg_index i
+         SELECT 1
+           FROM pg_index i
+           JOIN pg_class ic ON ic.oid = i.indexrelid
+           JOIN pg_am am ON am.oid = ic.relam
           WHERE i.indrelid = c.conrelid
+            AND i.indisvalid AND i.indpred IS NULL
+            AND am.amname IN ('btree', 'hash')
+            AND cardinality(c.conkey) <= i.indnkeyatts
             AND (i.indkey::int2[])[0:cardinality(c.conkey) - 1] @> c.conkey)
  ORDER BY 1, 2;`,
           ),
@@ -515,9 +457,7 @@ function catalogCheck(ruleId: string, ctx: Context): FindingCheck | null {
   switch (ruleId) {
     case 'partition.default_has_rows':
       return one(
-        [
-          'Rows in a default partition belong to no declared range: attaching a partition for them later must scan and move them.',
-        ],
+        checkSteps('partition.default_has_rows'),
         block(
           'Default partitions and their estimated rows.',
           `SELECT p.partrelid::regclass AS parent, p.partdefid::regclass AS default_partition,
@@ -528,9 +468,7 @@ function catalogCheck(ruleId: string, ctx: Context): FindingCheck | null {
       )
     case 'partition.future_missing':
       return one(
-        [
-          'The last partition bounds show how far ahead partitions exist; rows past the last bound go to the default partition or fail.',
-        ],
+        checkSteps('partition.future_missing'),
         block(
           'Partitions of each partitioned table with their bounds.',
           `SELECT i.inhparent::regclass AS parent, c.oid::regclass AS partition_name,
@@ -543,9 +481,7 @@ function catalogCheck(ruleId: string, ctx: Context): FindingCheck | null {
       )
     case 'partition.parent_not_analyzed':
       return one(
-        [
-          'Autovacuum never analyzes a partitioned parent: without ANALYZE on the parent, queries across partitions plan on default estimates.',
-        ],
+        checkSteps('partition.parent_not_analyzed'),
         block(
           'Partitioned tables and their last analyze.',
           `SELECT c.oid::regclass AS parent, s.last_analyze, s.last_autoanalyze
@@ -556,9 +492,7 @@ function catalogCheck(ruleId: string, ctx: Context): FindingCheck | null {
       )
     case 'sequence.exhaustion_risk':
       return one(
-        [
-          'used_pct is how much of its range the sequence has used; at 100% nextval fails and inserts stop.',
-        ],
+        checkSteps('sequence.exhaustion_risk'),
         block(
           'Sequences by used share of their range.',
           `SELECT schemaname, sequencename, data_type, last_value, max_value,
@@ -570,9 +504,7 @@ function catalogCheck(ruleId: string, ctx: Context): FindingCheck | null {
       )
     case 'sequence.column_narrower':
       return one(
-        [
-          'A sequence wider than the column it fills fails on insert when its value outgrows the column type.',
-        ],
+        checkSteps('sequence.column_narrower'),
         block(
           'Columns fed by a sequence, with both types.',
           `SELECT d.refobjid::regclass AS table_name, a.attname AS column_name,
@@ -588,7 +520,7 @@ function catalogCheck(ruleId: string, ctx: Context): FindingCheck | null {
       )
     case 'sequence.value_hidden':
       return one(
-        ['last_value is empty for a sequence the monitoring role may not read, or one never used.'],
+        checkSteps('sequence.value_hidden'),
         block(
           'Sequences whose value the current role cannot see.',
           `SELECT schemaname, sequencename,
@@ -600,9 +532,7 @@ function catalogCheck(ruleId: string, ctx: Context): FindingCheck | null {
     case 'trigger.user_disabled':
     case 'trigger.constraint_disabled':
       return one(
-        [
-          'tgenabled D means disabled; a disabled constraint trigger stops enforcing its foreign key.',
-        ],
+        checkSteps('trigger.user_disabled'),
         block(
           'Disabled triggers.',
           `SELECT tgrelid::regclass AS table_name, tgname, tgenabled, tgisinternal,
@@ -614,9 +544,7 @@ function catalogCheck(ruleId: string, ctx: Context): FindingCheck | null {
       )
     case 'function.secdef_no_search_path':
       return one(
-        [
-          'A SECURITY DEFINER function without its own search_path runs with the caller’s, who can then put objects of their own in its way.',
-        ],
+        checkSteps('function.secdef_no_search_path'),
         block(
           'SECURITY DEFINER functions without a search_path setting.',
           `SELECT p.oid::regprocedure AS function_name, pg_get_userbyid(p.proowner) AS owner, p.proconfig
@@ -629,9 +557,7 @@ function catalogCheck(ruleId: string, ctx: Context): FindingCheck | null {
       )
     case 'function.untracked':
       return one(
-        [
-          'With track_functions none, pg_stat_user_functions stays empty and slow functions cannot be found.',
-        ],
+        checkSteps('function.untracked'),
         settings('track_functions'),
         block(
           'User functions by language.',
@@ -646,9 +572,7 @@ function catalogCheck(ruleId: string, ctx: Context): FindingCheck | null {
     case 'extension.upgrade_available':
     case 'postgis.upgrade_available':
       return one(
-        [
-          'installed_version older than default_version: the packages were upgraded but ALTER EXTENSION … UPDATE was not run in this database.',
-        ],
+        checkSteps('extension.upgrade_available'),
         block(
           'Installed extensions behind their packaged version.',
           `SELECT name, installed_version, default_version
@@ -660,9 +584,7 @@ function catalogCheck(ruleId: string, ctx: Context): FindingCheck | null {
     case 'postgis.srid_mixed':
     case 'postgis.srid_unknown':
       return one(
-        [
-          'srid 0 is an unknown reference system; different srids in one table make spatial comparisons wrong or failing.',
-        ],
+        checkSteps('postgis.srid_mixed'),
         block(
           'Geometry columns and their reference systems.',
           `SELECT f_table_schema, f_table_name, f_geometry_column, srid, type
@@ -672,35 +594,48 @@ function catalogCheck(ruleId: string, ctx: Context): FindingCheck | null {
       )
     case 'postgis.spatial_unindexed':
       return one(
-        [
-          'A geometry column without a GiST, SP-GiST or BRIN index makes every spatial filter scan the whole table.',
-        ],
+        checkSteps('postgis.spatial_unindexed'),
         block(
-          'Geometry columns no spatial index covers.',
-          `SELECT g.f_table_schema, g.f_table_name, g.f_geometry_column
-  FROM geometry_columns g
- WHERE NOT EXISTS (
+          'Geometry and geography columns no valid, non-partial spatial index starts with.',
+          `SELECT a.attrelid::regclass AS table_name, a.attname AS column_name, t.typname AS type
+  FROM pg_extension e
+  JOIN pg_type t ON t.typnamespace = e.extnamespace AND t.typname IN ('geometry', 'geography')
+  JOIN pg_attribute a ON a.atttypid = t.oid AND a.attnum > 0 AND NOT a.attisdropped
+  JOIN pg_class c ON c.oid = a.attrelid AND c.relkind IN ('r', 'p', 'm') AND NOT c.relispartition
+ WHERE e.extname = 'postgis'
+   AND NOT EXISTS (
          SELECT 1
            FROM pg_index i
            JOIN pg_class ic ON ic.oid = i.indexrelid
            JOIN pg_am am ON am.oid = ic.relam
-           JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)
-          WHERE i.indrelid = format('%I.%I', g.f_table_schema, g.f_table_name)::regclass
-            AND a.attname = g.f_geometry_column
-            AND am.amname IN ('gist', 'spgist', 'brin'));`,
+          WHERE i.indrelid = a.attrelid
+            AND i.indisvalid AND i.indpred IS NULL
+            AND i.indkey[0] = a.attnum
+            AND am.amname IN ('gist', 'spgist', 'brin'))
+ ORDER BY 1, 2;`,
         ),
       )
     case 'bloat.estimate_blind':
       return one(
-        [
-          'Bloat is estimated from table statistics; tables never analyzed have none, so their bloat is unknown.',
-        ],
+        checkSteps('bloat.estimate_blind'),
         block(
-          'Tables never analyzed.',
-          `SELECT schemaname, relname, n_live_tup
-  FROM pg_stat_user_tables
- WHERE last_analyze IS NULL AND last_autoanalyze IS NULL
- ORDER BY n_live_tup DESC;`,
+          'Tables whose column statistics the current role cannot read, largest first.',
+          `SELECT c.oid::regclass AS table_name, pg_size_pretty(pg_table_size(c.oid)) AS size,
+       c.relrowsecurity AND row_security_active(c.oid) AS row_security,
+       (SELECT string_agg(a.attname, ', ' ORDER BY a.attnum)
+          FROM pg_attribute a
+         WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+           AND NOT has_column_privilege(c.oid, a.attnum, 'SELECT')) AS unreadable_columns
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+ WHERE c.relkind = 'r' AND c.relpersistence <> 't'
+   AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+   AND (c.relrowsecurity AND row_security_active(c.oid)
+        OR EXISTS (SELECT 1 FROM pg_attribute a
+                    WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+                      AND NOT has_column_privilege(c.oid, a.attnum, 'SELECT')))
+ ORDER BY c.relpages DESC
+ LIMIT 20;`,
         ),
       )
   }
@@ -762,22 +697,13 @@ function instanceCheck(ruleId: string, ctx: Context): FindingCheck | null {
       )
     }
     if (ruleId === 'config.max_connections_high') extra.push(activityByState)
-    return one(
-      [
-        'The settings in force, with their source (configuration file, ALTER SYSTEM, default) and whether a restart is pending.',
-        'The finding evidence holds the value the advisor compared and its threshold.',
-      ],
-      settings(...configNames),
-      ...extra,
-    )
+    return one(checkSteps('config'), settings(...configNames), ...extra)
   }
   switch (ruleId) {
     case 'config.drift': {
       const name = ctx.subject.kind === 'setting' ? ctx.subject.name : null
       return one(
-        [
-          'Run the query on every instance of the cluster: the values differ, so a failover changes how the database behaves.',
-        ],
+        checkSteps('config.drift'),
         name
           ? settings(name)
           : block(
@@ -788,18 +714,13 @@ function instanceCheck(ruleId: string, ctx: Context): FindingCheck | null {
     }
     case 'conn.saturation':
       return one(
-        [
-          'Compare the connections in use with max_connections minus the reserved ones; at the limit new connections fail.',
-          'Many idle connections point to a pool that is too large or not shared.',
-        ],
+        checkSteps('conn.saturation'),
         activityByState,
         settings('max_connections', 'superuser_reserved_connections', 'reserved_connections'),
       )
     case 'conn.idle_share_high':
       return one(
-        [
-          'Idle connections hold memory and slots; group them by application and client to find who opens them.',
-        ],
+        checkSteps('conn.idle_share_high'),
         block(
           'Idle connections by application and client.',
           `SELECT application_name, client_addr, usename, count(*) AS idle
@@ -812,10 +733,7 @@ function instanceCheck(ruleId: string, ctx: Context): FindingCheck | null {
       )
     case 'txn.idle_in_transaction':
       return one(
-        [
-          'A session idle in a transaction holds its locks and its snapshot: dead rows cannot be removed and other sessions may wait.',
-          'The application named in application_name left the transaction open; idle_in_transaction_session_timeout ends such sessions.',
-        ],
+        checkSteps('txn.idle_in_transaction'),
         block(
           'Sessions idle in a transaction, oldest first.',
           `SELECT pid, usename, application_name, client_addr,
@@ -829,9 +747,7 @@ function instanceCheck(ruleId: string, ctx: Context): FindingCheck | null {
       )
     case 'txn.long_running':
       return one(
-        [
-          'A long transaction holds its snapshot: vacuum cannot remove the rows deleted after it began.',
-        ],
+        checkSteps('txn.long_running'),
         block(
           'Open transactions, oldest first.',
           `SELECT pid, usename, application_name, state,
@@ -845,10 +761,7 @@ function instanceCheck(ruleId: string, ctx: Context): FindingCheck | null {
       )
     case 'txn.prepared_orphan':
       return one(
-        [
-          'A prepared transaction nobody commits or rolls back holds its locks and its snapshot indefinitely.',
-          'Only the transaction manager that prepared it should decide: COMMIT PREPARED or ROLLBACK PREPARED with its gid.',
-        ],
+        checkSteps('txn.prepared_orphan'),
         block(
           'Prepared transactions, oldest first.',
           'SELECT gid, prepared, owner, database, age(transaction) AS xid_age FROM pg_prepared_xacts ORDER BY prepared;',
@@ -856,9 +769,7 @@ function instanceCheck(ruleId: string, ctx: Context): FindingCheck | null {
       )
     case 'txn.multixact_wraparound_risk':
       return one(
-        [
-          'multixact_age per database is how far it is from its last freeze; the tables below hold the oldest multixact IDs and need a freezing vacuum first.',
-        ],
+        checkSteps('txn.multixact_wraparound_risk'),
         block(
           'Multixact ID age per database.',
           `SELECT datname, mxid_age(datminmxid) AS multixact_age FROM pg_database ORDER BY 2 DESC;`,
@@ -872,9 +783,7 @@ function instanceCheck(ruleId: string, ctx: Context): FindingCheck | null {
       )
     case 'txn.wraparound_risk':
       return one(
-        [
-          'xid_age per database is how far it is from its last freeze; vacuum cannot freeze past the oldest snapshot, prepared transaction or replication slot below.',
-        ],
+        checkSteps('txn.wraparound_risk'),
         block(
           'Transaction id age per database.',
           `SELECT datname, age(datfrozenxid) AS xid_age, mxid_age(datminmxid) AS mxid_age,
@@ -891,9 +800,7 @@ SELECT slot_name, active, age(xmin) AS xmin_age, age(catalog_xmin) AS catalog_xm
       )
     case 'txn.high_rollback_ratio':
       return one(
-        [
-          'rollback_pct is the share of transactions rolled back; application errors, retries or drivers that roll back by default raise it.',
-        ],
+        checkSteps('txn.high_rollback_ratio'),
         block(
           'Commits and rollbacks per database.',
           `SELECT datname, xact_commit, xact_rollback,
@@ -906,10 +813,7 @@ SELECT slot_name, active, age(xmin) AS xmin_age, age(catalog_xmin) AS catalog_xm
       )
     case 'lock.long_wait':
       return one(
-        [
-          'blocked_by lists the sessions holding the lock; the first of the chain is the one to look at.',
-          'Locks › Captured incidents keeps the sessions as they were when the agent saw the wait.',
-        ],
+        checkSteps('lock.long_wait'),
         block(
           'Sessions waiting for a lock and who blocks them.',
           `SELECT pid, usename, application_name, wait_event_type, wait_event,
@@ -923,9 +827,7 @@ SELECT slot_name, active, age(xmin) AS xmin_age, age(catalog_xmin) AS catalog_xm
       )
     case 'vacuum.disabled':
       return one(
-        [
-          'autovacuum and track_counts must both be on; tables with autovacuum_enabled=false are left out one by one.',
-        ],
+        checkSteps('vacuum.disabled'),
         settings('autovacuum', 'track_counts'),
         block(
           'Tables with autovacuum turned off.',
@@ -934,9 +836,7 @@ SELECT slot_name, active, age(xmin) AS xmin_age, age(catalog_xmin) AS catalog_xm
       )
     case 'vacuum.starvation':
       return one(
-        [
-          'All autovacuum workers busy for long means tables wait their turn; the tables with most dead rows are the ones waiting.',
-        ],
+        checkSteps('vacuum.starvation'),
         block(
           'Vacuums running now.',
           'SELECT pid, datname, relid::regclass AS table_name, phase, heap_blks_scanned, heap_blks_total FROM pg_stat_progress_vacuum;',
@@ -949,16 +849,13 @@ SELECT slot_name, active, age(xmin) AS xmin_age, age(catalog_xmin) AS catalog_xm
       )
     case 'archive.disabled':
       return one(
-        ['archive_mode off: no WAL archive, so no point-in-time recovery.'],
+        checkSteps('archive.disabled'),
         settings('archive_mode', 'archive_command', 'archive_library', 'wal_level'),
       )
     case 'archive.failing':
     case 'archive.stalled':
       return one(
-        [
-          'failed_count rising and last_failed_wal show the archiver failing; the server log holds the archive_command error.',
-          'WAL files waiting to be archived stay in pg_wal until archiving succeeds.',
-        ],
+        checkSteps('archive.failing'),
         block(
           'Archiver status.',
           `SELECT archived_count, last_archived_wal, last_archived_time,
@@ -970,10 +867,7 @@ SELECT slot_name, active, age(xmin) AS xmin_age, age(catalog_xmin) AS catalog_xm
     case 'backup.no_basebackup_seen':
     case 'backup.no_strategy':
       return one(
-        [
-          'The agent sees a base backup only while it streams (pg_basebackup) or while a backup is in progress; a tool that copies files elsewhere is not visible here.',
-          'Check your backup tool’s log for the last successful backup.',
-        ],
+        checkSteps('backup.no_basebackup_seen'),
         block(
           'Base backups streaming now.',
           'SELECT pid, phase, backup_total, backup_streamed FROM pg_stat_progress_basebackup;',
@@ -985,9 +879,7 @@ SELECT slot_name, active, age(xmin) AS xmin_age, age(catalog_xmin) AS catalog_xm
       )
     case 'wal.directory_large':
       return one(
-        [
-          'pg_wal grows when WAL cannot be removed: a replication slot not consumed, failing archiving, or wal_keep_size and max_wal_size set high.',
-        ],
+        checkSteps('wal.directory_large'),
         block(
           'Size of pg_wal (needs pg_monitor).',
           'SELECT count(*) AS files, pg_size_pretty(sum(size)) AS size FROM pg_ls_waldir();',
@@ -1006,10 +898,7 @@ SELECT slot_name, active, age(xmin) AS xmin_age, age(catalog_xmin) AS catalog_xm
       )
     case 'standby.recovery_conflicts':
       return one(
-        [
-          'Run it on the standby: each column counts queries cancelled because replay needed what they were reading.',
-          'hot_standby_feedback on, or a higher max_standby_streaming_delay, trade bloat on the primary or replay delay for fewer cancellations.',
-        ],
+        checkSteps('standby.recovery_conflicts'),
         block(
           'Recovery conflicts per database (on the standby).',
           'SELECT datname, confl_tablespace, confl_lock, confl_snapshot, confl_bufferpin, confl_deadlock FROM pg_stat_database_conflicts;',
@@ -1022,14 +911,11 @@ SELECT slot_name, active, age(xmin) AS xmin_age, age(catalog_xmin) AS catalog_xm
       )
     case 'standby.replay_paused':
       return one(
-        [
-          'Run it on the standby: paused means WAL is received but not applied, so the standby falls behind.',
-          'Someone ran pg_wal_replay_pause() or a recovery target was reached; pg_wal_replay_resume() resumes it (not run here: it changes state).',
-        ],
+        checkSteps('standby.replay_paused'),
         block(
-          'Replay state of the standby (PostgreSQL 14 and later).',
+          'Replay state of the standby.',
           `SELECT pg_is_in_recovery() AS in_recovery,
-       CASE WHEN pg_is_in_recovery() THEN pg_get_wal_replay_pause_state() END AS pause_state,
+       CASE WHEN pg_is_in_recovery() THEN pg_is_wal_replay_paused() END AS replay_paused,
        pg_last_wal_receive_lsn() AS received, pg_last_wal_replay_lsn() AS replayed,
        now() - pg_last_xact_replay_timestamp() AS replay_delay;`,
         ),
@@ -1038,10 +924,7 @@ SELECT slot_name, active, age(xmin) AS xmin_age, age(catalog_xmin) AS catalog_xm
     case 'subscription.errors':
     case 'subscription.not_receiving':
       return one(
-        [
-          'Run it on the subscriber, in the subscription’s database: a disabled subscription or no worker pid means nothing is applied.',
-          'The error counters rise on every failed apply or table sync; the server log holds the error.',
-        ],
+        checkSteps('subscription.disabled'),
         block(
           'Subscriptions, their worker and last message.',
           `SELECT s.subname, s.subenabled, st.pid, st.received_lsn,
@@ -1050,17 +933,15 @@ SELECT slot_name, active, age(xmin) AS xmin_age, age(catalog_xmin) AS catalog_xm
   LEFT JOIN pg_stat_subscription st ON st.subid = s.oid;`,
         ),
         block(
-          'Apply and sync errors (PostgreSQL 15 and later).',
-          'SELECT subname, apply_error_count, sync_error_count, stats_reset FROM pg_stat_subscription_stats;',
+          'Apply and sync errors (a view of PostgreSQL 15 and later: before, this last query fails).',
+          'SELECT * FROM pg_stat_subscription_stats;',
         ),
       )
     case 'logical_slot.spill_high':
       return one(
-        [
-          'spill_bytes is decoded data written to disk because a transaction did not fit logical_decoding_work_mem.',
-        ],
+        checkSteps('logical_slot.spill_high'),
         block(
-          'Spill per logical slot (PostgreSQL 14 and later).',
+          'Spill per logical slot (a view of PostgreSQL 14 and later).',
           'SELECT slot_name, spill_txns, spill_count, pg_size_pretty(spill_bytes) AS spilled, stats_reset FROM pg_stat_replication_slots;',
         ),
         settings('logical_decoding_work_mem'),
@@ -1068,10 +949,7 @@ SELECT slot_name, active, age(xmin) AS xmin_age, age(catalog_xmin) AS catalog_xm
     case 'security.monitoring_role_can_write':
     case 'security.monitoring_role_read_only_off':
       return one(
-        [
-          'Connect as the monitoring role the agent uses: it should be able to read statistics and nothing else.',
-          'rolsuper or write privileges on tables mean a leaked agent password can change data.',
-        ],
+        checkSteps('security.monitoring_role_can_write'),
         block(
           'Attributes of the current role.',
           `SELECT rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls, rolconfig

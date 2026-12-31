@@ -112,7 +112,9 @@ export function QueryDetailPage() {
 
   const datname = requestedDatabase ?? undefined
   return (
-    <div className="space-y-6">
+    // Another statement is another page: typed values, a running EXPLAIN and the
+    // ticked plans belong to the one they were made for.
+    <div className="space-y-6" key={`${instanceId}/${queryid}/${datname ?? ''}`}>
       <QueryOverview
         {...(datname === undefined ? {} : { datname })}
         instanceId={instanceId}

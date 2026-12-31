@@ -12,7 +12,7 @@ import { AlertListTruncated, EmptyState, ErrorState } from '@/components/state'
 import { Input } from '@/components/ui/input'
 import { usePreferences } from '@/hooks/usePreferences'
 import { useT, type Translate } from '@/i18n/react'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatTimestamp } from '@/lib/format'
 import { summariseAlerts, type Alert } from '@/lib/alerts'
 import { sortEventsNewestFirst, type ClusterEvent } from '@/lib/events'
 import { nameLookup } from '@/lib/names'
@@ -45,16 +45,17 @@ function readLimit(value: string | null): { requested: number; effective: number
 
 function updateSearchParams(
   searchParams: URLSearchParams,
-  setSearchParams: (next: URLSearchParams) => void,
+  setSearchParams: (next: URLSearchParams, options?: { replace: boolean }) => void,
   key: string,
   value: string,
+  replace = false,
 ) {
   const next = new URLSearchParams(searchParams)
   if (value) next.set(key, value)
   else next.delete(key)
   // A narrower list starts on its first page (D23).
   next.delete('events.page')
-  setSearchParams(next)
+  setSearchParams(next, { replace })
 }
 
 function latestEvaluation(alerts: readonly Alert[]): string | null {
@@ -120,7 +121,7 @@ function FiringStatus({ alerts }: { alerts: readonly Alert[] }) {
   return firingCount === 0 ? (
     <p className="text-sm" role="status">
       {t('alerts.status.noneFiring', {
-        evaluation: evaluation ?? t('alerts.status.noEvaluation'),
+        evaluation: evaluation ? formatTimestamp(evaluation) : t('alerts.status.noEvaluation'),
       })}
     </p>
   ) : (
@@ -305,6 +306,8 @@ export function EventsPage() {
                           setSearchParams,
                           'cluster_id',
                           event.target.value,
+                          // One history entry per keystroke would bury Back.
+                          true,
                         )
                       }
                       placeholder={t('alerts.events.allClusters')}

@@ -1,7 +1,8 @@
 import type { AlertRule } from '@/api/alerts'
+import { activeIntl, translate } from '@/i18n/store'
 
 function number(value: number): string {
-  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 }).format(value)
+  return new Intl.NumberFormat(activeIntl(), { maximumFractionDigits: 4 }).format(value)
 }
 
 function percent(ratio: number): string {
@@ -10,50 +11,49 @@ function percent(ratio: number): string {
 
 type Formatter = (threshold: number) => string
 
-const seconds: Formatter = (threshold) => `above ${number(threshold)} s`
-const anyWhenZero =
-  (any: string, other: Formatter): Formatter =>
-  (threshold) =>
-    threshold === 0 ? any : other(threshold)
+const seconds: Formatter = (threshold) =>
+  translate('alerts.threshold.seconds', { n: number(threshold) })
+
+const logLines: Formatter = (threshold) =>
+  threshold === 0
+    ? translate('alerts.threshold.anyLogLine')
+    : translate('alerts.threshold.logLines', { n: number(threshold) })
 
 /**
  * The threshold of each rule with its real unit, taken from the rule
  * definitions in internal/alert (built-in) and the seeded rows of alert_rules.
  */
 const FORMATTERS: Readonly<Record<string, Formatter>> = {
-  agent_down: () => 'no report',
-  check_failing: () => 'any failing check',
-  agent_buffer_full: () => 'any dropped sample',
-  cardinality_budget_exceeded: () => 'any dropped series',
+  agent_down: () => translate('alerts.threshold.noReport'),
+  check_failing: () => translate('alerts.threshold.failingCheck'),
+  agent_buffer_full: () => translate('alerts.threshold.droppedSample'),
+  cardinality_budget_exceeded: () => translate('alerts.threshold.droppedSeries'),
   clock_skew: seconds,
   'replica.lag_high': seconds,
   'replica.all_standbys_lagging': seconds,
-  'replica.no_sync_standby': (threshold) => `below ${number(threshold)} standbys`,
-  'replica.redundancy_reduced': (threshold) => `more than ${number(threshold)} missing standbys`,
-  'conn.near_max': (threshold) => `above ${percent(threshold)} of max_connections`,
+  'replica.no_sync_standby': (threshold) =>
+    translate('alerts.threshold.syncStandbys', { n: number(threshold) }),
+  'replica.redundancy_reduced': (threshold) =>
+    translate('alerts.threshold.missingStandbys', { n: number(threshold) }),
+  'conn.near_max': (threshold) =>
+    translate('alerts.threshold.connections', { n: percent(threshold) }),
   'conn.idle_in_transaction': seconds,
   'txn.long_running': seconds,
-  'txn.wraparound_risk': (threshold) => `above ${number(threshold)} transactions`,
-  'txn.multixact_wraparound_risk': (threshold) => `above ${number(threshold)} multixacts`,
-  'db.deadlock_rate': anyWhenZero(
-    'any deadlock',
-    (threshold) => `above ${number(threshold)} deadlocks per second`,
-  ),
-  'archive.failing': anyWhenZero('last archive attempt failed', (threshold) => number(threshold)),
-  'disk.free_low': (threshold) => `below ${percent(threshold)} free`,
-  'log.panic': anyWhenZero('any log line', (threshold) => `above ${number(threshold)} log lines`),
-  'log.corruption': anyWhenZero(
-    'any log line',
-    (threshold) => `above ${number(threshold)} log lines`,
-  ),
-  'log.disk_full': anyWhenZero(
-    'any log line',
-    (threshold) => `above ${number(threshold)} log lines`,
-  ),
-  'log.out_of_memory': anyWhenZero(
-    'any log line',
-    (threshold) => `above ${number(threshold)} log lines`,
-  ),
+  'txn.wraparound_risk': (threshold) =>
+    translate('alerts.threshold.transactions', { n: number(threshold) }),
+  'txn.multixact_wraparound_risk': (threshold) =>
+    translate('alerts.threshold.multixacts', { n: number(threshold) }),
+  'db.deadlock_rate': (threshold) =>
+    threshold === 0
+      ? translate('alerts.threshold.anyDeadlock')
+      : translate('alerts.threshold.deadlocks', { n: number(threshold) }),
+  'archive.failing': (threshold) =>
+    threshold === 0 ? translate('alerts.threshold.archive') : number(threshold),
+  'disk.free_low': (threshold) => translate('alerts.threshold.diskFree', { n: percent(threshold) }),
+  'log.panic': logLines,
+  'log.corruption': logLines,
+  'log.disk_full': logLines,
+  'log.out_of_memory': logLines,
 }
 
 const EVENT_RULES = new Set([
@@ -67,7 +67,7 @@ const EVENT_RULES = new Set([
 
 /** The threshold of a rule in words and units; a rule raised by an event has none. */
 export function thresholdText(rule: AlertRule): string {
-  if (EVENT_RULES.has(rule.id)) return 'on the event'
+  if (EVENT_RULES.has(rule.id)) return translate('alerts.threshold.event')
   if (rule.threshold === undefined) return '—'
   const format = FORMATTERS[rule.id]
   return format === undefined ? number(rule.threshold) : format(rule.threshold)

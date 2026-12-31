@@ -242,7 +242,12 @@ export function SettingsSection({ instanceId }: SettingsSectionProps) {
     () => parseRange(searchParams, new Date(), defaultTimeRange),
     [defaultTimeRange, searchParams],
   )
-  const changedSince = searchParams.get('changed_since') ?? range.from.toISOString()
+  // A value of the URL that is no time reads as absent, not as an empty table.
+  const requestedSince = searchParams.get('changed_since')
+  const changedSince =
+    requestedSince !== null && Number.isFinite(Date.parse(requestedSince))
+      ? requestedSince
+      : range.from.toISOString()
   // The latest scrape is fetched once, unfiltered. The change table is narrowed
   // here, so the durability posture is never hidden by the selected range.
   const query = useInstanceSettings(instanceId)
@@ -251,25 +256,25 @@ export function SettingsSection({ instanceId }: SettingsSectionProps) {
     return (query.data?.settings ?? []).filter((setting) => Date.parse(setting.changed_at) >= since)
   }, [changedSince, query.data?.settings])
 
+  // Each part of the date typed is a change: they replace one history entry.
   function updateChangedSince(value: string) {
-    setSearchParams((previous) => {
-      const next = new URLSearchParams(previous)
-      if (!value) {
-        next.delete('changed_since')
-      } else {
-        const since = fromZonedInput(value, displayTimeZone())
-        if (since) next.set('changed_since', since.toISOString())
-      }
-      return next
-    })
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous)
+        if (!value) {
+          next.delete('changed_since')
+        } else {
+          const since = fromZonedInput(value, displayTimeZone())
+          if (since) next.set('changed_since', since.toISOString())
+        }
+        return next
+      },
+      { replace: true },
+    )
   }
 
   function resetChangedSince() {
-    setSearchParams((previous) => {
-      const next = new URLSearchParams(previous)
-      next.delete('changed_since')
-      return next
-    })
+    updateChangedSince('')
   }
 
   return (

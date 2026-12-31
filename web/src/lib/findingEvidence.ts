@@ -57,6 +57,88 @@ const LABELED = [
   'limit',
   'remaining',
   'count',
+  'active_physical_slots',
+  'age_days',
+  'age_seconds',
+  'apply_errors',
+  'apply_errors_per_second',
+  'archive_mode',
+  'calls',
+  'column',
+  'columns',
+  'conflicts_per_second',
+  'constraint',
+  'constraint_type',
+  'covered_until',
+  'data_type',
+  'database',
+  'default_partition',
+  'default_version',
+  'differs_on',
+  'examples',
+  'extended',
+  'extension',
+  'extensions',
+  'function',
+  'hidden',
+  'identity',
+  'indexes',
+  'installed_version',
+  'is_valid',
+  'jobs',
+  'language',
+  'last_msg_receipt_at',
+  'last_scan',
+  'limit_seconds',
+  'limit_source',
+  'memory_bytes',
+  'memory_source',
+  'method',
+  'metric',
+  'min_calls',
+  'missing_on',
+  'observed',
+  'observed_for_seconds',
+  'observed_source',
+  'owner',
+  'owner_superuser',
+  'peak_scan_rate',
+  'pl_functions',
+  'prefix',
+  'problems',
+  'public_execute',
+  'ratio',
+  'read_only_default',
+  'referenced',
+  'referenced_deletes',
+  'replay_paused',
+  'role',
+  'sequence',
+  'setting',
+  'shared_buffers_bytes',
+  'sibling_values',
+  'skipped_tables',
+  'slot_name',
+  'spill_bytes_per_second',
+  'srid',
+  'srids',
+  'standbys',
+  'stats_reset',
+  'subscription',
+  'sync_errors_per_second',
+  'table',
+  'tables',
+  'threshold',
+  'track_functions',
+  'trigger',
+  'triggers',
+  'type',
+  'unindexed_total',
+  'value',
+  'window',
+  'window_seconds',
+  'workers',
+  'xmin_holder',
 ] as const
 type LabeledKey = (typeof LABELED)[number]
 const LABELED_KEYS: ReadonlySet<string> = new Set(LABELED)
@@ -67,7 +149,7 @@ function evidenceLabel(key: string): string {
 
 // Ratios between 0 and 1 the advisor writes; shown as percentages.
 const RATIO = /(^|_)(ratio|share)$/
-// Rules whose `threshold` is a ratio, not a count.
+// Rules whose `threshold` and `observed` are ratios, not counts.
 const RATIO_THRESHOLD_RULES = new Set([
   'query.total_time_share',
   'query.cache_miss_high',
@@ -95,10 +177,14 @@ const percent = () =>
 
 function formatNumber(key: string, value: number, ruleId: string): string {
   if (key.endsWith('_ms')) return formatMilliseconds(value)
+  if (key.endsWith('_bytes_per_second')) return `${formatBytes(value)}/s`
   if (key.endsWith('_bytes') || key === 'bytes_per_call') return formatBytes(value)
   if (key.endsWith('_seconds')) return formatDuration(value)
   if (key.endsWith('_per_second') || key.endsWith('_rate')) return `${decimal().format(value)}/s`
-  if (RATIO.test(key) || (key === 'threshold' && RATIO_THRESHOLD_RULES.has(ruleId))) {
+  if (
+    RATIO.test(key) ||
+    ((key === 'threshold' || key === 'observed') && RATIO_THRESHOLD_RULES.has(ruleId))
+  ) {
     return percent().format(value)
   }
   return Number.isInteger(value) ? integer().format(value) : decimal().format(value)
@@ -107,7 +193,8 @@ function formatNumber(key: string, value: number, ruleId: string): string {
 function formatValue(key: string, value: unknown, ruleId: string): string {
   if (value === null || value === undefined || value === '') return '—'
   if (typeof value === 'number') return formatNumber(key, value, ruleId)
-  if (typeof value === 'boolean') return value ? 'yes' : 'no'
+  if (typeof value === 'boolean')
+    return translate(value ? 'findings.evidence.yes' : 'findings.evidence.no')
   if (typeof value === 'string') {
     if (ISO_TIME.test(value) && Number.isFinite(Date.parse(value))) return formatTimestamp(value)
     const number = Number(value)
@@ -122,15 +209,22 @@ function formatValue(key: string, value: unknown, ruleId: string): string {
     return value
   }
   if (Array.isArray(value)) {
-    return value.every((item) => typeof item !== 'object' || item === null)
-      ? value.map((item) => String(item as string | number | boolean | null | undefined)).join(', ')
-      : JSON.stringify(value)
+    return value
+      .map((item) => (typeof item === 'number' ? String(item) : formatValue(key, item, ruleId)))
+      .join(', ')
   }
-  try {
-    return JSON.stringify(value) ?? ''
-  } catch {
-    return ''
+  if (typeof value === 'object') {
+    // An object such as the xmin holder reads as its fields: `Held by: backend; Identity: pid 42`.
+    return Object.entries(value)
+      .map(([name, field]) => `${fieldLabel(name)}: ${formatValue(name, field, ruleId)}`)
+      .join('; ')
   }
+  return ''
+}
+
+/** The label of a field inside an evidence value; an instance id stays as it is. */
+function fieldLabel(name: string): string {
+  return /^[a-z][a-z0-9_]*$/.test(name) ? evidenceLabel(name) : name
 }
 
 /**

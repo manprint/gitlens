@@ -105,7 +105,8 @@ export function SettingsPage() {
     )
   }
 
-  if (instancesQuery.error) {
+  // A failed poll keeps the page: a tab can hold values typed and not saved yet.
+  if (instancesQuery.error && !instancesQuery.data) {
     return (
       <ErrorState
         endpoint="instances"

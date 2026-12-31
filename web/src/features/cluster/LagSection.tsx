@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import { Degraded } from '@/components/state/Degraded'
 import { EmptyState } from '@/components/state/EmptyState'
@@ -23,9 +23,9 @@ import {
 import type { TimeRangeResult } from '@/lib/timerange'
 
 /**
- * The server returns raw replication rows (no buckets), written by the
- * replication_streaming check every 10 s (its DefaultInterval in
- * internal/check/replication_streaming.go), so the chart's step is that interval.
+ * The replication_streaming check reads every 10 s (its DefaultInterval in
+ * internal/check/replication_streaming.go): the step of a range the server
+ * returns reading by reading. A longer range has buckets (step_seconds).
  */
 const LAG_SAMPLE_SECONDS = 10
 
@@ -35,6 +35,10 @@ export interface LagSectionProps {
   instances?: readonly ReplicationInstance[]
   /** A controlled range keeps retention and empty-state behaviour easy to verify. */
   range?: TimeRangeResult
+  /** The bucket width of the answer; 0 when it holds every reading. */
+  stepSeconds?: number
+  /** The edge chosen in the topology graph: its chart is scrolled to and outlined. */
+  selectedEdge?: { from: string; to: string } | null
 }
 
 // The newest replay byte lag of a standby, read against the clock now.
@@ -102,11 +106,17 @@ export function LagSection({
   edges,
   instances = NO_INSTANCES,
   range: controlledRange,
+  stepSeconds = 0,
+  selectedEdge = null,
 }: LagSectionProps) {
   const t = useT()
   const { range: urlRange } = useTimeRange()
   const range = controlledRange ?? urlRange
   const groups = useMemo(() => groupEdges(edges), [edges])
+  // Runs when the selected chart appears, not at every poll.
+  const showSelected = useCallback((article: HTMLElement | null) => {
+    article?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  }, [])
   const exceedsRetention = range.to.getTime() - range.from.getTime() > 30 * 24 * 60 * 60 * 1_000
 
   if (exceedsRetention) {
@@ -134,13 +144,24 @@ export function LagSection({
             const hasData = aligned.timestamps.length > 0
             // The chart keeps seconds; the byte lag now is printed apart (no mixed units).
             const bytes = replayBytesNow(group)
+            const selected = selectedEdge?.from === group.from && selectedEdge.to === group.to
             return (
-              <article key={`${group.from}\u0000${group.to}`} aria-label={heading}>
+              <article
+                key={`${group.from}\u0000${group.to}`}
+                aria-label={heading}
+                {...(selected
+                  ? {
+                      'aria-current': true,
+                      className: 'ring-ring rounded-xl ring-2',
+                      ref: showSelected,
+                    }
+                  : {})}
+              >
                 <ChartCard
                   captionId="lag.edge"
                   range={range}
                   state="ready"
-                  stepSeconds={LAG_SAMPLE_SECONDS}
+                  stepSeconds={stepSeconds > 0 ? stepSeconds : LAG_SAMPLE_SECONDS}
                   title={heading}
                 >
                   {hasData ? (
