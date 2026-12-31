@@ -8,7 +8,7 @@ import (
 
 	"github.com/manprint/pglens/internal/alert/notify"
 	"github.com/manprint/pglens/internal/clock"
-	"github.com/pashagolub/pgxmock/v5"
+	"github.com/pashagolub/pgxmock/v6"
 	"github.com/stretchr/testify/require"
 )
 

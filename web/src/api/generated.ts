@@ -3168,6 +3168,7 @@ export interface components {
                 [key: string]: unknown;
             };
             value: number;
+            /** @description What the rule reports, in English; with a request header X-Pglens-Lang naming a language with a catalog (it), the title of a built-in rule in that language. */
             summary: string;
             started_at: components["schemas"]["Timestamp"];
             last_eval_at: components["schemas"]["Timestamp"];

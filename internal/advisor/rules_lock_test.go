@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/manprint/pglens/internal/pgtype"
-	"github.com/pashagolub/pgxmock/v5"
+	"github.com/pashagolub/pgxmock/v6"
 	"github.com/stretchr/testify/require"
 )
 

@@ -241,3 +241,4 @@ func (b *mockTxBatchResults) Exec() (pgconn.CommandTag, error) {
 func (b *mockTxBatchResults) Query() (pgx.Rows, error) { return &mockRows{}, nil }
 func (b *mockTxBatchResults) QueryRow() pgx.Row        { return &mockRow{} }
 func (b *mockTxBatchResults) Close() error             { return nil }
+func (b *mockTxBatchResults) Tx() pgx.Tx               { return nil }

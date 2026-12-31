@@ -90,7 +90,7 @@ func TestWriteMetricTables_DumpsRecentRowsOfEveryHypertable(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
 	defer cancel()
 
-	ctr, err := postgres.Run(ctx, "timescale/timescaledb:2.29.0-pg17",
+	ctr, err := postgres.Run(ctx, "timescale/timescaledb:2.32.3-pg17",
 		postgres.WithDatabase("pglens"),
 		postgres.WithUsername("pglens"),
 		postgres.WithPassword("pglens"),

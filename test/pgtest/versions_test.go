@@ -52,8 +52,8 @@ func TestVersions_PanicsOnAValueThatIsNotAMajor(t *testing.T) {
 }
 
 func TestImageFor_ReturnsTheImageForASupportedMajor(t *testing.T) {
-	if got := ImageFor(19); got != "postgres:19rc1-alpine" {
-		t.Fatalf("ImageFor(19) = %q, want postgres:19rc1-alpine", got)
+	if got := ImageFor(19); got != "postgres:19.0-alpine" {
+		t.Fatalf("ImageFor(19) = %q, want postgres:19.0-alpine", got)
 	}
 }
 

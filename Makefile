@@ -8,7 +8,7 @@ UI_E2E_RUN ?= UI
 # Pinned for the same reason as the CI workflow's env: a scanner installed
 # without a version changes its output and exit status without a commit. ci.yml
 # carries the same value, and deploy/workflows_test.go checks that they match.
-GOVULNCHECK_VERSION ?= v1.9.0
+GOVULNCHECK_VERSION ?= v1.11.0
 
 .PHONY: pgext-image build fmt fmt-check lint vet-tags vuln tidy-check stress test test-integration test-e2e test-e2e-full test-e2e-full-evidence test-e2e-matrix api-docs \
         ci-local ci-local-unit ci-local-integration ci-local-security coverage coverage-gate golden clean build-images build-images-multiarch test-e2e-unit \

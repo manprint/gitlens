@@ -12,8 +12,8 @@ import (
 // postgis_tiger_geocoder in the test database.
 var postgisImages = map[int]string{
 	17: "postgis/postgis:17-3.6-alpine",
-	18: "postgis/postgis:18-3.6-alpine",
-	19: "postgis/postgis:19rc1-3.6-alpine",
+	18: "postgis/postgis:18-3.7-alpine",
+	19: "postgis/postgis:19-3.7-alpine",
 }
 
 var postgisByMajor = map[int]*PG{}
