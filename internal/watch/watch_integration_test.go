@@ -14,6 +14,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// probeTimeout replaces the watcher's 450 ms, which a machine running seven
+// PostgreSQL versions at once can miss: these tests judge what a probe finds,
+// not how fast.
+const probeTimeout = 5 * time.Second
+
 // session holds one workload connection for the length of a test.
 func session(t *testing.T, ctx context.Context, pool *pgxpool.Pool) *pgxpool.Conn {
 	t.Helper()
@@ -63,7 +68,7 @@ func TestINTWATCH001_RowLockWaitNamesTableAndTuple(t *testing.T) {
 
 		mon := pg.Pool(t, "app", pgtest.RoleT0)
 		conn := session(t, ctx, mon)
-		w := New(conn, clock.System(), Options{SessionEvery: 1000}, nil, nil)
+		w := New(conn, clock.System(), Options{SessionEvery: 1000, QueryTimeout: probeTimeout}, nil, nil)
 		var got []Incident
 		collect(w, ctx, true, &got)
 		require.NoError(t, w.LastError())
@@ -119,7 +124,7 @@ func TestINTWATCH002_CycleIsCapturedAsDeadlock(t *testing.T) {
 
 		mon := pg.Pool(t, "app", pgtest.RoleT0)
 		conn := session(t, ctx, mon)
-		w := New(conn, clock.System(), Options{SessionEvery: 1000}, nil, nil)
+		w := New(conn, clock.System(), Options{SessionEvery: 1000, QueryTimeout: probeTimeout}, nil, nil)
 		var got []Incident
 		collect(w, ctx, true, &got)
 		require.NoError(t, w.LastError())
@@ -155,7 +160,7 @@ func TestINTWATCH003_IdleTransactionNamesHeldTables(t *testing.T) {
 
 		mon := pg.Pool(t, "app", pgtest.RoleT0)
 		conn := session(t, ctx, mon)
-		w := New(conn, clock.System(), Options{SessionEvery: 1, IdleInTransaction: time.Second}, nil, nil)
+		w := New(conn, clock.System(), Options{SessionEvery: 1, IdleInTransaction: time.Second, QueryTimeout: probeTimeout}, nil, nil)
 		var got []Incident
 		collect(w, ctx, false, &got)
 		require.NoError(t, w.LastError())
@@ -202,7 +207,7 @@ func TestINTWATCH004_DeadlockRebuiltFromCounter(t *testing.T) {
 
 		mon := pg.Pool(t, "app", pgtest.RoleT0)
 		conn := session(t, ctx, mon)
-		w := New(conn, clock.System(), Options{SessionEvery: 1000}, nil, nil)
+		w := New(conn, clock.System(), Options{SessionEvery: 1000, QueryTimeout: probeTimeout}, nil, nil)
 		var got []Incident
 		collect(w, ctx, true, &got)
 		require.NoError(t, w.LastError())

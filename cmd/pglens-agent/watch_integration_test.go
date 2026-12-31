@@ -29,6 +29,10 @@ func TestINTWATCH010_ResolverNamesRelationOfOtherDatabase(t *testing.T) {
 		mgr, err := agent.NewManager(ctx, "watch-target", pg.DSN("postgres", pgtest.RoleT0), agent.DefaultConnOptions(), nil)
 		require.NoError(t, err)
 		defer mgr.Close()
+		// The agent resolves through the databases it schedules, which the
+		// discovery at start selects.
+		_, err = mgr.Discover(ctx)
+		require.NoError(t, err)
 		resolve := relationResolver(mgr)
 
 		got := resolve(ctx, "app", []uint32{uint32(oid), uint32(idx), 1})
