@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -120,7 +121,10 @@ type statementRow struct {
 //
 // The view is referenced once: every reference re-reads the whole external
 // query-text file. %[1]s selects the database whose rows are read, %[2]d is
-// the per-ranking pre-filter and %[3]s is the view's schema-qualified name.
+// the per-ranking pre-filter, %[3]s is the view's schema-qualified name and
+// %[4]s the queryids the selector keeps from earlier scrapes. The rankings order
+// as the selector does (score, then the key in byte order), so the pre-filter
+// never hides a row the selector would pick, nor one it retains.
 //
 // The text itself is not read here: up to twice the pre-filter rows rank, and
 // their texts ran to megabytes on every scrape although the server already
@@ -144,9 +148,11 @@ WITH agg AS (
      GROUP BY queryid
 ),
 ranked AS (
-    (SELECT queryid FROM agg ORDER BY total_exec_time DESC LIMIT %[2]d)
+    (SELECT queryid FROM agg ORDER BY total_exec_time DESC, queryid::text COLLATE "C" LIMIT %[2]d)
     UNION
-    (SELECT queryid FROM agg ORDER BY calls DESC LIMIT %[2]d)
+    (SELECT queryid FROM agg ORDER BY calls DESC, queryid::text COLLATE "C" LIMIT %[2]d)
+    UNION
+    SELECT queryid FROM agg WHERE queryid::text = ANY (%[4]s::text[])
 )
 SELECT a.queryid, a.calls, a.total_exec_time, a.rows,
        a.shared_blks_hit, a.shared_blks_read, a.wal_bytes, a.temp_blks_written,
@@ -187,7 +193,7 @@ func (c *statStatementsCheck) Scrape(ctx context.Context, t Target) (Result, err
 	// This SQL-side limit exists only to bound what crosses the wire from
 	// Postgres. It stays above the selector's own per-ranking budget, or the
 	// selector would never see candidates it is supposed to keep.
-	prefilter := max(300, 2*c.selectors.TopN())
+	prefilter := statementsPrefilter{limit: c.selectors.prefilterLimit(), retained: c.selectors.retained(t)}
 
 	conn, err := t.ConnFor(ctx, t.Database())
 	if err != nil {
@@ -376,10 +382,17 @@ func (c *statStatementsCheck) Scrape(ctx context.Context, t Target) (Result, err
 	}, nil
 }
 
+// statementsPrefilter is what the statements query lets through to the selector:
+// the first limit rows of each ranking and the retained queryids.
+type statementsPrefilter struct {
+	limit    int
+	retained []string
+}
+
 // readStatements runs the aggregated statements query on conn and reads the
 // extension's reset time. database is the SQL expression naming the database
 // whose rows are read; args are its parameters.
-func readStatements(ctx context.Context, conn Conn, timeout time.Duration, database string, prefilter int, args ...any) (statementsRead, error) {
+func readStatements(ctx context.Context, conn Conn, timeout time.Duration, database string, prefilter statementsPrefilter, args ...any) (statementsRead, error) {
 	if err := ApplySessionLimits(ctx, conn, timeout); err != nil {
 		return statementsRead{}, err
 	}
@@ -401,7 +414,8 @@ func readStatements(ctx context.Context, conn Conn, timeout time.Duration, datab
 		return statementsRead{}, errors.New("compute_query_id is off, so pg_stat_statements records no new statements (set compute_query_id to auto or on)")
 	}
 	view := pgx.Identifier{schema, "pg_stat_statements"}.Sanitize()
-	rows, err := conn.Query(ctx, fmt.Sprintf(statementsQuery, database, prefilter, view), args...)
+	args = append(slices.Clone(args), prefilter.retained)
+	rows, err := conn.Query(ctx, fmt.Sprintf(statementsQuery, database, prefilter.limit, view, fmt.Sprintf("$%d", len(args))), args...)
 	if err != nil {
 		return statementsRead{}, err
 	}

@@ -29,7 +29,7 @@ const partitionedTableFactLimit = 200
 // range-partitioned on one date or timestamp column, covered_until is the
 // highest upper bound of its partitions, read back from the bound
 // expressions PostgreSQL prints; covered_forever is set when a partition
-// reaches MAXVALUE.
+// reaches MAXVALUE or 'infinity', which holds every time but infinity itself.
 //
 // Nothing here takes a lock on a table. pg_partition_tree, the size
 // functions and pg_get_expr with a relation each lock every partition they
@@ -109,10 +109,13 @@ SELECT pg_catalog.quote_ident(n.nspname) || '.' || pg_catalog.quote_ident(c.reln
   LEFT JOIN LATERAL (
        -- Only a range key on one date or timestamp column is read back as
        -- a time; the WHERE keeps the cast away from any other key.
-       SELECT pg_catalog.max(pg_catalog.substring(pg_catalog.pg_get_expr(pc.relpartbound, 0), 'TO \(''([^'']*)''\)$')::pg_catalog.timestamptz) AS covered_until,
-              pg_catalog.bool_or(pg_catalog.pg_get_expr(pc.relpartbound, 0) ~ 'TO \(MAXVALUE\)$') AS covered_forever
+       SELECT pg_catalog.max(b.upto) FILTER (WHERE pg_catalog.isfinite(b.upto)) AS covered_until,
+              pg_catalog.bool_or(b.bound ~ 'TO \(MAXVALUE\)$' OR NOT pg_catalog.isfinite(b.upto)) AS covered_forever
          FROM pg_catalog.pg_inherits i
          JOIN pg_catalog.pg_class pc ON pc.oid = i.inhrelid
+         CROSS JOIN LATERAL (
+              SELECT pg_catalog.pg_get_expr(pc.relpartbound, 0) AS bound,
+                     pg_catalog.substring(pg_catalog.pg_get_expr(pc.relpartbound, 0), 'TO \(''([^'']*)''\)$')::pg_catalog.timestamptz AS upto) b
         WHERE i.inhparent = c.oid
           AND pt.partstrat = 'r' AND pt.partnatts = 1
           AND (SELECT a.atttypid FROM pg_catalog.pg_attribute a WHERE a.attrelid = c.oid AND a.attnum = pt.partattrs[0])

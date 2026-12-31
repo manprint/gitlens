@@ -44,6 +44,9 @@ CREATE TABLE %[1]s.logs_b PARTITION OF %[1]s.logs FOR VALUES IN ('b');
 CREATE TABLE %[1]s.forever (d date NOT NULL) PARTITION BY RANGE (d);
 CREATE TABLE %[1]s.forever_old PARTITION OF %[1]s.forever FOR VALUES FROM (MINVALUE) TO ('2026-01-01');
 CREATE TABLE %[1]s.forever_new PARTITION OF %[1]s.forever FOR VALUES FROM ('2026-01-01') TO (MAXVALUE);
+CREATE TABLE %[1]s.infinite (at timestamptz NOT NULL) PARTITION BY RANGE (at);
+CREATE TABLE %[1]s.infinite_old PARTITION OF %[1]s.infinite FOR VALUES FROM ('-infinity') TO ('2026-01-01');
+CREATE TABLE %[1]s.infinite_new PARTITION OF %[1]s.infinite FOR VALUES FROM ('2026-01-01') TO ('infinity');
 CREATE TABLE %[1]s.bytext (s text NOT NULL) PARTITION BY RANGE (s);
 CREATE TABLE %[1]s.bytext_a PARTITION OF %[1]s.bytext FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
 CREATE TABLE %[1]s.byhash (id int NOT NULL) PARTITION BY HASH (id);
@@ -72,7 +75,7 @@ CREATE TABLE %[1]s.byhash_1 PARTITION OF %[1]s.byhash FOR VALUES WITH (MODULUS 2
 				facts[f.Labels["relname"]] = f
 			}
 		}
-		require.ElementsMatch(t, []string{"events", "logs", "forever", "bytext", "byhash"}, keysOf(facts))
+		require.ElementsMatch(t, []string{"events", "logs", "forever", "infinite", "bytext", "byhash"}, keysOf(facts))
 
 		events := facts["events"]
 		require.Equal(t, "range", events.ValueText)
@@ -105,6 +108,7 @@ CREATE TABLE %[1]s.byhash_1 PARTITION OF %[1]s.byhash FOR VALUES WITH (MODULUS 2
 		require.Empty(t, logs.Labels["analyzed_at"])
 
 		require.Equal(t, "unbounded", facts["forever"].Labels["covered_until"])
+		require.Equal(t, "unbounded", facts["infinite"].Labels["covered_until"])
 		// A text range key is not read as a time, even when a bound looks
 		// like one.
 		require.Empty(t, facts["bytext"].Labels["covered_until"])

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/manprint/pglens/internal/pgtype"
+	"github.com/manprint/pglens/internal/redact"
 )
 
 var settingsAllowlist = []string{
@@ -230,8 +231,25 @@ func redactSetting(name, value string) string {
 	case strings.HasSuffix(name, "conninfo"):
 		// primary_conninfo
 		return redactConninfo(value)
+	case strings.Contains(name, "."):
+		// A setting of an extension or an application. One that is not a number
+		// or a switch and says it is a secret, by its name or in its value, is
+		// one: databases keep API keys in settings such as app.jwt_secret.
+		if redact.MayHoldCredential(name+" = '"+value+"'") && !plainSetting(value) {
+			return "[redacted]"
+		}
 	}
 	return value
+}
+
+// plainSetting reports whether value is a number or a switch.
+func plainSetting(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "", "on", "off", "true", "false", "yes", "no":
+		return true
+	}
+	_, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+	return err == nil
 }
 
 // redactCommand keeps only the program a shell command runs. Its arguments,
@@ -256,13 +274,20 @@ func redactCommand(command string) string {
 }
 
 var (
-	conninfoPassword    = regexp.MustCompile(`(?i)\b((?:ssl)?password\s*=\s*)('(?:[^'\\]|\\.)*'|\S+)`)
+	// password, sslpassword and oauth_client_secret (PostgreSQL 18). libpq ends an
+	// unquoted value at a space, unless a backslash escapes it.
+	conninfoPassword    = regexp.MustCompile(`(?i)\b((?:(?:ssl)?password|oauth_client_secret)\s*=\s*)('(?:[^'\\]|\\.)*'|(?:[^\s\\]|\\.)+)`)
+	conninfoURIParam    = regexp.MustCompile(`(?i)([?&](?:(?:ssl)?password|oauth_client_secret)=)[^&\s]*`)
 	conninfoURIPassword = regexp.MustCompile(`(?i)(postgres(?:ql)?://[^:/@\s]*):[^@\s]*@`)
 )
 
-// redactConninfo hides the password of a libpq connection string, in both
-// the keyword=value and the URI form.
+// redactConninfo hides the secrets of a libpq connection string, in both the
+// keyword=value and the URI form.
 func redactConninfo(conninfo string) string {
+	if strings.HasPrefix(conninfo, "postgres://") || strings.HasPrefix(conninfo, "postgresql://") {
+		conninfo = conninfoURIParam.ReplaceAllString(conninfo, "${1}[redacted]")
+		return conninfoURIPassword.ReplaceAllString(conninfo, "${1}:[redacted]@")
+	}
 	conninfo = conninfoPassword.ReplaceAllString(conninfo, "${1}[redacted]")
 	return conninfoURIPassword.ReplaceAllString(conninfo, "${1}:[redacted]@")
 }

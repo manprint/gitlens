@@ -276,7 +276,7 @@ func TestStatStatements_FallsBackToMaintenanceDatabase(t *testing.T) {
 	require.NotEmpty(t, res.Metrics)
 	require.Len(t, f.sqls, 3)
 	require.Contains(t, f.sqls[1], "datname = $1")
-	require.Equal(t, []any{"app"}, f.args[1], "the fallback must still read only the scraped database's rows")
+	require.Equal(t, []any{"app", []string{}}, f.args[1], "the fallback must still read only the scraped database's rows")
 	require.Contains(t, f.sqls[2], "datname = $1")
 	require.Contains(t, f.sqls[2], "ANY ($2::bigint[])")
 	require.Equal(t, []any{"app", []int64{7}}, f.args[2], "the texts are read through the same fallback connection")
@@ -315,7 +315,7 @@ func TestStatStatements_ReadsThroughTheDatabaseTheTargetChose(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, res.Metrics)
 	require.Equal(t, []string{"app", "reporting"}, datnames, "the maintenance connection is never opened")
-	require.Equal(t, []any{"app"}, f.args[1], "the scraped database's rows only")
+	require.Equal(t, []any{"app", []string{}}, f.args[1], "the scraped database's rows only")
 
 	target.ConnForFunc = func(ctx context.Context, datname string) (Conn, error) { return f.conn(missing), nil }
 	_, err = newStatementsCheck(cardinality.Options{TopN: 50}).Scrape(context.Background(), sourcedTarget{SimpleTarget: target, source: "reporting"})
@@ -555,4 +555,27 @@ func TestStatStatements_ReadsOnlyTheTextsTheServerLacks(t *testing.T) {
 	require.Len(t, f.sqls, 5)
 	require.Equal(t, []int64{2}, f.args[4][0], "only the changed text is read")
 	require.Equal(t, map[int64]string{2: "SELECT 3"}, res.QueryTexts)
+}
+
+// TestStatStatements_AsksForTheRetainedKeys: a statement the selector still keeps
+// is read although it no longer ranks in the pre-filter, and the rankings break
+// ties as the selector does.
+func TestStatStatements_AsksForTheRetainedKeys(t *testing.T) {
+	t.Parallel()
+	text := "SELECT $1"
+	f := &statementsFixture{perDB: statementRows([]any{int64(7), int64(3), float64(1.5), int64(3), int64(1), int64(2), int64(0), int64(0), &text, int64(1)})}
+	c := newStatementsCheck(cardinality.Options{TopN: 50})
+	target := f.target()
+	for range 2 {
+		_, err := c.Scrape(context.Background(), target)
+		require.NoError(t, err)
+	}
+	var asked [][]any
+	for i, sql := range f.sqls {
+		if strings.Contains(sql, "ranked AS") {
+			asked = append(asked, f.args[i])
+			require.Equal(t, 2, strings.Count(sql, `queryid::text COLLATE "C" LIMIT 300`))
+		}
+	}
+	require.Equal(t, [][]any{{[]string{}}, {[]string{"7"}}}, asked)
 }

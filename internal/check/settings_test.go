@@ -115,6 +115,24 @@ func TestSettings_CredentialsNeverLeaveTheHost(t *testing.T) {
 	require.Equal(t, "on", redactSetting("hot_standby", "on"))
 }
 
+// A PostgreSQL 18 OAuth secret, a value whose space is escaped, the URI
+// parameters and the secrets an application keeps in its own settings.
+func TestSettings_SecretForms(t *testing.T) {
+	require.Equal(t, "oauth_client_secret=[redacted] host=p", redactConninfo("oauth_client_secret=abc host=p"))
+	require.Equal(t, "password=[redacted] host=p", redactConninfo(`password=ab\ s3cr3t host=p`))
+	require.Equal(t, "postgresql://rep:[redacted]@p/db?sslpassword=[redacted]&oauth_client_secret=[redacted]&sslmode=require",
+		redactConninfo("postgresql://rep:abc@p/db?sslpassword=x&oauth_client_secret=y&sslmode=require"))
+
+	require.Equal(t, "[redacted]", redactSetting("app.jwt_secret", "0f3c9a77"))
+	require.Equal(t, "[redacted]", redactSetting("app.dsn", "postgres://u:p@h/db"))
+	for name, value := range map[string]string{
+		"credcheck.password_min_length": "8", "credcheck.password_contain_username": "on",
+		"pg_stat_statements.track": "all", "password_encryption": "scram-sha-256", "shared_preload_libraries": "passwordcheck",
+	} {
+		require.Equal(t, value, redactSetting(name, value), name)
+	}
+}
+
 func TestSettings_ByteAndMicrosecondUnits(t *testing.T) {
 	got, ok := normalizeSetting("1024", "B")
 	require.True(t, ok)
