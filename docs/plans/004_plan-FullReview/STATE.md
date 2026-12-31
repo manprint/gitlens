@@ -1,6 +1,6 @@
 # STATE — 004 Full review
 
-_Last updated: 2026-10-23._
+_Last updated: 2026-12-31 (closed after the fact; the ledger below stops at 2026-10-23)._
 
 Single source of execution truth for this plan. When this file and the
 repository disagree, the repository wins and this file gets corrected.
@@ -9,9 +9,9 @@ repository disagree, the repository wins and this file gets corrected.
 
 | Field | Value |
 |-------|-------|
-| **Phase** | P4 fix workflow `wf_c0572dac-c08` running (13 file-disjoint lanes); P6 catalog checks in parallel on `feat/catalog` |
-| **Status** | OPEN |
-| **Next action** | When the fix workflow completes: merge the `fix/<lane>` branches one at a time into `review/full-audit-2026-10`, resolve conflicts, apply `doc_notes`/`cross_lane_notes`, rerun the full matrix. |
+| **Phase** | closed: the fix lanes, the triage and the `gap/*` branches were merged (`review/full-audit-2026-10` into `e2e/finish` with `13c656e8`, then `main`) and released |
+| **Status** | COMPLETE |
+| **Next action** | none; `findings.md`, `gaps.md` and `catalog-coverage.md` are the record of October 2026, not a list of open work |
 
 ## §2 — Ledger
 
@@ -37,8 +37,8 @@ repository disagree, the repository wins and this file gets corrected.
 
 ## §2b — Open findings outside the workflow
 
-- Capability tiers read direct `pg_auth_members` rows only: a tier granted
-  through another role is not detected (conservative direction).
+- ~~Capability tiers read direct `pg_auth_members` rows only~~: done, the agent
+  asks `pg_has_role(…, 'USAGE')` (`internal/agent/conn.go`).
 
 ## §3 — Blockers
 
