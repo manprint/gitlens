@@ -498,3 +498,17 @@ exit 0
 	require.NoError(t, err, out)
 	require.Equal(t, []string{"app", "my app"}, runs, "every database runs once, with its name whole")
 }
+
+// Every setting server.example.env names must reach the server of the example
+// stack too, commented out or not: a variable compose does not pass on is
+// ignored without a word.
+func TestExampleStack_PassesEveryServerSetting(t *testing.T) {
+	var stack composeFile
+	require.NoError(t, yaml.Unmarshal(readFile(t, "docker-compose.yml"), &stack))
+	environment := stack.Services["pglens-server"].Environment
+	names := regexp.MustCompile(`(?m)^#? ?(PGLENS_[A-Z_]+)=`).FindAllStringSubmatch(string(readFile(t, "server.example.env")), -1)
+	require.NotEmpty(t, names)
+	for _, m := range names {
+		require.Contains(t, environment, m[1], "server.example.env names it, docker-compose.yml does not pass it on")
+	}
+}

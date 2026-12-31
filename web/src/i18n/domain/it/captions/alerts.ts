@@ -24,7 +24,7 @@ export const alerts: Readonly<Record<keyof typeof english, CaptionEntry>> = {
   'alerts.delivery': {
     what: 'Le variabili d’ambiente del server che configurano ogni canale di invio degli alert; da questa pagina non si cambia nulla.',
     source:
-      'La lista dei canali della console (Slack, webhook generico, Google Chat) e le variabili lette dal server all’avvio: PGLENS_ALERT_SLACK_WEBHOOK_URL, PGLENS_WEBHOOK_URL e PGLENS_GOOGLE_CHAT_WEBHOOK_URL, ciascuna con la variante file.',
+      'La lista dei canali della console (Slack, webhook generico, Google Chat, Microsoft Teams, PagerDuty, email) e le variabili lette dal server all’avvio, come PGLENS_ALERT_SLACK_WEBHOOK_URL o PGLENS_SMTP_HOST; ogni segreto ha la variante file (_FILE).',
     window:
       'Una modifica dell’ambiente richiede il riavvio del server; un indirizzo salvato da Impostazioni › Notifiche si applica subito e lo sovrascrive.',
     howToRead:

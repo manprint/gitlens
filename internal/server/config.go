@@ -132,6 +132,23 @@ func LoadBootstrapToken(getenv func(string) string, readFile func(string) ([]byt
 	return token, nil
 }
 
+// secretEnv reads a secret from the file <NAME>_FILE names, else from <NAME>;
+// the first of names that is set wins.
+func secretEnv(getenv func(string) string, readFile func(string) ([]byte, error), names ...string) (string, error) {
+	for _, name := range names {
+		if path := strings.TrimSpace(getenv(name + "_FILE")); path != "" {
+			b, err := readFile(path)
+			return strings.TrimSpace(string(b)), err
+		}
+	}
+	for _, name := range names {
+		if value := strings.TrimSpace(getenv(name)); value != "" {
+			return value, nil
+		}
+	}
+	return "", nil
+}
+
 func LoadAlertConfig(getenv func(string) string, readFile func(string) ([]byte, error)) (AlertConfig, error) {
 	if getenv == nil {
 		getenv = os.Getenv
@@ -139,13 +156,7 @@ func LoadAlertConfig(getenv func(string) string, readFile func(string) ([]byte, 
 	if readFile == nil {
 		readFile = os.ReadFile
 	}
-	// PGLENS_ALERT_SLACK_WEBHOOK_URL is the descriptive deployment name. Keep
-	// the original PGLENS_SLACK_WEBHOOK_URL as a backwards-compatible alias.
-	slackURL := getenv("PGLENS_ALERT_SLACK_WEBHOOK_URL")
-	if slackURL == "" {
-		slackURL = getenv("PGLENS_SLACK_WEBHOOK_URL")
-	}
-	c := AlertConfig{Interval: 30 * time.Second, SlackURL: slackURL, WebhookURL: getenv("PGLENS_WEBHOOK_URL")}
+	c := AlertConfig{Interval: 30 * time.Second}
 	if raw := strings.TrimSpace(getenv("PGLENS_ALERT_INTERVAL")); raw != "" {
 		d, err := time.ParseDuration(raw)
 		if err != nil {
@@ -160,40 +171,24 @@ func LoadAlertConfig(getenv func(string) string, readFile func(string) ([]byte, 
 		}
 		c.Interval = d
 	}
-	slackFile := strings.TrimSpace(getenv("PGLENS_ALERT_SLACK_WEBHOOK_URL_FILE"))
-	if slackFile == "" {
-		slackFile = strings.TrimSpace(getenv("PGLENS_SLACK_WEBHOOK_URL_FILE"))
-	}
-	if p := slackFile; p != "" {
-		b, err := readFile(p)
+	// PGLENS_ALERT_SLACK_WEBHOOK_URL is the descriptive deployment name. Keep
+	// the original PGLENS_SLACK_WEBHOOK_URL as a backwards-compatible alias.
+	for _, address := range []struct {
+		dst   *string
+		label string
+		names []string
+	}{
+		{&c.SlackURL, "Slack webhook", []string{"PGLENS_ALERT_SLACK_WEBHOOK_URL", "PGLENS_SLACK_WEBHOOK_URL"}},
+		{&c.WebhookURL, "generic webhook", []string{"PGLENS_WEBHOOK_URL"}},
+		{&c.GoogleChatURL, "Google Chat webhook", []string{"PGLENS_GOOGLE_CHAT_WEBHOOK_URL"}},
+		{&c.TeamsURL, "Teams webhook", []string{"PGLENS_TEAMS_WEBHOOK_URL"}},
+		{&c.PagerDutyRoutingKey, "PagerDuty routing key", []string{"PGLENS_PAGERDUTY_ROUTING_KEY"}},
+	} {
+		value, err := secretEnv(getenv, readFile, address.names...)
 		if err != nil {
-			return AlertConfig{}, fmt.Errorf("read Slack webhook file: %w", err)
+			return AlertConfig{}, fmt.Errorf("read %s file: %w", address.label, err)
 		}
-		c.SlackURL = strings.TrimSpace(string(b))
-	}
-	c.GoogleChatURL = strings.TrimSpace(getenv("PGLENS_GOOGLE_CHAT_WEBHOOK_URL"))
-	if p := strings.TrimSpace(getenv("PGLENS_GOOGLE_CHAT_WEBHOOK_URL_FILE")); p != "" {
-		b, err := readFile(p)
-		if err != nil {
-			return AlertConfig{}, fmt.Errorf("read Google Chat webhook file: %w", err)
-		}
-		c.GoogleChatURL = strings.TrimSpace(string(b))
-	}
-	c.TeamsURL = strings.TrimSpace(getenv("PGLENS_TEAMS_WEBHOOK_URL"))
-	if p := strings.TrimSpace(getenv("PGLENS_TEAMS_WEBHOOK_URL_FILE")); p != "" {
-		b, err := readFile(p)
-		if err != nil {
-			return AlertConfig{}, fmt.Errorf("read Teams webhook file: %w", err)
-		}
-		c.TeamsURL = strings.TrimSpace(string(b))
-	}
-	c.PagerDutyRoutingKey = strings.TrimSpace(getenv("PGLENS_PAGERDUTY_ROUTING_KEY"))
-	if p := strings.TrimSpace(getenv("PGLENS_PAGERDUTY_ROUTING_KEY_FILE")); p != "" {
-		b, err := readFile(p)
-		if err != nil {
-			return AlertConfig{}, fmt.Errorf("read PagerDuty routing key file: %w", err)
-		}
-		c.PagerDutyRoutingKey = strings.TrimSpace(string(b))
+		*address.dst = value
 	}
 	if c.PagerDutyRoutingKey != "" {
 		if err := notify.ValidatePagerDutyKey(c.PagerDutyRoutingKey); err != nil {

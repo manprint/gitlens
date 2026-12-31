@@ -59,6 +59,10 @@ services:
       PGLENS_BOOTSTRAP_TOKEN_FILE: ${PGLENS_BOOTSTRAP_TOKEN_FILE:-}
       # The interface is served on the same port as the API; set this password to use it.
       PGLENS_UI_PASSWORD: ${PGLENS_UI_PASSWORD:-}
+      # Optional secret-file alternative; takes precedence.
+      PGLENS_UI_PASSWORD_FILE: ${PGLENS_UI_PASSWORD_FILE:-}
+      # false stops serving the interface assets; the API stays (default true).
+      PGLENS_UI_ENABLED: ${PGLENS_UI_ENABLED:-}
       # Optional session lifetime (default 24h) and cookie Secure policy (auto, true, false).
       PGLENS_UI_SESSION_TTL: ${PGLENS_UI_SESSION_TTL:-}
       PGLENS_UI_COOKIE_SECURE: ${PGLENS_UI_COOKIE_SECURE:-}
@@ -79,15 +83,19 @@ services:
       # Backwards-compatible Slack variable names.
       PGLENS_SLACK_WEBHOOK_URL: ${PGLENS_SLACK_WEBHOOK_URL:-}
       PGLENS_SLACK_WEBHOOK_URL_FILE: ${PGLENS_SLACK_WEBHOOK_URL_FILE:-}
-      # Optional generic webhook notifier.
+      # Optional generic webhook notifier; the file form takes precedence.
       PGLENS_WEBHOOK_URL: ${PGLENS_WEBHOOK_URL:-}
+      PGLENS_WEBHOOK_URL_FILE: ${PGLENS_WEBHOOK_URL_FILE:-}
       # Optional Google Chat incoming webhook (the URL holds its key and token: keep it secret).
       PGLENS_GOOGLE_CHAT_WEBHOOK_URL: ${PGLENS_GOOGLE_CHAT_WEBHOOK_URL:-}
       # Optional file-secret alias for the Google Chat webhook; takes precedence.
       PGLENS_GOOGLE_CHAT_WEBHOOK_URL_FILE: ${PGLENS_GOOGLE_CHAT_WEBHOOK_URL_FILE:-}
-      # Optional Microsoft Teams workflow webhook and PagerDuty routing key (secrets).
+      # Optional Microsoft Teams workflow webhook and PagerDuty routing key
+      # (secrets); the file forms take precedence.
       PGLENS_TEAMS_WEBHOOK_URL: ${PGLENS_TEAMS_WEBHOOK_URL:-}
+      PGLENS_TEAMS_WEBHOOK_URL_FILE: ${PGLENS_TEAMS_WEBHOOK_URL_FILE:-}
       PGLENS_PAGERDUTY_ROUTING_KEY: ${PGLENS_PAGERDUTY_ROUTING_KEY:-}
+      PGLENS_PAGERDUTY_ROUTING_KEY_FILE: ${PGLENS_PAGERDUTY_ROUTING_KEY_FILE:-}
       # Optional mail server; the recipients are set from Settings > Notifications.
       PGLENS_SMTP_HOST: ${PGLENS_SMTP_HOST:-}
       PGLENS_SMTP_PORT: ${PGLENS_SMTP_PORT:-}
@@ -95,6 +103,7 @@ services:
       PGLENS_SMTP_FROM: ${PGLENS_SMTP_FROM:-}
       PGLENS_SMTP_USERNAME: ${PGLENS_SMTP_USERNAME:-}
       PGLENS_SMTP_PASSWORD: ${PGLENS_SMTP_PASSWORD:-}
+      PGLENS_SMTP_PASSWORD_FILE: ${PGLENS_SMTP_PASSWORD_FILE:-}
       # Advisor cadence; accepts a Go duration or positive seconds.
       PGLENS_ADVISOR_INTERVAL: ${PGLENS_ADVISOR_INTERVAL:-15m}
       # Time before a queued command expires (default 5m).

@@ -142,10 +142,10 @@ describe('NotificationsPanel', () => {
     expect(slack).toHaveTextContent(
       'Set by PGLENS_ALERT_SLACK_WEBHOOK_URL (or _FILE), or the older PGLENS_SLACK_WEBHOOK_URL, PGLENS_SLACK_WEBHOOK_URL_FILE',
     )
-    // The generic webhook has no _FILE variable and no older name.
+    // The generic webhook has no older name.
     const webhook = channelRow('Generic webhook')
     expect(within(webhook).getByRole('code')).toHaveTextContent('PGLENS_WEBHOOK_URL')
-    expect(webhook).not.toHaveTextContent('_FILE')
+    expect(webhook).toHaveTextContent('Set by PGLENS_WEBHOOK_URL (or _FILE)')
     expect(webhook).not.toHaveTextContent('older')
   })
 
@@ -230,9 +230,8 @@ describe('NotificationsPanel', () => {
     expect(channelRow('Slack')).toHaveTextContent(
       'Set PGLENS_ALERT_SLACK_WEBHOOK_URL (or _FILE) in the server environment, then restart the server.',
     )
-    // The generic webhook has no _FILE variable.
     expect(channelRow('Generic webhook')).toHaveTextContent(
-      'Set PGLENS_WEBHOOK_URL in the server environment, then restart the server.',
+      'Set PGLENS_WEBHOOK_URL (or _FILE) in the server environment, then restart the server.',
     )
     const button = within(chat).getByRole('button', { name: 'Send test to Google Chat' })
     expect(button).toBeDisabled()

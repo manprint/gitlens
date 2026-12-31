@@ -63,6 +63,7 @@ export const NOTIFICATION_CHANNELS: readonly NotificationChannelInfo[] = [
     labelKey: 'alerts.channel.label.webhook',
     address: 'webhook',
     variable: 'PGLENS_WEBHOOK_URL',
+    fileVariable: 'PGLENS_WEBHOOK_URL_FILE',
     aliases: [],
   },
   {

@@ -23,7 +23,7 @@ export const alertsCaptions = {
   'alerts.delivery': {
     what: 'The server environment variables that set up each alert delivery channel; nothing is changed from this page.',
     source:
-      'The channel list of the console (Slack, generic webhook, Google Chat) and the variables the server reads at start: PGLENS_ALERT_SLACK_WEBHOOK_URL, PGLENS_WEBHOOK_URL and PGLENS_GOOGLE_CHAT_WEBHOOK_URL, each with a file variant.',
+      'The channel list of the console (Slack, generic webhook, Google Chat, Microsoft Teams, PagerDuty, email) and the variables the server reads at start, such as PGLENS_ALERT_SLACK_WEBHOOK_URL or PGLENS_SMTP_HOST; each secret has a file variant (_FILE).',
     window:
       'A change of the environment needs a server restart; an address stored from Settings, Notifications applies at once and overrides it.',
     howToRead:

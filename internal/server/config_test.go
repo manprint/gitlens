@@ -3,6 +3,7 @@ package server
 import (
 	"errors"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -230,4 +231,40 @@ func TestCONFIGGC001_GoogleChatWebhook(t *testing.T) {
 	_, err = LoadAlertConfig(env(map[string]string{"PGLENS_GOOGLE_CHAT_WEBHOOK_URL_FILE": "/missing"}),
 		func(string) ([]byte, error) { return nil, os.ErrNotExist })
 	require.ErrorContains(t, err, "read Google Chat webhook file: ")
+}
+
+// Every notification secret can come from a file, which wins over the inline
+// value; the legacy Slack names stay accepted.
+func TestLoadAlertConfig_SecretFiles(t *testing.T) {
+	key := strings.Repeat("a", 32)
+	read := func(path string) ([]byte, error) {
+		if path == "/pd" {
+			return []byte(key + "\n"), nil
+		}
+		return []byte("https://file.example" + path + "\n"), nil
+	}
+	env := map[string]string{
+		"PGLENS_SLACK_WEBHOOK_URL_FILE": "/slack", "PGLENS_ALERT_SLACK_WEBHOOK_URL": "https://inline.example",
+		"PGLENS_WEBHOOK_URL_FILE": "/hook", "PGLENS_WEBHOOK_URL": "https://inline.example",
+		"PGLENS_GOOGLE_CHAT_WEBHOOK_URL_FILE": "/chat", "PGLENS_TEAMS_WEBHOOK_URL_FILE": "/teams",
+		"PGLENS_PAGERDUTY_ROUTING_KEY_FILE": "/pd",
+	}
+	c, err := LoadAlertConfig(func(k string) string { return env[k] }, read)
+	require.NoError(t, err)
+	require.Equal(t, "https://file.example/slack", c.SlackURL)
+	require.Equal(t, "https://file.example/hook", c.WebhookURL)
+	require.Equal(t, "https://file.example/chat", c.GoogleChatURL)
+	require.Equal(t, "https://file.example/teams", c.TeamsURL)
+	require.Equal(t, key, c.PagerDutyRoutingKey)
+
+	c, err = LoadAlertConfig(func(k string) string {
+		return map[string]string{"PGLENS_SLACK_WEBHOOK_URL": "https://legacy.example", "PGLENS_WEBHOOK_URL": " https://hook.example "}[k]
+	}, nil)
+	require.NoError(t, err)
+	require.Equal(t, "https://legacy.example", c.SlackURL)
+	require.Equal(t, "https://hook.example", c.WebhookURL)
+
+	_, err = LoadAlertConfig(func(k string) string { return map[string]string{"PGLENS_WEBHOOK_URL_FILE": "/none"}[k] },
+		func(string) ([]byte, error) { return nil, os.ErrNotExist })
+	require.ErrorIs(t, err, os.ErrNotExist)
 }
