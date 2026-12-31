@@ -308,5 +308,8 @@ describe('axis scale and labels (review 2026-11-21)', () => {
     expect(formatMetricValue(12345.5, 'count')).toBe('12.345,5')
     expect(formatMetricValue(0.25, 'count')).toBe('0,25')
     expect(formatAxisValue(12.5, 'percent')).toBe('12,5%')
+    // An axis without a unit, too: ECharts' own labels read `2.5` in every language.
+    const plain = buildMetricOption([metric('load', [2.5])]).yAxis as unknown as AxisOption
+    expect(plain.axisLabel.formatter(2.5)).toBe('2,5')
   })
 })

@@ -388,14 +388,16 @@ func TestAshAPI_TicksComeFromTheRangeNotTheRows(t *testing.T) {
 func TestAshAPI_EmptyResultKeepsTheRangeTicks(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
-		path string
-		rows []*mockRow
+		path    string
+		rows    []*mockRow
+		results []*mockRows
 	}{
-		{"/api/v1/ash?instance_id=%s", []*mockRow{nil, {vals: []any{600}}}},
-		{"/api/v1/ash?instance_id=%s&group_by=wait_event_type&from=2026-09-01T11:00:00Z&to=2026-09-01T12:00:00Z", []*mockRow{nil, {vals: []any{600}}}},
-		{"/api/v1/ash/top?instance_id=%s&wait_event=Nope", []*mockRow{{vals: []any{600}}}},
+		{"/api/v1/ash?instance_id=%s", []*mockRow{nil, {vals: []any{600}}}, nil},
+		// Grouped, the ticks come per bucket, after the retention policies and the empty groups.
+		{"/api/v1/ash?instance_id=%s&group_by=wait_event_type&from=2026-09-01T11:00:00Z&to=2026-09-01T12:00:00Z", nil, []*mockRows{{}, {}, {rows: [][]any{{time.Date(2026, 9, 1, 11, 0, 0, 0, time.UTC), 600}}}}},
+		{"/api/v1/ash/top?instance_id=%s&wait_event=Nope", []*mockRow{{vals: []any{600}}}, nil},
 	} {
-		pool := &mockPool{queryRowVals: tc.rows}
+		pool := &mockPool{queryRowVals: tc.rows, queryResults: tc.results}
 		r := chi.NewRouter()
 		(&AshAPI{pool: pool}).RegisterRoutes(r)
 		w := httptest.NewRecorder()
@@ -685,12 +687,14 @@ func TestQTAG010_GroupByService(t *testing.T) {
 	}
 
 	from := time.Unix(1_700_000_000, 0).UTC()
-	pool := &ashArgsPool{mockPool: &mockPool{queryResults: []*mockRows{{rows: [][]any{{from, 3, 10, "shop"}}}}, queryRowVals: []*mockRow{{vals: []any{6}}}}}
-	buckets, _, err := (&AshAPI{pool: pool}).queryASHGrouped(context.Background(), uuid.New(), from, from.Add(time.Minute), 10, "", ashFiltersFrom(url.Values{"endpoint": {"/cart"}}), []string{"service"}, 24)
+	pool := &ashArgsPool{mockPool: &mockPool{queryResults: []*mockRows{{rows: [][]any{{from, 3, 10, "shop"}}}, {rows: [][]any{{from, 10}}}}}}
+	buckets, sampled, ticks, err := (&AshAPI{pool: pool}).queryASHGrouped(context.Background(), uuid.New(), from, from.Add(time.Minute), 10, "", ashFiltersFrom(url.Values{"endpoint": {"/cart"}}), []string{"service"}, 24)
 	require.NoError(t, err)
 	require.Contains(t, pool.querySQL[0], "GROUP BY 1, service")
 	require.Contains(t, pool.querySQL[0], "endpoint = $")
 	require.Len(t, buckets, 1)
 	require.Equal(t, "shop", *buckets[0].Service)
+	require.Equal(t, []ashSpan{{From: from, To: from.Add(10 * time.Second)}}, sampled)
+	require.Equal(t, 10, ticks)
 	require.Equal(t, "/cart", *buckets[0].Endpoint)
 }

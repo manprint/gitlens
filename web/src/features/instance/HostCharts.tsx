@@ -5,7 +5,11 @@ import { useT } from '@/i18n/react'
 import { useQueryMetrics } from '@/api/queries'
 import { ChartCard, type ChartCardState } from '@/components/charts/ChartCard'
 import { ChartGroup } from '@/components/charts/ChartGroup'
-import { buildMetricOption, mixedUnitTooltip } from '@/components/charts/metric.options'
+import {
+  buildMetricOption,
+  formatAxisValue,
+  mixedUnitTooltip,
+} from '@/components/charts/metric.options'
 import { TimeSeriesChart, type TimeSeriesTableSeries } from '@/components/charts/TimeSeriesChart'
 import { useTimeRange } from '@/hooks/useTimeRange'
 import type { CaptionId } from '@/lib/captions'
@@ -67,7 +71,7 @@ function filesystemOption(series: readonly TimeSeriesTableSeries[]): EChartsOpti
         min: 0,
         max: 100,
         splitLine: { show: false },
-        axisLabel: { formatter: '{value}%' },
+        axisLabel: { formatter: (value: number) => formatAxisValue(value, 'percent') },
       },
     ],
     series: lines.map((line, index) => (index === 1 ? { ...line, yAxisIndex: 1 } : line)),

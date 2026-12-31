@@ -116,6 +116,12 @@ function timestampMs(timestamp: string): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
+/** A run of whole buckets the agent sampled in, `to` excluded. */
+export interface AshSpan {
+  from: string
+  to: string
+}
+
 interface AxisPoint {
   key: string
   label: string
@@ -127,12 +133,30 @@ interface AxisPoint {
 // smallest gap between observed buckets, the step of a range with an outage
 // could be a multiple of the resolution, and the unsampled buckets inside it
 // were never marked as gaps.
-function buildAxis(buckets: readonly AshBucket[], stepMs?: number): AxisPoint[] {
+function buildAxis(
+  buckets: readonly AshBucket[],
+  stepMs?: number,
+  spans: readonly AshSpan[] = [],
+): AxisPoint[] {
   const labels = new Map<string, { label: string; ms: number | null }>()
+  // A bucket the agent sampled in without finding a session is on the axis too: a zero.
+  if (stepMs !== undefined && Number.isFinite(stepMs) && stepMs > 0) {
+    for (const span of spans) {
+      const end = Date.parse(span.to)
+      for (
+        let ms = Date.parse(span.from);
+        ms < end && labels.size < MAX_INFERRED_POINTS;
+        ms += stepMs
+      ) {
+        labels.set(String(ms), { label: new Date(ms).toISOString(), ms })
+      }
+    }
+  }
   for (const bucket of buckets) {
     const ms = timestampMs(bucket.ts)
     const key = ms === null ? `invalid:${bucket.ts}` : String(ms)
-    if (!labels.has(key)) labels.set(key, { label: bucket.ts, ms })
+    // The bucket's own spelling of the time: the chart looks its samples up by it.
+    labels.set(key, { label: bucket.ts, ms })
   }
 
   const observed = [...labels.values()].sort((left, right) => {
@@ -194,22 +218,30 @@ function pointValue(bucket: AshBucket): number | null {
   return avgActiveSessions(bucket.samples, bucket.ticks)
 }
 
-/** Align ASH groups to one axis without turning an unsampled window into zero. */
+/**
+ * Align ASH groups to one axis without turning an unsampled window into zero.
+ * `spans` are the stretches the agent sampled in: a bucket inside one and not
+ * in `buckets` was idle, so it is a zero. Without them (older servers) only a
+ * bucket where some group was seen counts as sampled.
+ */
 export function toStackedSeries(
   buckets: readonly AshBucket[],
   groupBy: AshGroupBy,
   stepSeconds?: number,
+  spans?: readonly AshSpan[],
 ): AshSeries[] {
   if (buckets.length === 0) return []
 
-  const axis = buildAxis(buckets, stepSeconds === undefined ? undefined : stepSeconds * 1_000)
+  const axis = buildAxis(
+    buckets,
+    stepSeconds === undefined ? undefined : stepSeconds * 1_000,
+    spans,
+  )
   const byGroup = new Map<string, Map<string, AshBucket>>()
-  const sampledKeys = new Set<string>()
 
   for (const bucket of buckets) {
     const ms = timestampMs(bucket.ts)
     const key = ms === null ? `invalid:${bucket.ts}` : String(ms)
-    sampledKeys.add(key)
     const name = groupName(bucket, groupBy)
     const group = byGroup.get(name) ?? new Map<string, AshBucket>()
     group.set(key, bucket)
@@ -225,7 +257,7 @@ export function toStackedSeries(
         points: axis.map(({ key, label, sampled }) => {
           const bucket = group.get(key)
           if (bucket) return { ts: label, value: pointValue(bucket) }
-          return { ts: label, value: sampled && sampledKeys.has(key) ? 0 : null }
+          return { ts: label, value: sampled ? 0 : null }
         }),
       }
     })

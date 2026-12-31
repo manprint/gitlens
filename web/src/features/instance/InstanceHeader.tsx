@@ -24,6 +24,7 @@ import {
   instanceLabel,
   nameLookup,
 } from '@/lib/names'
+import { roleText } from '@/lib/roleText'
 
 type Instance = Schemas['Instance']
 
@@ -37,12 +38,6 @@ interface InstanceHeaderProps {
   replayLag: ReplayLag
   /** The page's section tab list, placed beside the metrics from 1600 px. */
   sectionTabs?: ReactNode
-}
-
-function roleLabel(role: string, t: Translate): string {
-  if (role === 'primary') return t('instance.header.role.primary')
-  if (role === 'standby') return t('instance.header.role.standby')
-  return role || t('instance.header.role.unknown')
 }
 
 function replayLagText(lag: ReplayLag, t: Translate) {
@@ -62,7 +57,7 @@ export function InstanceHeader({
   sectionTabs,
 }: InstanceHeaderProps) {
   const t = useT()
-  const role = roleLabel(instance.role, t)
+  const role = roleText(t, instance.role)
   const lastSeen = formatTimestamp(instance.last_seen, undefined, 'en-GB')
   // Today's date is implied: the time alone leaves the Full HD line room for the cluster.
   const lastSeenShort = formatRecentTimestamp(instance.last_seen, new Date(), undefined, 'en-GB')

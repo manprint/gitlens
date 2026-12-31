@@ -10,7 +10,7 @@ export const settings: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     howToRead: 'Le sessioni sono in memoria e terminano al riavvio del server.',
   },
   'settings.product-limits': {
-    what: 'Scala supportata e limiti noti di questa versione: retention, versioni di PostgreSQL, replica e campionamento.',
+    what: 'Scala supportata e limiti noti: conservazione, versioni di PostgreSQL, replica e campionamento.',
     source:
       'Testo fisso di questa pagina; la maggior parte delle righe segue il documento dei limiti del repository, mentre le righe su replica e database per istanza non vi compaiono. La retention attiva di ogni famiglia di metriche si legge nella scheda Retention dei dati.',
     window:

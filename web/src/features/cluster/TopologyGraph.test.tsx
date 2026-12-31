@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Schemas } from '@/api/types'
 import { expectNoA11yViolations } from '@/test/a11y'
 import { INSTANCE_ID, INSTANCE_SUMMARY } from '@/test/fixture-helpers'
+import { updatePreferences } from '@/lib/preferences'
 import { renderWithProviders } from '@/test/render'
 import { seq } from '@/test/table'
 
@@ -28,12 +29,14 @@ vi.mock('@xyflow/react', () => ({
   Background: () => null,
   Controls: () => null,
   ReactFlow: ({
+    forceColorMode,
     edges,
     nodes,
     onEdgeClick,
     onNodeClick,
     onInit,
   }: {
+    forceColorMode?: string
     edges: MockEdge[]
     nodes: MockNode[]
     onEdgeClick?: (event: React.MouseEvent, edge: MockEdge) => void
@@ -42,7 +45,7 @@ vi.mock('@xyflow/react', () => ({
   }) => {
     onInit?.({ fitView: () => Promise.resolve(true) })
     return (
-      <div data-testid="mock-react-flow">
+      <div data-color-mode={forceColorMode} data-testid="mock-react-flow">
         {nodes.map((node) => (
           <button
             data-testid={`topology-node-${node.id}`}
@@ -152,6 +155,12 @@ describe('TopologyGraph', () => {
     fireEvent.click(screen.getByTestId(`topology-node-${PRIMARY_ID}`))
 
     expect(view.router.state.location.pathname).toBe(`/instances/${PRIMARY_ID}`)
+  })
+
+  it('UI-CLUS-061 the graph follows the theme of the console, not the one of the system', () => {
+    updatePreferences({ theme: 'dark' })
+    renderGraph()
+    expect(screen.getByTestId('mock-react-flow')).toHaveAttribute('data-color-mode', 'dark')
   })
 
   it('keeps the accessible table hidden until requested and can reveal it', () => {

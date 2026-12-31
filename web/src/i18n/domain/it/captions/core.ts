@@ -108,7 +108,7 @@ export const core: Readonly<
       'La retention più breve è un giorno oltre l’orizzonte di compressione della famiglia e mai sotto i 3 giorni; la più lunga è 365 giorni.',
   },
   'settings.retention-rollup-table': {
-    what: 'Una riga per rollup orario: una famiglia di metriche condensata in una riga per ora, conservata per gli intervalli lunghi quando i dati grezzi non ci sono più.',
+    what: 'Una riga per rollup orario: una famiglia di metriche ridotta a una riga per ora, per gli intervalli lunghi oltre i dati grezzi.',
     source:
       'getRetention per le righe, previewRetention per l’anteprima, setRetention per applicare.',
     unit: 'giorni',

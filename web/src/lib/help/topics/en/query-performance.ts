@@ -442,7 +442,7 @@ export const queryPerformanceTopic: HelpTopic = {
                 {
                   term: '{{ui:queries.plan.valuesFrom.generic}}',
                   meaning:
-                    'With the inputs empty, {{ui:queries.explain.planOnly}} asks for a generic plan, valid for any value (PostgreSQL 16 and later). With real values PostgreSQL may choose another plan.',
+                    'With the inputs empty, {{ui:queries.explain.planOnly}} asks for a generic plan, valid for any value; before PostgreSQL 16 pglens first tries the values of a recent execution. With real values PostgreSQL may choose another plan.',
                 },
               ],
             },

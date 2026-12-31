@@ -132,7 +132,12 @@ export function SearchBox({
           ref={input}
           aria-label={label}
           {...(description === undefined ? {} : { 'aria-describedby': descriptionId })}
-          className="h-8 pr-14 pl-8 text-sm min-[1600px]:h-7 [&::-webkit-search-cancel-button]:appearance-none"
+          className={cn(
+            'h-8 pl-8 text-sm min-[1600px]:h-7 [&::-webkit-search-cancel-button]:appearance-none',
+            // Room for the spinner and the clear button once there is a term; the
+            // placeholder of an empty box needs it.
+            draft === '' && !busy ? 'pr-2' : 'pr-14',
+          )}
           id={id}
           maxLength={SEARCH_MAX_LENGTH}
           onChange={(event) => setDraft(event.target.value)}

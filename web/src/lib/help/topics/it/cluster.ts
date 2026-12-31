@@ -441,7 +441,7 @@ export const clusterTopic: HelpTopic = {
             {
               term: '{{ui:cluster.events.noMatch}}',
               meaning:
-                "Compare quando la lista è vuota. Se non c'è alcun failover registrato, la tab mostra questo messaggio.",
+                'Compare quando nessun evento ha il tipo scelto. Senza failover registrati la tab dice {{ui:cluster.events.none}}',
             },
           ],
         },

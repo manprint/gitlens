@@ -440,7 +440,7 @@ export const clusterTopic: HelpTopic = {
             {
               term: '{{ui:cluster.events.noMatch}}',
               meaning:
-                'Shown when the list is empty. With no failover on record, the tab shows this message too.',
+                'Shown when no event has the type chosen. With no failover on record the tab reads {{ui:cluster.events.none}}',
             },
           ],
         },

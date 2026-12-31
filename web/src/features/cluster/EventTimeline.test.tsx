@@ -39,6 +39,14 @@ describe('EventTimeline', () => {
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
   })
 
+  it('UI-CLUS-062 a cluster without events does not blame a filter', () => {
+    const view = renderWithProviders(<EventTimeline events={[]} />)
+    expect(screen.getByRole('status')).toHaveTextContent('No failover recorded for this cluster.')
+    view.unmount()
+    renderWithProviders(<EventTimeline events={[]} />, { route: '/?type=failover_detected' })
+    expect(screen.getByRole('status')).toHaveTextContent('No events match this filter.')
+  })
+
   it('UI-CLUS-031 failover_detected renders old and new primary as instance links', () => {
     renderWithProviders(
       <EventTimeline

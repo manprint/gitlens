@@ -79,13 +79,14 @@ func TestIntASH016_IdleWindowsCountTicks(t *testing.T) {
 	require.Len(t, one, 1, "an idle window takes a place under the limit")
 	require.Equal(t, 10, one[0].Samples)
 
-	groups, ticks, err := api.queryASHGrouped(ctx, instID, base, end, 30, "", ashFilters{}, []string{"wait_event_type"}, 1000)
+	groups, sampled, ticks, err := api.queryASHGrouped(ctx, instID, base, end, 30, "", ashFilters{}, []string{"wait_event_type"}, 1000)
 	require.NoError(t, err)
 	require.Len(t, groups, 1, "no group is made of the zero-count rows")
 	require.Equal(t, "LWLock", groups[0].WaitEventType)
 	require.Equal(t, 10, groups[0].Samples)
 	require.Equal(t, 30, groups[0].Ticks)
 	require.InDelta(t, 10.0/30.0, *groups[0].AvgActiveSessions, 1e-9)
+	require.Len(t, sampled, 1)
 	require.Equal(t, 30, ticks)
 
 	top, topTicks, err := api.queryASHTop(ctx, instID, &base, &end, "", ashFilters{}, 10)
@@ -124,7 +125,7 @@ func TestIntASH017_IdleWindowsDoNotFoldGroups(t *testing.T) {
 		ingestIdleWindow(t, instID, cid, base.Add(time.Duration(i*10)*time.Second), "10")
 	}
 
-	groups, ticks, err := NewAshAPI(pool).queryASHGrouped(ctx, instID, base, base.Add(100*time.Second), 10, "", ashFilters{}, []string{"wait_event_type"}, 10)
+	groups, _, ticks, err := NewAshAPI(pool).queryASHGrouped(ctx, instID, base, base.Add(100*time.Second), 10, "", ashFilters{}, []string{"wait_event_type"}, 10)
 	require.NoError(t, err)
 	require.Len(t, groups, 3, "every wait type of the busy window is kept under the limit")
 	require.Equal(t, 100, ticks)
@@ -158,11 +159,14 @@ func TestIntASH018_FilterKeepsTheRangeTicks(t *testing.T) {
 
 	// Only the busy window matches the filter, so only its bucket is listed.
 	// Its total still counts both windows, the idle one too.
-	groups, ticks, err := api.queryASHGrouped(ctx, instID, base, end, 10, "", filter, []string{"wait_event_type"}, 1000)
+	groups, sampled, ticks, err := api.queryASHGrouped(ctx, instID, base, end, 10, "", filter, []string{"wait_event_type"}, 1000)
 	require.NoError(t, err)
 	require.Len(t, groups, 1)
 	require.Equal(t, 10, groups[0].Samples)
 	require.Equal(t, 20, ticks, "the filter narrows the samples, not the ticks")
+	require.Len(t, sampled, 1, "the idle bucket was sampled: a zero, not a gap")
+	require.WithinDuration(t, base, sampled[0].From, 0)
+	require.WithinDuration(t, end, sampled[0].To, 0)
 
 	top, topTicks, err := api.queryASHTop(ctx, instID, &base, &end, "", filter, 10)
 	require.NoError(t, err)
@@ -246,4 +250,30 @@ func TestIntASH020_IdleRangeIsEmptyWithoutWarning(t *testing.T) {
 	require.Empty(t, none.Buckets)
 	require.NotNil(t, none.Warning)
 	require.Contains(t, *none.Warning, "fewer than 60 sampling ticks")
+}
+
+// INT-ASH-019: the spans of a grouped answer cover every bucket the agent
+// sampled in, idle or not, and break where it did not sample. Without them a
+// console cannot tell an idle bucket, a zero, from an outage, a gap.
+func TestIntASH019_SampledSpansBreakAtAnOutage(t *testing.T) {
+	pool := getSharedPool(t)
+	truncateAll(t, pool)
+	ctx := contextBackground()
+	instID := uuid.New()
+	cid := pgtype.ClusterID(5454)
+	base := time.Now().UTC().Truncate(time.Hour).Add(-2 * time.Hour)
+
+	// Two idle windows, nothing for one bucket, one more idle window.
+	for _, offset := range []time.Duration{0, 10 * time.Second, 30 * time.Second} {
+		ingestIdleWindow(t, instID, cid, base.Add(offset), "10")
+	}
+	groups, sampled, ticks, err := NewAshAPI(pool).queryASHGrouped(ctx, instID, base, base.Add(time.Minute), 10, "", ashFilters{}, []string{"wait_event_type"}, 1000)
+	require.NoError(t, err)
+	require.Empty(t, groups)
+	require.Equal(t, 30, ticks)
+	require.Len(t, sampled, 2)
+	require.WithinDuration(t, base, sampled[0].From, 0)
+	require.WithinDuration(t, base.Add(20*time.Second), sampled[0].To, 0)
+	require.WithinDuration(t, base.Add(30*time.Second), sampled[1].From, 0)
+	require.WithinDuration(t, base.Add(40*time.Second), sampled[1].To, 0)
 }

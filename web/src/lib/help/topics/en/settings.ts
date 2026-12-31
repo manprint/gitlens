@@ -526,12 +526,12 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.notifications.setBy}}',
               meaning:
-                '{{ui:alerts.channel.source.env}}: the server environment provides the URL. Console: a URL was stored from this page, and it overrides the environment.',
+                '{{ui:alerts.channel.source.env}}: the server environment provides the value. {{ui:alerts.channel.source.ui}}: a value was stored from this page, and it overrides the environment.',
             },
             {
               term: '{{ui:settings.notifications.host}}',
               meaning:
-                'The host the channel posts to. The full URL is never shown again after it is stored.',
+                'The host the channel posts to; the email channel shows how many recipients it has. The address itself is never shown again after it is stored.',
             },
             {
               term: '{{ui:settings.notifications.sendTest}}',
@@ -541,12 +541,12 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.notifications.setUrl}} / {{ui:settings.notifications.replaceUrl}}',
               meaning:
-                'Stores a URL in the pglens database. It overrides the server environment and applies at once to the next alert and test. The field is write-only: the console never shows the URL again.',
+                'Stores the address of the channel in the pglens database. It overrides the server environment and applies at once to the next alert and test. The field is write-only: the console never shows the address again.',
             },
             {
               term: '{{ui:settings.notifications.removeUrl}}',
               meaning:
-                'Deletes the stored URL. The channel then uses the URL of the server environment again, or stays {{ui:settings.notifications.notConfigured}} when the environment has none.',
+                'Deletes the stored value. The channel then uses the server environment again, or stays {{ui:settings.notifications.notConfigured}} when the environment sets none.',
             },
             {
               term: '{{ui:settings.notifications.language}}',
@@ -558,14 +558,14 @@ export const settingsTopic: HelpTopic = {
         {
           kind: 'note',
           tone: 'warning',
-          text: 'A stored URL is kept in the pglens database without encryption, so database backups contain it. Treat those backups as secrets.',
+          text: 'A stored value is kept in the pglens database without encryption, so database backups contain it. Treat those backups as secrets.',
         },
         {
           kind: 'steps',
           items: [
             'Open {{ui:settings.tabs.notifications}} and find the row of the channel.',
-            'Click {{ui:settings.notifications.setUrl}}, or {{ui:settings.notifications.replaceUrl}} when a URL is already stored.',
-            'Type the URL and save. It needs https://; http:// is accepted only for loopback and private addresses. It may not contain spaces, tabs, line breaks or a fragment (#), and it is at most 2048 characters long.',
+            'Type the address: a webhook URL, the routing key of a PagerDuty service (32 letters or digits), or 1 to 20 email recipients separated by commas. A webhook URL needs https://; http:// is accepted only for loopback and private addresses. It may not contain spaces, tabs, line breaks or a fragment (#), and it is at most 2048 characters long.',
+            'Click {{ui:settings.notifications.setUrl}}, or {{ui:settings.notifications.replaceUrl}} when a value is already stored.',
             'Click {{ui:settings.notifications.sendTest}} and read the result.',
           ],
         },

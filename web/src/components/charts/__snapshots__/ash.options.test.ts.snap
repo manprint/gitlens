@@ -165,6 +165,9 @@ exports[`ASH time axis (plan 005 1.4) > ASHOPT-011 keeps the stacked option unch
     "type": "time",
   },
   "yAxis": {
+    "axisLabel": {
+      "formatter": [Function],
+    },
     "min": 0,
     "name": "avg active backends",
     "type": "value",
@@ -337,6 +340,9 @@ exports[`ASH time axis (plan 005 1.4) > ASHOPT-011 keeps the stacked option unch
     "type": "time",
   },
   "yAxis": {
+    "axisLabel": {
+      "formatter": [Function],
+    },
     "min": 0,
     "name": "avg active backends",
     "type": "value",

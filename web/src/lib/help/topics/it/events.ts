@@ -262,7 +262,7 @@ export const eventsTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'Queste istruzioni leggono soltanto lo stato. Eseguine ciascuna sull’istanza indicata nell’etichetta.',
+              text: 'Questi statement leggono soltanto lo stato. Eseguine ciascuno sull’istanza indicata nell’etichetta.',
             },
             {
               kind: 'sql',

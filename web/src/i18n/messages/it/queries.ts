@@ -4,7 +4,7 @@ import type { Translation } from '../../types'
 export const queries: Translation<typeof english> = {
   'queries.explain.paramsLegend': 'Valori dei parametri',
   'queries.explain.paramsHelp':
-    'pg_stat_statements ha sostituito le costanti di questo statement con $1…${count}. “Solo piano” funziona senza valori (piano generico, PostgreSQL 16 e successivi). “Piano con ANALYZE” esegue lo statement, quindi servono valori reali: scrivili come in SQL, senza apici, oppure lascia tutto vuoto e pglens usa i valori di un’esecuzione recente che vede in pg_stat_activity.',
+    'pg_stat_statements ha sostituito le costanti di questo statement con {count, plural, one {$1} other {$1…${count}}}. “Solo piano” funziona senza valori: PostgreSQL dà un piano generico. “Piano con ANALYZE” esegue lo statement, quindi servono valori reali: scrivili come in SQL, senza apici, oppure lascia tutto vuoto e pglens usa i valori di un’esecuzione recente che vede in pg_stat_activity.',
   'queries.explain.paramPlaceholder': 'valore',
   'queries.explain.nullPlaceholder': 'NULL',
   'queries.explain.paramIsNull': '${index} è NULL',
@@ -167,8 +167,7 @@ export const queries: Translation<typeof english> = {
   'queries.list.topNBefore': 'Il budget top-N si configura con',
   'queries.list.evictedBefore': 'Voci oltre',
   'queries.list.evictedAfter': 'vengono rimosse e possono comparire e scomparire.',
-  'queries.list.queryidAfter':
-    'i valori di queryid sono confrontabili solo all’interno di questo cluster.',
+  'queries.list.queryidAfter': 'è confrontabile solo all’interno di questo cluster.',
   'queries.list.disabledTitle': 'pg_stat_statements disabilitato.',
   'queries.list.skipWithReason': 'L’agent salta il controllo stat_statements: {reason}.',
   'queries.list.skipNone': 'L’agent non raccoglie statement per questa istanza.',

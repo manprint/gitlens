@@ -73,7 +73,7 @@ describe('NotificationsPanel kinds (plan 007 phase 3)', () => {
     await renderPanel()
     const pagerduty = row('pagerduty')
     const field = within(pagerduty).getByLabelText('Routing key of PagerDuty')
-    const save = within(pagerduty).getByRole('button', { name: 'Set URL' })
+    const save = within(pagerduty).getByRole('button', { name: 'Save' })
     fireEvent.change(field, { target: { value: 'a'.repeat(31) } })
     expect(screen.getByTestId('notification-change-result-pagerduty')).toHaveTextContent(
       'The routing key must be 32 letters or digits.',
@@ -96,7 +96,7 @@ describe('NotificationsPanel kinds (plan 007 phase 3)', () => {
     expect(screen.getByTestId('notification-change-result-email')).toHaveTextContent(
       'Enter between 1 and 20 email addresses, separated by commas.',
     )
-    expect(within(email).getByRole('button', { name: 'Set URL' })).toBeDisabled()
+    expect(within(email).getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(recipientsProblem('Ops <ops@canary.example>, dba@canary.example')).toBeNull()
     expect(recipientsProblem('not an address')).not.toBeNull()
     expect(recipientsProblem('ops@canary.example,')).not.toBeNull()
@@ -115,7 +115,7 @@ describe('NotificationsPanel kinds (plan 007 phase 3)', () => {
     fireEvent.change(within(email).getByLabelText('Recipients of Email'), {
       target: { value: 'ops@canary.example' },
     })
-    fireEvent.click(within(email).getByRole('button', { name: 'Set URL' }))
+    fireEvent.click(within(email).getByRole('button', { name: 'Save' }))
     await flushNetwork()
     const result = screen.getByTestId('notification-change-result-email')
     expect(result).toHaveTextContent(

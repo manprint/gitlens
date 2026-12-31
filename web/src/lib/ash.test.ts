@@ -148,6 +148,22 @@ describe('ASH derivation helpers', () => {
     ).toEqual([2, null, 2, null, null, null, 2])
   })
 
+  it('UI-ASH-053 a sampled bucket without sessions is a zero, an unsampled one a gap', () => {
+    // An idle server sampled one session in the hour: the chart had one point, so no line at
+    // all, and the average counted that one bucket.
+    const points = toStackedSeries(
+      [bucket('2026-08-31T12:02:00+00:00', 1, 'CPU')],
+      'wait_event_type',
+      60,
+      [
+        { from: '2026-08-31T12:00:00Z', to: '2026-08-31T12:04:00Z' },
+        { from: '2026-08-31T12:06:00Z', to: '2026-08-31T12:07:00Z' },
+      ],
+    )[0]?.points
+    expect(points?.map(({ value }) => value)).toEqual([0, 0, 1, 0, null, null, 0])
+    expect(points?.[2]?.ts).toBe('2026-08-31T12:02:00+00:00')
+  })
+
   it('UI-ASH-052 ignores an unusable resolution and infers the step', () => {
     const buckets = [
       bucket('2026-08-31T12:00:00Z', 2, 'CPU'),

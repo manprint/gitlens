@@ -49,7 +49,7 @@ export const auth: Translation<typeof english> = {
   'auth.route.loadingInstanceDots': 'Caricamento dell’istanza…',
   'auth.route.dbNotMonitored': 'Database non monitorato.',
   'auth.route.dbNotMonitoredBody':
-    '{database} non è monitorato su questa istanza, quindi questa istruzione non viene spiegata né pianificata qui.',
+    '{database} non è monitorato su questa istanza, quindi questo statement non viene spiegato né pianificato qui.',
   'auth.surface.fleet': 'Panoramica della flotta',
   'auth.surface.slowQueries': 'Query più lente',
   'auth.surface.indexes': 'Analisi degli indici',

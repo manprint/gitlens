@@ -104,6 +104,7 @@ export const cluster: Translation<typeof english> = {
   'cluster.events.filterAria': 'Filtra gli eventi per tipo',
   'cluster.events.allTypes': 'Tutti i tipi di evento',
   'cluster.events.heading': 'Cronologia degli eventi',
+  'cluster.events.none': 'Nessun failover registrato per questo cluster.',
   'cluster.events.noMatch': 'Nessun evento corrisponde a questo filtro.',
   'cluster.events.tableLabel': 'Eventi del cluster',
   'cluster.severity.critical': 'critico',

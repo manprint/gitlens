@@ -58,21 +58,19 @@ function updateSearchParams(
   setSearchParams(next, { replace })
 }
 
-function latestEvaluation(alerts: readonly Alert[]): string | null {
-  let latest: { timestamp: string; milliseconds: number } | null = null
-  for (const alert of alerts) {
-    const milliseconds = Date.parse(alert.last_eval_at)
-    if (!Number.isFinite(milliseconds)) continue
-    if (latest === null || milliseconds > latest.milliseconds) {
-      latest = { milliseconds, timestamp: alert.last_eval_at }
-    }
+/** When the newest of the ended alerts ended. */
+function lastResolved(alerts: readonly Alert[]): string | null {
+  let latest: string | null = null
+  for (const { resolved_at: at } of alerts) {
+    if (at === null || !Number.isFinite(Date.parse(at))) continue
+    if (latest === null || Date.parse(at) > Date.parse(latest)) latest = at
   }
-  return latest?.timestamp ?? null
+  return latest
 }
 
 function suppressionLabel(alert: Alert, suppressionUnknown: boolean, t: Translate): string {
   if (suppressionUnknown) return t('shell.topology.unknown')
-  return alert.suppressed ? t('alerts.status.suppressed') : t('alerts.filter.notSuppressed')
+  return alert.suppressed ? t('alerts.status.suppressed') : t('alerts.status.notSuppressed')
 }
 
 function alertStatusColumns(suppressionUnknown: boolean, t: Translate): SimpleColumn<Alert>[] {
@@ -116,13 +114,13 @@ function FiringStatus({ alerts }: { alerts: readonly Alert[] }) {
   const t = useT()
   const { firing } = summariseAlerts(alerts)
   const firingCount = firing.critical + firing.warning + firing.info
-  const evaluation = latestEvaluation(alerts)
+  const resolved = lastResolved(alerts)
 
   return firingCount === 0 ? (
     <p className="text-sm" role="status">
-      {t('alerts.status.noneFiring', {
-        evaluation: evaluation ? formatTimestamp(evaluation) : t('alerts.status.noEvaluation'),
-      })}
+      {resolved
+        ? t('alerts.status.noneFiringSince', { time: formatTimestamp(resolved) })
+        : t('alerts.status.noneFiring')}
     </p>
   ) : (
     <p className="text-destructive text-sm font-semibold" role="status">

@@ -2023,6 +2023,16 @@ export interface components {
             /** @description Present as false when ASH is disabled. */
             enabled?: boolean;
             resolution?: components["schemas"]["Resolution"];
+            /** @description Only with group_by: the stretches of the range the agent sampled in, as runs of whole buckets. A bucket inside one and absent from buckets had no active session (zero); outside them nothing was sampled (no data). Older servers omit it. */
+            sampled?: components["schemas"]["AshSpan"][];
+        };
+        AshSpan: {
+            from: components["schemas"]["Timestamp"];
+            /**
+             * Format: date-time
+             * @description End of the last bucket of the run
+             */
+            to: string;
         };
         /**
          * @description Where the answer was read. 1h when the range starts before the raw retention horizon plus one hour of its family: the whole answer then comes from the hourly rollup (hourly averages; ASH without state, user, client and application). Statements, ASH and the statements workload source have a rollup; tables and indexes always read raw. Older servers omit it.

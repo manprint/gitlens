@@ -100,7 +100,7 @@ export const instance: Translation<typeof english> = {
   'instance.catalog.seq.used': 'Utilizzo',
   'instance.catalog.seq.remaining': 'Rimanenti',
   'instance.catalog.seq.note':
-    'Una sequenza si esaurisce al più vicino tra il proprio limite e quello della colonna. pglens legge soltanto le sequenze, non le fa mai avanzare.',
+    'Una sequenza si esaurisce al più basso tra il suo limite e quello della colonna. pglens le legge soltanto.',
   'instance.catalog.seq.hidden':
     '{count, plural, one {Il valore di # sequenza non è leggibile} other {I valori di # sequenze non sono leggibili}} dal ruolo di monitoraggio: concedi SELECT su di esse (mai USAGE, che consente nextval), oppure esegui l’agent al livello 1.',
   'instance.catalog.seq.emptyTitle': 'Nessuna sequenza segnalata',

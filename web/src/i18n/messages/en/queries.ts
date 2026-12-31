@@ -2,7 +2,7 @@
 export const queries = {
   'queries.explain.paramsLegend': 'Parameter values',
   'queries.explain.paramsHelp':
-    'pg_stat_statements replaced the constants of this statement with $1…${count}. Plan only works without them (a generic plan, PostgreSQL 16 and later). Plan with ANALYZE runs the statement, so it needs real values: type them as you would in SQL, without quotes, or leave all empty and pglens takes the values of a recent execution it sees in pg_stat_activity.',
+    'pg_stat_statements replaced the constants of this statement with {count, plural, one {$1} other {$1…${count}}}. Plan only works without them: PostgreSQL gives a generic plan. Plan with ANALYZE runs the statement, so it needs real values: type them as you would in SQL, without quotes, or leave all empty and pglens takes the values of a recent execution it sees in pg_stat_activity.',
   'queries.explain.paramPlaceholder': 'value',
   'queries.explain.nullPlaceholder': 'NULL',
   'queries.explain.paramIsNull': '${index} is NULL',

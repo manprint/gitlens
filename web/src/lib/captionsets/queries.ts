@@ -205,7 +205,7 @@ export const queriesCaptions = {
     unit: 'one value per placeholder',
     window: 'Used for the next request only.',
     howToRead:
-      'Fill all of them or none. Type each value as in SQL without quotes; tick NULL for SQL NULL. Plan only without values gives a generic plan (PostgreSQL 16+).',
+      'Fill all of them or none. Type each value as in SQL without quotes; tick NULL for SQL NULL. Plan only without values gives a generic plan; before PostgreSQL 16 the plan of a recent execution, when one is visible.',
   },
   'queries.plan-tree': {
     what: 'The plan as a tree of operations, with rows, loops and the time or cost each one adds without its children.',

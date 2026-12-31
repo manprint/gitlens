@@ -39,5 +39,5 @@ export const logs = {
   'logs.row.noExtra': 'No detail, hint, context or statement shipped for this line.',
   'logs.empty.title': 'No PostgreSQL log line',
   'logs.empty.description':
-    'Nothing was shipped in this time range. To read the log, turn on checks.logs.enabled in the agent configuration and set logging_collector = on and log_destination = jsonlog (or csvlog) on the server.',
+    'Nothing was shipped in this time range. If the agent does not read the log yet, turn on checks.logs.enabled in the agent configuration and set logging_collector = on and log_destination = jsonlog (or csvlog) on the server.',
 } as const

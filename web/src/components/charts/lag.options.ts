@@ -3,7 +3,7 @@ import type { EChartsOption } from 'echarts'
 import { translate } from '@/i18n/store'
 import type { AlignedReplicationSeries } from '@/lib/replication'
 
-import { tooltipHtml } from './metric.options'
+import { NUMBER_AXIS_LABEL, tooltipHtml } from './metric.options'
 import { sliderLabelFormatter, spanOf, timeAxisOption } from './timeAxis'
 
 interface LagTooltipParam {
@@ -73,7 +73,12 @@ export function buildLagOption(series: AlignedReplicationSeries): EChartsOption 
       formatter: lagTooltip,
     },
     xAxis: timeAxisOption(spanMs),
-    yAxis: { type: 'value', min: 0, name: translate('cluster.lag.axis') },
+    yAxis: {
+      type: 'value',
+      min: 0,
+      name: translate('cluster.lag.axis'),
+      axisLabel: NUMBER_AXIS_LABEL,
+    },
     dataZoom: [
       {
         type: 'slider',

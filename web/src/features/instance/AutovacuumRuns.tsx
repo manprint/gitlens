@@ -178,6 +178,7 @@ export function AutovacuumActivity({ instanceId }: { instanceId: string }) {
       {
         id: 'table',
         header: t('instance.autovacuum.col.table'),
+        truncate: (row) => tableName(row),
         rowHeader: true,
         className: 'font-normal',
         sortValue: (row) => tableName(row),
@@ -186,30 +187,35 @@ export function AutovacuumActivity({ instanceId }: { instanceId: string }) {
       {
         id: 'runs',
         header: t('instance.autovacuum.col.runs'),
+        width: '8rem',
         sortValue: (row) => row.runs,
         cell: (row) => formatCount(row.runs, fmt.intl),
       },
       {
         id: 'total',
         header: t('instance.autovacuum.col.totalElapsed'),
+        width: '9.5rem',
         sortValue: (row) => row.total_elapsed_seconds,
         cell: (row) => formatDuration(row.total_elapsed_seconds, fmt.intl),
       },
       {
         id: 'max',
         header: t('instance.autovacuum.col.maxElapsed'),
+        width: '11rem',
         sortValue: (row) => row.max_elapsed_seconds,
         cell: (row) => formatDuration(row.max_elapsed_seconds, fmt.intl),
       },
       {
         id: 'tuples_removed',
         header: t('instance.autovacuum.col.tuplesRemoved'),
+        width: '10rem',
         sortValue: (row) => row.tuples_removed,
         cell: (row) => formatCount(row.tuples_removed, fmt.intl),
       },
       {
         id: 'wraparound',
         header: t('instance.autovacuum.col.wraparoundRuns'),
+        width: '12rem',
         sortValue: (row) => row.wraparound_runs,
         cell: (row) =>
           row.wraparound_runs > 0 ? (

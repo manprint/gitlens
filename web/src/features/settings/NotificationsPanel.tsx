@@ -160,11 +160,18 @@ function ChannelRow({
         ) : null}
       </div>
       <div className="min-w-0 text-sm">
-        <span className="text-muted-foreground">{t('settings.notifications.host')} </span>
+        <span className="text-muted-foreground">
+          {info.address === 'recipients'
+            ? t('settings.notifications.recipients')
+            : t('settings.notifications.host')}{' '}
+        </span>
         {channel.host === null ? (
           <span className="text-muted-foreground">{t('settings.notifications.none')}</span>
         ) : (
-          <span className="font-mono break-all">{channel.host}</span>
+          // The server sends the size of a recipient list ("2 recipients"): the label says what.
+          <span className="font-mono break-all">
+            {info.address === 'recipients' ? channel.host.replace(/\D+$/, '') : channel.host}
+          </span>
         )}
       </div>
       <div className="min-w-0 text-sm">

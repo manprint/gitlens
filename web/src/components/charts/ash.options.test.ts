@@ -12,6 +12,7 @@ import {
   otherFoldedLabel,
 } from './ash.options'
 import { timeAxisOption } from './timeAxis'
+import { NUMBER_AXIS_LABEL } from './metric.options'
 
 const points = [
   { ts: '2026-09-01T10:00:00Z', value: 1, samples: 10, ticks: 20 },
@@ -132,7 +133,12 @@ describe('ASH time axis (plan 005 1.4)', () => {
 
     expect(lines.map(({ name }) => name)).toEqual(['Lock', 'LWLock'])
     expect(lines.every(({ stack }) => stack === 'locks')).toBe(true)
-    expect(option.yAxis).toEqual({ type: 'value', min: 0, name: 'avg active backends' })
+    expect(option.yAxis).toEqual({
+      type: 'value',
+      min: 0,
+      name: 'avg active backends',
+      axisLabel: NUMBER_AXIS_LABEL,
+    })
     expect(option.xAxis).toBe(timeAxisOption(spanMs))
     expect(option.legend).toEqual({ show: false })
     expect(lines.some(({ markLine }) => markLine !== undefined)).toBe(false)

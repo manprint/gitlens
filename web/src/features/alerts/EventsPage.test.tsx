@@ -78,12 +78,27 @@ function suppressionCell() {
 }
 
 describe('EventsPage', () => {
-  it('UI-ALERT-050 renders a positive no-firing state with the last evaluation', async () => {
-    await renderPage('/events?range=1h', [baseEvent], [alert()])
+  it('UI-ALERT-050 renders a positive no-firing state with the end of the last alert', async () => {
+    // Not an evaluation time: an ended alert is evaluated no more, so the newest one
+    // read as an engine that stopped back then.
+    await renderPage(
+      '/events?range=1h',
+      [baseEvent],
+      [
+        alert({ alert_key: 'old', state: 'resolved', resolved_at: '2026-09-01T02:00:00Z' }),
+        alert({ alert_key: 'new', state: 'resolved', resolved_at: '2026-09-01T03:30:00Z' }),
+      ],
+    )
 
     expect(
-      screen.getByText('No alerts firing. Last evaluated: 2026-09-01 04:00:00 UTC.'),
+      screen.getByText('No alerts firing. Last resolved: 2026-09-01 03:30:00 UTC.'),
     ).toBeInTheDocument()
+  })
+
+  it('UI-ALERT-050b says only that nothing fires when no alert ever ended', async () => {
+    await renderPage('/events?range=1h', [baseEvent], [])
+
+    expect(screen.getByText('No alerts firing.')).toBeInTheDocument()
   })
 
   it('UI-ALERT-051 states that the event list is capped at the server maximum', async () => {

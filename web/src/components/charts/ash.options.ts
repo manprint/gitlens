@@ -5,6 +5,7 @@ import { translate } from '@/i18n/store'
 import { formatTooltipTime } from '@/lib/chartTime'
 import { formatCount, formatDecimal } from '@/lib/format'
 
+import { NUMBER_AXIS_LABEL } from './metric.options'
 import { sliderLabelFormatter, spanOf, timeAxisOption } from './timeAxis'
 
 export const ASH_WAIT_TYPES = [
@@ -240,7 +241,12 @@ export function buildAshOption(
       formatter: (params: unknown) => tooltipFor(params, metadata, safeFoldedCount),
     },
     xAxis: ashTimeAxis(spanMs, window),
-    yAxis: { type: 'value', min: 0, name: translate('ash.chart.axis') },
+    yAxis: {
+      type: 'value',
+      min: 0,
+      name: translate('ash.chart.axis'),
+      axisLabel: NUMBER_AXIS_LABEL,
+    },
     dataZoom: [
       {
         type: 'slider',
@@ -291,7 +297,12 @@ export function buildAshGroupOption(
       formatter: (params: unknown) => tooltipFor(params, metadata, safeFoldedCount),
     },
     xAxis: ashTimeAxis(span, window),
-    yAxis: { type: 'value', min: 0, name: translate('ash.chart.axis') },
+    yAxis: {
+      type: 'value',
+      min: 0,
+      name: translate('ash.chart.axis'),
+      axisLabel: NUMBER_AXIS_LABEL,
+    },
     dataZoom: [
       {
         type: 'slider',

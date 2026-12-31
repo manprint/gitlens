@@ -53,6 +53,11 @@ export function formatAxisValue(value: number, unit: MetricUnit): string {
   return formatMetricValue(value, unit)
 }
 
+/** Tick labels of a plain number axis: ECharts writes its own the English way (`2.5`, `10,000`). */
+export const NUMBER_AXIS_LABEL = {
+  formatter: (value: number) => formatAxisValue(value, 'count'),
+}
+
 /** Byte steps within one binary unit, so ticks read 256 KiB, 512 KiB, 1 MiB. */
 const BYTE_STEPS = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
 /** Duration steps in milliseconds a reader counts in: 1 s, 15 s, 1 min, 5 min, 1 h… */
@@ -309,7 +314,11 @@ export function buildMetricOption(
           unit,
           lineValues(metricSeries, () => true),
         )
-      : { type: 'value', ...(yAxisName ? { name: yAxisName } : {}) },
+      : {
+          type: 'value',
+          axisLabel: NUMBER_AXIS_LABEL,
+          ...(yAxisName ? { name: yAxisName } : {}),
+        },
     dataZoom: [
       {
         type: 'slider',

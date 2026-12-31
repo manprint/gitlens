@@ -529,12 +529,12 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.notifications.setBy}}',
               meaning:
-                '{{ui:alerts.channel.source.env}}: l’URL arriva dall’ambiente del server. Console: un URL è stato salvato da questa pagina, e prevale sull’ambiente.',
+                '{{ui:alerts.channel.source.env}}: il valore arriva dall’ambiente del server. {{ui:alerts.channel.source.ui}}: un valore è stato salvato da questa pagina, e prevale sull’ambiente.',
             },
             {
               term: '{{ui:settings.notifications.host}}',
               meaning:
-                'L’host a cui il canale invia. L’URL completo non viene più mostrato dopo essere stato salvato.',
+                'L’host a cui il canale invia; il canale email mostra quanti destinatari ha. L’indirizzo non viene più mostrato dopo essere stato salvato.',
             },
             {
               term: '{{ui:settings.notifications.sendTest}}',
@@ -544,12 +544,12 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.notifications.setUrl}} / {{ui:settings.notifications.replaceUrl}}',
               meaning:
-                'Salva un URL nel database di pglens. Prevale sull’ambiente del server e si applica subito al prossimo alert e al prossimo test. Il campo è solo in scrittura: la console non mostra più l’URL.',
+                'Salva l’indirizzo del canale nel database di pglens. Prevale sull’ambiente del server e si applica subito al prossimo alert e al prossimo test. Il campo è solo in scrittura: la console non mostra più l’indirizzo.',
             },
             {
               term: '{{ui:settings.notifications.removeUrl}}',
               meaning:
-                'Elimina l’URL salvato. Il canale torna a usare l’URL dell’ambiente del server, oppure resta {{ui:settings.notifications.notConfigured}} se l’ambiente non ne ha uno.',
+                'Elimina il valore salvato. Il canale torna a usare l’ambiente del server, oppure resta {{ui:settings.notifications.notConfigured}} se l’ambiente non ne imposta uno.',
             },
             {
               term: '{{ui:settings.notifications.language}}',
@@ -561,14 +561,14 @@ export const settingsTopic: HelpTopic = {
         {
           kind: 'note',
           tone: 'warning',
-          text: 'Un URL salvato resta nel database di pglens senza cifratura, quindi i backup del database lo contengono. Tratta quei backup come segreti.',
+          text: 'Un valore salvato resta nel database di pglens senza cifratura, quindi i backup del database lo contengono. Tratta quei backup come segreti.',
         },
         {
           kind: 'steps',
           items: [
             'Apri {{ui:settings.tabs.notifications}} e trova la riga del canale.',
-            'Clicca {{ui:settings.notifications.setUrl}}, o {{ui:settings.notifications.replaceUrl}} se un URL è già salvato.',
-            'Digita l’URL e salva. Serve https://; http:// è accettato solo per indirizzi loopback e privati. Non può contenere spazi, tabulazioni, a capo o un frammento (#), e può essere lungo al massimo 2048 caratteri.',
+            'Digita l’indirizzo: l’URL di un webhook, la routing key di un servizio PagerDuty (32 lettere o cifre), oppure da 1 a 20 destinatari email separati da virgole. L’URL di un webhook richiede https://; http:// è accettato solo per indirizzi loopback e privati. Non può contenere spazi, tabulazioni, a capo o un frammento (#), e può essere lungo al massimo 2048 caratteri.',
+            'Clicca {{ui:settings.notifications.setUrl}}, o {{ui:settings.notifications.replaceUrl}} se un valore è già salvato.',
             'Clicca {{ui:settings.notifications.sendTest}} e leggi il risultato.',
           ],
         },

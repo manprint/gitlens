@@ -167,6 +167,7 @@ function Filters({
       </label>
       <div className="w-48">
         <SearchBox
+          boxClassName="min-[1600px]:w-full"
           label={t('logs.filter.database')}
           placeholder={t('logs.filter.database')}
           value={filters.database}
@@ -175,6 +176,7 @@ function Filters({
       </div>
       <div className="w-72">
         <SearchBox
+          boxClassName="min-[1600px]:w-full"
           label={t('logs.filter.text')}
           placeholder={t('logs.filter.text')}
           value={filters.q}

@@ -96,6 +96,7 @@ export const cluster = {
   'cluster.events.filterAria': 'Filter events by type',
   'cluster.events.allTypes': 'All event types',
   'cluster.events.heading': 'Event timeline',
+  'cluster.events.none': 'No failover recorded for this cluster.',
   'cluster.events.noMatch': 'No events match this filter.',
   'cluster.events.tableLabel': 'Cluster events',
   'cluster.severity.critical': 'critical',

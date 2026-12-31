@@ -104,6 +104,16 @@ type ashResponse struct {
 	Enabled *bool `json:"enabled,omitempty"`
 	// Resolution is "1h" when the range was read from the hourly rollup.
 	Resolution string `json:"resolution"`
+	// Sampled is set on a grouped answer: the stretches of the range the agent
+	// sampled in. A bucket inside one and absent from Buckets had no session
+	// to show, a zero; outside them nothing was sampled, a gap.
+	Sampled []ashSpan `json:"sampled,omitempty"`
+}
+
+// ashSpan is a run of whole buckets, To excluded.
+type ashSpan struct {
+	From time.Time `json:"from"`
+	To   time.Time `json:"to"`
 }
 
 type ashTopEntry struct {
@@ -264,7 +274,7 @@ func (a *AshAPI) handleASH(w http.ResponseWriter, r *http.Request) {
 			resp.ResolutionSeconds = (resp.ResolutionSeconds + 3599) / 3600 * 3600
 			resp.Resolution = resolutionHourly
 		}
-		resp.Buckets, totalTicks, err = a.queryASHGrouped(ctx, iid, from, to, resp.ResolutionSeconds, database, filters, groupByCols, limit)
+		resp.Buckets, resp.Sampled, totalTicks, err = a.queryASHGrouped(ctx, iid, from, to, resp.ResolutionSeconds, database, filters, groupByCols, limit)
 	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "query failed", err.Error())
@@ -495,12 +505,13 @@ func ashResolution(from, to time.Time) int {
 // counted once, from every row of the instance, whatever the filters, so the
 // average active sessions of a group is its share of the instance's time. An
 // idle window has a zero-count row with no group to show: its ticks join the
-// bucket, but the row is not a group. Groups beyond the largest ones are
+// bucket, but the row is not a group; the returned spans tell such a bucket
+// from one the agent never sampled. Groups beyond the largest ones are
 // folded into "other" so the stacked total is conserved; filter values are
 // echoed on every row, so a drill-down can tell which type or event it is
 // looking at. Grouped by wait event without its type, each row still names
 // the event's type, so the console can group the events by type.
-func (a *AshAPI) queryASHGrouped(ctx context.Context, instanceID uuid.UUID, from, to time.Time, resolution int, database string, filters ashFilters, groupByCols []string, limit int) ([]ashBucket, int, error) {
+func (a *AshAPI) queryASHGrouped(ctx context.Context, instanceID uuid.UUID, from, to time.Time, resolution int, database string, filters ashFilters, groupByCols []string, limit int) ([]ashBucket, []ashSpan, int, error) {
 	where, args := ashWhere(instanceID, &from, &to, database, filters)
 	res := time.Duration(resolution) * time.Second
 	args = append(args, res, from, to)
@@ -534,7 +545,7 @@ SELECT g.bucket, g.samples, t.ticks, %[4]s
 
 	rows, err := a.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, 0, err
+		return nil, nil, 0, err
 	}
 	defer rows.Close()
 
@@ -577,7 +588,7 @@ SELECT g.bucket, g.samples, t.ticks, %[4]s
 			dests = append(dests, &b.WaitEventType)
 		}
 		if err := rows.Scan(dests...); err != nil {
-			return nil, 0, err
+			return nil, nil, 0, err
 		}
 		b.QueryID = formatQueryID(qid)
 		if b.Samples == 0 {
@@ -587,7 +598,7 @@ SELECT g.bucket, g.samples, t.ticks, %[4]s
 		raw = append(raw, b)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, 0, err
+		return nil, nil, 0, err
 	}
 
 	buckets := foldASHGroups(raw, groupByCols, len(sampledBuckets), limit)
@@ -601,11 +612,44 @@ SELECT g.bucket, g.samples, t.ticks, %[4]s
 		echoASHDims(&buckets[i], filters)
 		buckets[i].AvgActiveSessions = avgActive(buckets[i].Samples, buckets[i].Ticks)
 	}
-	totalTicks, err := a.queryASHTicks(ctx, instanceID, &from, &to, filters.table())
+	sampled, totalTicks, err := a.queryASHSampled(ctx, instanceID, from, to, res, filters.table())
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	return buckets, sampled, totalTicks, nil
+}
+
+// queryASHSampled returns the runs of buckets the agent sampled in, idle ones
+// included, and the instance's sampling ticks over the range (queryASHTicks).
+func (a *AshAPI) queryASHSampled(ctx context.Context, instanceID uuid.UUID, from, to time.Time, res time.Duration, table string) ([]ashSpan, int, error) {
+	rows, err := a.pool.Query(ctx, fmt.Sprintf(`
+SELECT time_bucket($4::interval, ts) AS bucket, SUM(t)::int
+  FROM (SELECT ts, MAX(window_ticks) AS t FROM %s WHERE instance_id = $1 AND ts >= $2 AND ts < $3 GROUP BY ts) w
+ GROUP BY bucket
+ ORDER BY bucket`, table), instanceID, from, to, res)
 	if err != nil {
 		return nil, 0, err
 	}
-	return buckets, totalTicks, nil
+	defer rows.Close()
+	var spans []ashSpan
+	total := 0
+	for rows.Next() {
+		var ts time.Time
+		var ticks int
+		if err := rows.Scan(&ts, &ticks); err != nil {
+			return nil, 0, err
+		}
+		if ticks == 0 {
+			continue
+		}
+		total += ticks
+		if n := len(spans); n > 0 && spans[n-1].To.Equal(ts) {
+			spans[n-1].To = ts.Add(res)
+			continue
+		}
+		spans = append(spans, ashSpan{From: ts, To: ts.Add(res)})
+	}
+	return spans, total, rows.Err()
 }
 
 // foldASHGroups keeps the largest groups (by samples over the range) and

@@ -215,7 +215,7 @@ export function EventTimeline({ events }: EventTimelineProps) {
     >
       {visibleEvents.length === 0 ? (
         <p className="text-muted-foreground text-sm" role="status">
-          {t('cluster.events.noMatch')}
+          {t(selectedType ? 'cluster.events.noMatch' : 'cluster.events.none')}
         </p>
       ) : (
         <SimpleTable

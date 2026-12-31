@@ -48,7 +48,7 @@ export function ToolbarNote({
     <p
       className={
         wrap
-          ? 'text-muted-foreground text-sm'
+          ? 'text-muted-foreground text-sm min-[1600px]:min-w-0 min-[1600px]:flex-[2_1_0] min-[1600px]:self-center min-[1600px]:leading-snug'
           : 'text-muted-foreground text-sm min-[1600px]:line-clamp-2 min-[1600px]:min-w-0 min-[1600px]:shrink min-[1600px]:grow min-[1600px]:basis-0 min-[1600px]:self-center min-[1600px]:text-xs min-[1600px]:leading-snug'
       }
       title={children}

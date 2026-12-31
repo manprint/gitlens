@@ -221,7 +221,7 @@ export const shell: Translation<typeof english> = {
   'shell.topology.replayLag': 'Ritardo di replay',
   'shell.table.details': 'Dettagli',
   'shell.table.atLeast': '{column} almeno',
-  'shell.table.all': '{column}: tutti',
+  'shell.table.all': '{column}: qualsiasi',
   'shell.event.onInstance': ' su questa istanza',
   'shell.event.inDatabase': ' nel database {database}',
   'shell.command.queueFull': 'Coda dei comandi piena: {detail}',

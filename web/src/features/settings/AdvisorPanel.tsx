@@ -18,6 +18,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import type { MessageKey } from '@/i18n/messages/en'
 import { useT, type Translate } from '@/i18n/react'
+import { scopeText, severityText } from '@/features/findings/findingDisplay'
 import { ruleText } from '@/lib/ruleText'
 import { InstanceViewTabs } from '@/features/instance/InstancePanel'
 import { useInstanceView } from '@/features/instance/instanceViews'
@@ -84,6 +85,7 @@ function rulesToolbar(t: Translate): DataTableToolbar<RuleRow> {
         label: t('settings.advisor.colSeverity'),
         kind: 'select',
         accessor: (row) => row.severity,
+        optionLabel: (severity) => severityText(t, severity),
       },
       {
         id: 'status',
@@ -208,8 +210,14 @@ function ruleColumns(t: Translate) {
       accessorKey: 'severity',
       header: t('settings.advisor.colSeverity'),
       meta: { width: '8rem' },
+      cell: ({ row }: { row: { original: RuleRow } }) => severityText(t, row.original.severity),
     },
-    { accessorKey: 'scope', header: t('settings.advisor.colScope'), meta: { width: '8rem' } },
+    {
+      accessorKey: 'scope',
+      header: t('settings.advisor.colScope'),
+      meta: { width: '8rem' },
+      cell: ({ row }: { row: { original: RuleRow } }) => scopeText(t, row.original.scope),
+    },
     {
       accessorKey: 'minTier',
       header: t('settings.advisor.colMinTier'),

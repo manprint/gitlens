@@ -205,7 +205,7 @@ export const queries: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     unit: 'un valore per segnaposto',
     window: 'Solo per la richiesta successiva.',
     howToRead:
-      'Compila tutti o nessuno. Scrivi ogni valore come in SQL, senza apici; spunta NULL per il NULL SQL. Solo piano senza valori dà un piano generico (PostgreSQL 16+).',
+      'Compila tutti o nessuno. Scrivi ogni valore come in SQL, senza apici; spunta NULL per il NULL SQL. Solo piano senza valori dà un piano generico; prima di PostgreSQL 16 il piano di un’esecuzione recente, se ce n’è una visibile.',
   },
   'queries.plan-tree': {
     what: 'Il piano come albero di operazioni, con righe, cicli e il tempo o il costo che ciascuna aggiunge senza i suoi figli.',

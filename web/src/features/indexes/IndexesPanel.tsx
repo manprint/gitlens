@@ -171,6 +171,7 @@ function gapsToolbarSpec(t: Translate): TableToolbarSpec<ForeignKeyGap> {
         label: t('indexes.panel.filterSeverity'),
         kind: 'select',
         accessor: (gap) => gap.finding.severity,
+        optionLabel: (severity) => severityText(t, severity),
       },
     ],
   }

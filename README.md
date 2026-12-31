@@ -546,7 +546,7 @@ An expanded suggestion has a **Validate with hypopg** button (tier T1, like
 EXPLAIN; disabled with the reason below T1). It enqueues an `index_check`
 command for the suggestion's heaviest statement with the key's schema, table
 and columns. The agent opens a read-only transaction, costs the statement
-(generic plan on PostgreSQL 16+, a recent execution sample before), creates a
+(generic plan; before PostgreSQL 16 a recent execution when one is visible), creates a
 hypothetical index with `hypopg_create_index` in its own session, costs it
 again, resets hypopg and rolls back: nothing is created on the database and no
 lock is taken on the table. The result shows "Planner would use it" or
@@ -718,7 +718,7 @@ comes from the server environment (`PGLENS_ALERT_SLACK_WEBHOOK_URL`,
 forms, and the legacy
 `PGLENS_SLACK_WEBHOOK_URL[_FILE]`; see [Configuration](#configuration) and
 `deploy/server.example.env`), read at start, so a change there needs a
-restart; or it is stored from the console. Set URL / Replace URL
+restart; or it is stored from the console. Save / Replace
 (`PUT /api/v1/notification-channels/{kind}` with `{"url": …}`) stores the
 address in the pglens database (`notification_channels`), where it overrides
 the environment, and the next alert and test of the channel use it without a
@@ -733,7 +733,8 @@ that is never filled and is cleared once saved, and no response, page or
 pglens log line holds the address, only its host; the log names the channel,
 the requester and the host. PostgreSQL's own statement logging on the pglens
 database (`log_statement = all`, `log_min_duration_statement`, `auto_explain`,
-pgaudit) can log the parameters of the write, the address with them. Remove stored URL (`DELETE /api/v1/notification-channels/{kind}`, after a
+pgaudit) can log the parameters of the write, the address with them. Remove stored value
+(`DELETE /api/v1/notification-channels/{kind}`, after a
 confirmation) deletes the stored address, and the channel goes back to the
 environment's address, or to not configured. The address is stored without
 encryption at rest (see `docs/LIMITS.md`). Only the server process that took

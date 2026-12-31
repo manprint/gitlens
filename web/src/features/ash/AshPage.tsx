@@ -533,6 +533,7 @@ function AshChartsView({
               groupBy={groupBy}
               onSeriesSelect={selectSeries}
               resolutionSeconds={ashQuery.data.resolution_seconds}
+              sampled={ashQuery.data.sampled}
               view={view}
             />
           )}

@@ -124,7 +124,7 @@ export const findings: Translation<typeof english> = {
   'findings.page.helpLabel': 'Pagina delle segnalazioni',
   'findings.page.eyebrow': 'Controllo',
   'findings.page.subtitle':
-    'Controlli automatici sulle statistiche PostgreSQL raccolte: indici mancanti o inutilizzati, bloat, vacuum, configurazione e altro. Ogni segnalazione mostra le sue evidenze e cosa fare; le raccomandazioni sono candidate da rivedere.',
+    'Controlli automatici sulle statistiche raccolte: indici, bloat, vacuum, configurazione e altro. Ogni segnalazione mostra le evidenze e cosa fare: è un candidato da rivedere.',
   'findings.page.viewsLabel': 'Viste delle segnalazioni',
   'findings.page.rulesUnavailable':
     'Le spiegazioni delle regole dell’advisor non sono disponibili; le segnalazioni restano visibili senza il contesto del catalogo.',

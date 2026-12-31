@@ -8,6 +8,7 @@ import { Section } from '@/components/layout/Section'
 import { EmptyState } from '@/components/state'
 import { useT, type Translate } from '@/i18n/react'
 import { clusterLabel } from '@/lib/names'
+import { roleText } from '@/lib/roleText'
 
 import { nameRows, type NameRow } from './nameRows'
 import { RenameDialog } from './RenameDialog'
@@ -23,6 +24,7 @@ function namesToolbar(t: Translate): DataTableToolbar<NameRow> {
       (row) => row.instance_name,
       (row) => row.address,
       (row) => row.role,
+      (row) => (row.role ? roleText(t, row.role) : null),
     ],
     filters: [
       {
@@ -139,7 +141,8 @@ function nameColumns(t: Translate) {
       accessorKey: 'role',
       header: t('settings.names.colRole'),
       meta: { width: '7rem' },
-      cell: ({ row }: { row: { original: NameRow } }) => row.original.role ?? '',
+      cell: ({ row }: { row: { original: NameRow } }) =>
+        row.original.role ? roleText(t, row.original.role) : '',
     },
     {
       id: 'rename',

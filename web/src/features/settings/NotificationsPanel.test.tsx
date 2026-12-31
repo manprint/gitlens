@@ -278,7 +278,7 @@ describe('NotificationsPanel', () => {
       expect(field).toHaveAttribute('data-1p-ignore')
       expect(field).toHaveAttribute('data-lpignore', 'true')
       expect(
-        within(channelRow(name)).getByRole('group', { name: `URL form of ${name}` }),
+        within(channelRow(name)).getByRole('group', { name: `Address form of ${name}` }),
       ).toContainElement(field)
       expect(field).toHaveValue('')
       // The field states what storing a URL does (I-16).
@@ -288,7 +288,7 @@ describe('NotificationsPanel', () => {
     expect(within(chat).getByTestId('notification-source-google_chat')).toHaveTextContent(
       'Environment',
     )
-    expect(within(chat).queryByRole('button', { name: /Remove stored URL/ })).toBeNull()
+    expect(within(chat).queryByRole('button', { name: /Remove stored value/ })).toBeNull()
 
     // No form and no password field anywhere in the tab.
     expect(view.container.innerHTML).not.toMatch(/<form[\s>]|type="password"/)
@@ -302,7 +302,7 @@ describe('NotificationsPanel', () => {
     // A refused save leaves nothing of the address in the mutation cache either.
     server.use(status('setNotificationChannel', 503, { error: 'store unavailable', detail: '' }))
     fireEvent.change(urlField('Google Chat'), { target: { value: CANARY_URL } })
-    fireEvent.click(within(chat).getByRole('button', { name: 'Set URL' }))
+    fireEvent.click(within(chat).getByRole('button', { name: 'Save' }))
     await flushNetwork()
     expect(puts).toEqual([])
     expect(screen.getByTestId('notification-change-result-google_chat')).toHaveTextContent(
@@ -323,39 +323,37 @@ describe('NotificationsPanel', () => {
     expect(cacheHoldsCanary()).toBe(false)
     expect(urlField('Google Chat')).toHaveValue('')
     expect(screen.getByTestId('notification-change-result-google_chat')).toHaveTextContent(
-      'Saved. The next alert and test use this URL.',
+      'Saved. The next alert and test use this value.',
     )
     expect(screen.getByTestId('notification-source-google_chat')).toHaveTextContent('Console')
     expect(channelRow('Google Chat')).toHaveTextContent(
       'Stored from the console; overrides PGLENS_GOOGLE_CHAT_WEBHOOK_URL',
     )
-    expect(
-      within(channelRow('Google Chat')).getByRole('button', { name: 'Replace URL' }),
-    ).toBeEnabled()
+    expect(within(channelRow('Google Chat')).getByRole('button', { name: 'Replace' })).toBeEnabled()
     // Nothing of the address stays in the page.
     for (const part of [CANARY_URL, 'UICANARYSPACE', 'uiCanaryKey0001', 'uiCanaryToken0002']) {
       expect(view.container.innerHTML).not.toContain(part)
     }
   })
 
-  it('NOTI-UI-006 Remove stored URL shows only for a URL stored from the console and asks first', async () => {
+  it('NOTI-UI-006 Remove stored value shows only for a URL stored from the console and asks first', async () => {
     const { deletes } = serveChannels(stored)
     await renderPanel()
 
     expect(
-      within(channelRow('Generic webhook')).queryByRole('button', { name: /Remove stored URL/ }),
+      within(channelRow('Generic webhook')).queryByRole('button', { name: /Remove stored value/ }),
     ).toBeNull()
     const remove = within(channelRow('Google Chat')).getByRole('button', {
-      name: 'Remove stored URL of Google Chat',
+      name: 'Remove stored value of Google Chat',
     })
 
     // Cancel sends nothing.
     fireEvent.click(remove)
     await flushNetwork(2)
     let dialog = screen.getByRole('dialog')
-    expect(dialog).toHaveTextContent('Remove the stored URL of Google Chat?')
+    expect(dialog).toHaveTextContent('Remove the stored value of Google Chat?')
     expect(dialog).toHaveTextContent(
-      'falls back to the server environment’s URL (PGLENS_GOOGLE_CHAT_WEBHOOK_URL) if one is set',
+      'falls back to the server environment (PGLENS_GOOGLE_CHAT_WEBHOOK_URL) if it sets one',
     )
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     await flushNetwork()
@@ -366,24 +364,24 @@ describe('NotificationsPanel', () => {
     fireEvent.click(remove)
     await flushNetwork(2)
     dialog = screen.getByRole('dialog')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove stored URL' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove stored value' }))
     await flushNetwork()
     expect(deletes).toEqual(['google_chat'])
     expect(screen.getByTestId('notification-change-result-google_chat')).toHaveTextContent(
-      'Removed. The channel uses the server environment’s URL again.',
+      'Removed. The channel uses the value of the server environment again.',
     )
     expect(screen.getByTestId('notification-source-google_chat')).toHaveTextContent('Environment')
     expect(
-      within(channelRow('Google Chat')).queryByRole('button', { name: /Remove stored URL/ }),
+      within(channelRow('Google Chat')).queryByRole('button', { name: /Remove stored value/ }),
     ).toBeNull()
 
     // Without an environment value the channel is not configured afterwards.
     fireEvent.click(
-      within(channelRow('Slack')).getByRole('button', { name: 'Remove stored URL of Slack' }),
+      within(channelRow('Slack')).getByRole('button', { name: 'Remove stored value of Slack' }),
     )
     await flushNetwork(2)
     dialog = screen.getByRole('dialog')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove stored URL' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove stored value' }))
     await flushNetwork()
     expect(deletes).toEqual(['google_chat', 'slack'])
     expect(screen.getByTestId('notification-change-result-slack')).toHaveTextContent(
@@ -458,7 +456,7 @@ describe('NotificationsPanel', () => {
     const chat = channelRow('Google Chat')
     const field = urlField('Google Chat')
     fireEvent.change(field, { target: { value: 'http://hooks.example.com/uiSecretPath0003' } })
-    fireEvent.click(within(chat).getByRole('button', { name: 'Set URL' }))
+    fireEvent.click(within(chat).getByRole('button', { name: 'Save' }))
     await flushNetwork()
     expect(puts).toEqual([])
     const result = screen.getByTestId('notification-change-result-google_chat')
@@ -480,7 +478,7 @@ describe('NotificationsPanel', () => {
         detail: 'the URL names no host',
       }),
     )
-    fireEvent.click(within(chat).getByRole('button', { name: 'Set URL' }))
+    fireEvent.click(within(chat).getByRole('button', { name: 'Save' }))
     await flushNetwork()
     expect(result).toHaveTextContent('Not saved: invalid url: the URL names no host')
     expect(screen.getByTestId('notification-source-google_chat')).toHaveTextContent('Environment')
@@ -492,14 +490,14 @@ describe('NotificationsPanel', () => {
     vi.useRealTimers()
     await expectNoA11yViolations(view.container)
     fireEvent.change(urlField('Generic webhook'), { target: { value: 'ftp://x' } })
-    fireEvent.click(within(channelRow('Generic webhook')).getByRole('button', { name: 'Set URL' }))
+    fireEvent.click(within(channelRow('Generic webhook')).getByRole('button', { name: 'Save' }))
     await waitFor(() =>
       expect(screen.getByTestId('notification-change-result-webhook')).toHaveTextContent(/scheme/),
     )
     await expectNoA11yViolations(view.container)
     fireEvent.click(
       within(channelRow('Google Chat')).getByRole('button', {
-        name: 'Remove stored URL of Google Chat',
+        name: 'Remove stored value of Google Chat',
       }),
     )
     const dialog = await screen.findByRole('dialog')

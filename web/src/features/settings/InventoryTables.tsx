@@ -16,6 +16,7 @@ import type { MessageKey } from '@/i18n/messages/en'
 import { useT, type Translate } from '@/i18n/react'
 import { formatPostgresVersion, formatTimestamp } from '@/lib/format'
 import { clusterLabel, hasDisplayName, instanceAddress, instanceLabel } from '@/lib/names'
+import { roleText } from '@/lib/roleText'
 import { ruleText } from '@/lib/ruleText'
 import { matchesSearch, type SearchField } from '@/lib/tableControls'
 
@@ -122,6 +123,7 @@ function instanceToolbar(t: Translate): DataTableToolbar<InstanceRow> {
         label: t('settings.inventory.colRole'),
         kind: 'select',
         accessor: (instance) => instance.role,
+        optionLabel: (role) => roleText(t, role),
       },
       {
         id: 'state',
@@ -240,7 +242,11 @@ function instanceColumns(t: Translate) {
           <span>{t('settings.inventory.notAssigned')}</span>
         ),
     },
-    { accessorKey: 'role', header: t('settings.inventory.colRole') },
+    {
+      accessorKey: 'role',
+      header: t('settings.inventory.colRole'),
+      cell: ({ row }: { row: { original: InstanceRow } }) => roleText(t, row.original.role),
+    },
     {
       accessorKey: 'pg_version',
       header: t('settings.inventory.colPostgres'),

@@ -17,6 +17,7 @@ import {
   toStackedSeries,
   type AshBucket,
   type AshGroupBy,
+  type AshSpan,
 } from '@/lib/ash'
 import { useT } from '@/i18n/react'
 import type { MessageKey } from '@/i18n/messages/en'
@@ -60,6 +61,8 @@ interface AshBreakdownProps {
   onSeriesSelect?: AshChartProps['onSeriesSelect']
   /** The server's bucket width, so a missing bucket is drawn as a gap. */
   resolutionSeconds?: number
+  /** The stretches the agent sampled in; a missing bucket inside them was idle. */
+  sampled?: readonly AshSpan[] | undefined
   /** `separate`: one chart per wait group; `stacked`: one chart. Queries always stack. */
   view?: 'separate' | 'stacked'
 }
@@ -104,8 +107,9 @@ function chartSeries(
   buckets: readonly AshBucket[],
   groupBy: AshBreakdownProps['groupBy'],
   resolutionSeconds: number | undefined,
+  sampled: readonly AshSpan[] | undefined,
 ): { folded: number; series: AshChartSeries[] } {
-  const source = toStackedSeries(buckets, groupBy, resolutionSeconds)
+  const source = toStackedSeries(buckets, groupBy, resolutionSeconds, sampled)
   const result = foldOther(source, MAX_VISIBLE_SERIES)
   const ordered = orderGroups(source)
   const overflow = new Set(
@@ -146,13 +150,14 @@ export function AshBreakdown({
   groupBy,
   onSeriesSelect,
   resolutionSeconds,
+  sampled,
   view = 'stacked',
 }: AshBreakdownProps) {
   const t = useT()
   const { range } = useTimeRange()
   const dimension = isAshDimension(groupBy)
   const unknown = t(dimension ? ashUnknownLabel(groupBy) : 'ash.dimension.unknown')
-  const charted = chartSeries(buckets, groupBy, resolutionSeconds)
+  const charted = chartSeries(buckets, groupBy, resolutionSeconds, sampled)
   const folded = charted.folded
   // A dimension's empty value is plotted as (unknown) and selected as "-".
   const series = dimension

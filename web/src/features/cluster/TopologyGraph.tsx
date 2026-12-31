@@ -8,6 +8,7 @@ import { Section } from '@/components/layout/Section'
 import { SimpleTable, type SimpleColumn } from '@/components/layout/SimpleTable'
 import { Button } from '@/components/ui/button'
 import type { TableToolbarSpec } from '@/hooks/useFilteredRows'
+import { useTheme } from '@/hooks/useTheme'
 import type { ReplicationGraphEdge, ReplicationInstance, TopologyEdge } from '@/lib/replication'
 import { useT, type Translate } from '@/i18n/react'
 import { buildGraph, detectAnomalies, layoutGraph } from '@/lib/replication'
@@ -228,6 +229,7 @@ export function TopologyGraph({
 }: TopologyGraphProps) {
   const navigate = useNavigate()
   const t = useT()
+  const { resolvedTheme } = useTheme()
   const [showTable, setShowTable] = useState(false)
   const fitted = useRef(false)
 
@@ -371,6 +373,8 @@ export function TopologyGraph({
           role="region"
         >
           <ReactFlow<TopologyFlowNode, TopologyFlowEdge>
+            // Without it the graph follows the system's theme, not the console's.
+            forceColorMode={resolvedTheme}
             edges={flowEdges}
             fitView={false}
             nodes={flowNodes}

@@ -5,6 +5,7 @@ import type { EChartsOption } from 'echarts'
 
 import { AshChart } from './AshChart'
 import { renderWithProviders } from '@/test/render'
+import { NUMBER_AXIS_LABEL } from '@/components/charts/metric.options'
 
 const echartsMock = vi.hoisted(() => ({ render: vi.fn() }))
 
@@ -38,7 +39,14 @@ describe('AshChart', () => {
 
     const rendered = echartsMock.render.mock.calls[0]?.[0] as { option?: EChartsOption }
     expect(rendered.option).toEqual(
-      expect.objectContaining({ yAxis: { type: 'value', min: 0, name: 'avg active backends' } }),
+      expect.objectContaining({
+        yAxis: {
+          type: 'value',
+          min: 0,
+          name: 'avg active backends',
+          axisLabel: NUMBER_AXIS_LABEL,
+        },
+      }),
     )
     expect(
       screen.getByRole('img', { name: 'Average active backends by wait event' }),

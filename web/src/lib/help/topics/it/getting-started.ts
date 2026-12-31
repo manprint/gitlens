@@ -86,7 +86,7 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: '{{ui:shell.nav.indexAnalysis}}',
               meaning:
-                'Indici mancanti, unused, duplicati e invalid, con le istruzioni psql da verificare ed eseguire a mano. Dettagli in [{{ui:shell.nav.indexAnalysis}}](/help/indexes).',
+                'Indici mancanti, unused, duplicati e invalid, con gli statement psql da verificare ed eseguire a mano. Dettagli in [{{ui:shell.nav.indexAnalysis}}](/help/indexes).',
             },
             {
               term: '{{ui:shell.nav.findings}}',

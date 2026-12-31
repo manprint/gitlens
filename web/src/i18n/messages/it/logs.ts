@@ -41,5 +41,5 @@ export const logs: Translation<typeof english> = {
   'logs.row.noExtra': 'Nessun detail, hint, context o statement inviato per questa riga.',
   'logs.empty.title': 'Nessuna riga del log PostgreSQL',
   'logs.empty.description':
-    'Nulla è stato inviato in questo intervallo di tempo. Per leggere il log, attiva checks.logs.enabled nella configurazione dell’agent e imposta logging_collector = on e log_destination = jsonlog (o csvlog) sul server.',
+    'Nulla è stato inviato in questo intervallo di tempo. Se l’agent non legge ancora il log, attiva checks.logs.enabled nella configurazione dell’agent e imposta logging_collector = on e log_destination = jsonlog (o csvlog) sul server.',
 }

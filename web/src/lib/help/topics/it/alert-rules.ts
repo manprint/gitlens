@@ -262,7 +262,7 @@ export const alertRulesTopic: HelpTopic = {
               meaning:
                 'Predefinito: warning, ambito istanza. Qualsiasi deadlock: la soglia è 0 e la durata è 0 secondi. Si stanno verificando deadlock.',
               action:
-                'Leggi il report del deadlock nel log del server, che indica le istruzioni coinvolte, e fai in modo che le transazioni prendano i lock nello stesso ordine.',
+                'Leggi il report del deadlock nel log del server, che indica gli statement coinvolti, e fai in modo che le transazioni prendano i lock nello stesso ordine.',
             },
             {
               term: 'archive.failing',
@@ -328,7 +328,7 @@ export const alertRulesTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'Queste istruzioni di sola lettura supportano le regole sopra. Eseguine ciascuna sull’istanza indicata nell’etichetta.',
+              text: 'Questi statement di sola lettura supportano le regole sopra. Eseguine ciascuno sull’istanza indicata nell’etichetta.',
             },
             {
               kind: 'sql',

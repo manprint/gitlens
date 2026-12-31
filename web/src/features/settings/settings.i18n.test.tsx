@@ -7,6 +7,7 @@ import { channelLabel, notificationChannelInfo } from '@/lib/notificationChannel
 import { resetPreferences } from '@/lib/preferences'
 import { retentionFamilyLabel, validateRetentionDays } from '@/lib/retention'
 import { CLUSTER, INSTANCE_ID, INSTANCE_SUMMARY, NOW } from '@/test/fixture-helpers'
+import { catalogue } from '@/test/fixtures/getAdvisorRules'
 import { base as hostBase } from '@/test/fixtures/getInstanceHost'
 import { ok } from '@/test/msw/handlers'
 import { server } from '@/test/msw/server'
@@ -54,6 +55,24 @@ describe('settings i18n (plan 006 F3)', () => {
     fireEvent.mouseDown(within(views).getByRole('tab', { name: 'Livelli di permessi' }))
     expect(await screen.findByRole('heading', { name: 'Livello T0' })).toBeInTheDocument()
     expect(screen.getByText('Legge solo le statistiche.')).toBeInTheDocument()
+  })
+
+  it('I18N-048 the role of an instance and the severity and scope of a rule read in Italian', async () => {
+    await setServerLanguage('it')
+    server.use(ok('getAdvisorRules', catalogue))
+    const inventory = renderWithProviders(<SettingsPage />)
+    const table = await screen.findByRole('table', { name: 'Istanze monitorate' })
+    expect(within(table).getByRole('cell', { name: 'primario' })).toBeInTheDocument()
+    inventory.unmount()
+
+    renderWithProviders(<SettingsPage />, { route: '/settings?tab=advisor' })
+    const rules = await screen.findByRole('table', { name: 'Regole advisor' })
+    expect(
+      within(rules).getAllByRole('cell', { name: /^(critico|avviso|info)$/ }),
+    ).not.toHaveLength(0)
+    expect(within(rules).queryAllByRole('cell', { name: /^(critical|warning|instance)$/ })).toEqual(
+      [],
+    )
   })
 
   it('I18N-040 the retention, advisor and notification texts read in Italian', async () => {

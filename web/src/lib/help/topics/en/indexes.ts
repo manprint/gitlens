@@ -409,7 +409,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.missing.validate.cost}}',
                   meaning:
-                    'Planner total cost before and after, in planner units (not milliseconds), with their ratio. A generic plan is used on PostgreSQL 16 and later, a recent execution sample before.',
+                    'Planner total cost before and after, in planner units (not milliseconds), with their ratio. A generic plan is used; before PostgreSQL 16, a recent execution when one is visible.',
                 },
                 {
                   term: '{{ui:indexes.missing.validate.size}}',

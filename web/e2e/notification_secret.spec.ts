@@ -10,7 +10,7 @@ import { ARTIFACT_DIR, collectConsoleErrors, liveTimeout } from './visual_helper
 // screenshot of a failure may keep it. Top level, since it changes the worker.
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
-test('NOTI-E2E-002 a Google Chat URL stored from the console overrides the environment, delivers, never comes back, and Remove stored URL falls back to the environment', async ({
+test('NOTI-E2E-002 a Google Chat URL stored from the console overrides the environment, delivers, never comes back, and Remove stored value falls back to the environment', async ({
   api,
   signedInPage: page,
 }) => {
@@ -50,9 +50,9 @@ test('NOTI-E2E-002 a Google Chat URL stored from the console overrides the envir
 
     // Store the stack's own address from the console.
     await typeSecret(field, address)
-    await row.getByRole('button', { name: 'Set URL' }).click()
+    await row.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByTestId('notification-change-result-google_chat')).toHaveText(
-      'Saved. The next alert and test use this URL.',
+      'Saved. The next alert and test use this value.',
       { timeout: 30_000 },
     )
     expect(await isEmpty(field), 'the URL field is cleared once saved').toBe(true)
@@ -100,11 +100,11 @@ test('NOTI-E2E-002 a Google Chat URL stored from the console overrides the envir
     await page
       .getByRole('list', { name: 'Notification channels' })
       .getByRole('listitem', { name: 'Google Chat' })
-      .getByRole('button', { name: 'Remove stored URL of Google Chat' })
+      .getByRole('button', { name: 'Remove stored value of Google Chat' })
       .click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog).toContainText('Remove the stored URL of Google Chat?')
-    await dialog.getByRole('button', { name: 'Remove stored URL' }).click()
+    await expect(dialog).toContainText('Remove the stored value of Google Chat?')
+    await dialog.getByRole('button', { name: 'Remove stored value' }).click()
     await expect(page.getByTestId('notification-change-result-google_chat')).toHaveText(
       'Removed. The channel uses the server environment’s URL again.',
       { timeout: 30_000 },

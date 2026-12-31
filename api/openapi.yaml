@@ -532,6 +532,20 @@ components:
         warning: { type: string }
         enabled: { type: boolean, description: Present as false when ASH is disabled. }
         resolution: { $ref: '#/components/schemas/Resolution' }
+        sampled:
+          type: array
+          items: { $ref: '#/components/schemas/AshSpan' }
+          description: >-
+            Only with group_by: the stretches of the range the agent sampled
+            in, as runs of whole buckets. A bucket inside one and absent from
+            buckets had no active session (zero); outside them nothing was
+            sampled (no data). Older servers omit it.
+    AshSpan:
+      type: object
+      required: [from, to]
+      properties:
+        from: { $ref: '#/components/schemas/Timestamp' }
+        to: { type: string, format: date-time, description: End of the last bucket of the run, excluded. }
     Resolution:
       type: string
       enum: [raw, 1h]

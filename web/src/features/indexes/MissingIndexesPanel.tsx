@@ -513,7 +513,7 @@ export function MissingIndexesPanel({
         {t('indexes.missing.analysisWindow')}
       </label>
       <NativeSelect
-        className="w-28 min-[1600px]:h-8"
+        className="w-32 min-[1600px]:h-8"
         id="suggestion-window"
         onChange={(event) => setWindow(event.target.value)}
         title={t('indexes.missing.windowHint')}

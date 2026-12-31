@@ -444,7 +444,7 @@ export const queryPerformanceTopic: HelpTopic = {
                 {
                   term: '{{ui:queries.plan.valuesFrom.generic}}',
                   meaning:
-                    'Con i campi vuoti, {{ui:queries.explain.planOnly}} chiede un piano generico, valido per qualsiasi valore (PostgreSQL 16 e successivi). Con valori reali PostgreSQL può scegliere un altro piano.',
+                    'Con i campi vuoti, {{ui:queries.explain.planOnly}} chiede un piano generico, valido per qualsiasi valore; prima di PostgreSQL 16 pglens prova prima con i valori di un’esecuzione recente. Con valori reali PostgreSQL può scegliere un altro piano.',
                 },
               ],
             },
