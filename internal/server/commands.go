@@ -335,6 +335,11 @@ func (s *CommandService) poll(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "revoked", "agent is revoked and receives no commands")
 		return
 	}
+	// Every agent holds one of these polls open. Without this, a server told to
+	// stop would wait for them until its container is killed. A claim is not cut
+	// short: it could leave a command claimed that no agent received.
+	waitCtx, endWait := untilDraining(r.Context())
+	defer endWait()
 	deadline := s.now().Add(wait)
 	for {
 		claimed, claimErr := s.claim(r.Context(), requestedID)
@@ -344,7 +349,7 @@ func (s *CommandService) poll(w http.ResponseWriter, r *http.Request) {
 					w.WriteHeader(http.StatusNoContent)
 					return
 				}
-				if sleepErr := s.sleep(r.Context(), commandWaitInterval); sleepErr != nil {
+				if sleepErr := s.sleep(waitCtx, commandWaitInterval); sleepErr != nil {
 					w.WriteHeader(http.StatusNoContent)
 					return
 				}

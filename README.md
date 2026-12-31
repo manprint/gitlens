@@ -257,7 +257,7 @@ PGLENS_LISTEN=:8080 \
 ./bin/pglens-server
 ```
 
-`/healthz` returns 200 once listening; `/readyz` returns 200 when migrations are applied and the pool answers `SELECT 1`. Graceful shutdown on `SIGTERM` with 15s drain.
+`/healthz` returns 200 once listening; `/readyz` returns 200 when migrations are applied and the pool answers `SELECT 1`. On `SIGTERM` the server lets the requests and the engine passes in progress finish for up to 5 seconds (waiting command polls end at once), then closes its database connections: it stops within the 10 seconds `docker stop` allows.
 
 ### Signing in
 
@@ -3134,7 +3134,7 @@ the server is rejected, so upgrade the server before upgrading agents.
 
 **Agent:**
 - **No token rotation or mTLS** — the bootstrap token is a shared secret; revocation only (no key rotation, no mutual TLS, no approval queue, single-tenant)
-- **A process kill can tear the record being written, and an OS crash can lose recent samples** — a kill (SIGTERM or SIGKILL) does not discard records already written, because the kernel keeps them, but a kill during a write can leave a torn record at the tail of the current segment. That record is not delivered and is not counted as dropped. Samples are fsynced only at segment roll (every ~8 MiB), not per record, so an operating-system crash or power loss can lose everything written since the last roll. The trade-off is necessary: per-record fsync would make monitoring overhead unacceptable for busy instances.
+- **A process kill can tear the record being written, and an OS crash can lose recent samples** — a kill (SIGKILL) does not discard records already written, because the kernel keeps them, but a kill during a write can leave a torn record at the tail of the current segment. That record is not delivered and is not counted as dropped. Samples are fsynced only at segment roll (every ~8 MiB), not per record, so an operating-system crash or power loss can lose everything written since the last roll. The trade-off is necessary: per-record fsync would make monitoring overhead unacceptable for busy instances. An ordinary stop (SIGTERM) does not lose them: the agent writes the results of the current push interval to the buffer and ends within the 10 seconds `docker stop` allows, even when a target no longer answers. Only the activity samples of the current 10-second window, and the results of a target that does not answer, are left out.
 - **Maximum 10 databases per instance by default** — if you have more databases, increase `targets[].databases.max` in the config or use the `include` filter. Unmonitored databases are reported with `skip_reason=db_budget` to make this visible (not a silent degradation).
 - **Oversized envelopes (>32 MiB) are dropped** — the agent does not split envelopes. The server answers 413, the agent drops that envelope instead of retrying it forever, and the drop is counted into `pglens_samples_dropped_rate`, the metric behind the `agent_buffer_full` alert rule. A gzipped envelope that expands past 256 MiB is rejected the same way, and is additionally visible server-side as `pglens_ingest_rejected_total{reason="decompressed_too_large"}`.
 

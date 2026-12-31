@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	_ "time/tzdata" // PGLENS_TZ works on an image without a zoneinfo database
@@ -53,6 +54,9 @@ func run() int {
 	}
 
 	startupCtx := context.Background()
+	// The three engines run on engineCtx, so a stop can end a pass in progress.
+	engineCtx, cancelEngines := context.WithCancel(context.Background())
+	defer cancelEngines()
 	var pool *pgxpool.Pool
 	if dsn := os.Getenv("PGLENS_DSN"); dsn != "" {
 		poolCfg, cfgErr := pgxpool.ParseConfig(dsn)
@@ -84,7 +88,6 @@ func run() int {
 		if err != nil {
 			log.Fatalf("connect db: %v", err)
 		}
-		defer pool.Close()
 		if err := store.Migrate(startupCtx, pool); err != nil {
 			log.Fatalf("migrate: %v", err)
 		}
@@ -100,8 +103,7 @@ func run() int {
 	topoAPI := server.NewTopologyAPI(pool)
 	ashAPI := server.NewAshAPI(pool)
 	staleness := server.NewStaleness(pool, nil)
-	staleness.Start(startupCtx)
-	defer staleness.Stop()
+	staleness.Start(engineCtx)
 
 	alertCfg, err := server.LoadAlertConfig(nil, nil)
 	if err != nil {
@@ -150,8 +152,7 @@ func run() int {
 		alertNotifier = alert.NewChannelNotifierWith(alertStore, server.NewAlertDescriber(pool, lang).InLocation(loc), channels...)
 	}
 	alertEngine := alert.NewEngineWithInterval(pool, nil, alertCfg.Interval, alertStore, alertNotifier, alertSources)
-	alertEngine.Start(startupCtx)
-	defer alertEngine.Stop()
+	alertEngine.Start(engineCtx)
 	advisorEngine := advisor.NewEngine(pool, nil, 0)
 	// The rules disabled from the console (11.4) are read by the server and
 	// handed to the engine, which never reads their table itself.
@@ -159,8 +160,7 @@ func run() int {
 	// The observation windows set from the console (13.2) reach the rules the
 	// same way.
 	advisorEngine.SetWindowsSource(server.AdvisorWindowsSource(pool))
-	advisorEngine.Start(startupCtx)
-	defer advisorEngine.Stop()
+	advisorEngine.Start(engineCtx)
 	alertAPI := server.NewAlertAPI(pool, alertStore)
 	assets, err := webui.Assets()
 	if err != nil {
@@ -169,15 +169,15 @@ func run() int {
 	router := server.NewRouter(uiCfg, assets, sessionStore, auth, inv, pipeline, api, topoAPI, ashAPI, alertAPI)
 	// Requests inherit requestCtx. Shutdown waits for the requests in flight
 	// but does not cancel them, so one stuck on a lock would keep its pooled
-	// connection, and the deferred pool.Close would wait for it past the budget.
+	// connection, and the pool close would wait for it past the budget.
 	requestCtx, cancelRequests := context.WithCancel(context.Background())
 	srv := newHTTPServer(listen, router, requestCtx)
 	listenErr := make(chan error, 1)
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			// Reported, not log.Fatal'd from inside a goroutine: os.Exit skips
-			// every deferred Stop() and the pool close, leaving the advisory
-			// locks held until PostgreSQL times the sessions out.
+			// the engines' Stop and the pool close, leaving the advisory locks
+			// held until PostgreSQL times the sessions out.
 			listenErr <- err
 		}
 	}()
@@ -192,16 +192,67 @@ func run() int {
 		log.Printf("listen: %v", err)
 		exitCode = 1
 	}
-	if err := shutdownServer(srv, cancelRequests, 15*time.Second); err != nil {
+	// The engines stop while the requests finish, so the two share one budget.
+	engines := stopAll(cancelEngines, shutdownBudget, staleness.Stop, alertEngine.Stop, advisorEngine.Stop)
+	if err := shutdownServer(srv, cancelRequests, shutdownBudget); err != nil {
 		log.Printf("shutdown: %v", err)
+	}
+	<-engines
+	if pool != nil {
+		<-stopAll(func() {}, shutdownPoolBudget, pool.Close)
 	}
 	return exitCode
 }
 
+// The stop has to end within the 10 seconds Docker gives a container before it
+// kills it: the budget of the requests and of the engines, then the one of the
+// database connections.
+const (
+	shutdownBudget     = 5 * time.Second
+	shutdownPoolBudget = 2 * time.Second
+)
+
+// stopAll runs the stops together and returns a channel that is closed when all
+// have returned, or a second after budget. cancel is called when the budget is
+// spent, to end what a stop is still waiting for.
+func stopAll(cancel context.CancelFunc, budget time.Duration, stops ...func()) <-chan struct{} {
+	var wg sync.WaitGroup
+	for _, stop := range stops {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			stop()
+		}()
+	}
+	returned := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(returned)
+	}()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		select {
+		case <-returned:
+			return
+		case <-time.After(budget):
+			cancel()
+		}
+		select {
+		case <-returned:
+		case <-time.After(time.Second):
+		}
+	}()
+	return done
+}
+
 // newHTTPServer builds the HTTP server for router. Its requests inherit
-// requestCtx, which shutdownServer cancels.
+// requestCtx, which shutdownServer cancels, and learn from the server when a
+// stop begins (server.WithDraining).
 func newHTTPServer(listen string, router http.Handler, requestCtx context.Context) *http.Server {
-	return &http.Server{
+	draining, drain := context.WithCancel(context.Background())
+	requestCtx = server.WithDraining(requestCtx, draining)
+	srv := &http.Server{
 		Addr:    listen,
 		Handler: router,
 		BaseContext: func(net.Listener) context.Context {
@@ -219,6 +270,8 @@ func newHTTPServer(listen string, router http.Handler, requestCtx context.Contex
 		IdleTimeout:       2 * time.Minute,
 		MaxHeaderBytes:    1 << 16,
 	}
+	srv.RegisterOnShutdown(drain)
+	return srv
 }
 
 // shutdownServer stops srv and gives its requests budget to finish. Requests

@@ -210,6 +210,57 @@ func TestFlushEnvelopeBoundsAnUnreachableTarget(t *testing.T) {
 	require.Less(t, time.Since(began), 10*time.Second, "a flush waited longer than the stop grace for one unreachable target")
 }
 
+// TestFlushEnvelopeGivesBackTheResultsOfAStoppedFlush: a SIGTERM that comes
+// while a flush reads its targets stops the flush. The results it had taken go
+// back in front of the later ones, for the flush of the shutdown to send.
+func TestFlushEnvelopeGivesBackTheResultsOfAStoppedFlush(t *testing.T) {
+	t.Setenv("PGLENS_IDENTITY_PATH", filepath.Join(t.TempDir(), "identity.json"))
+	target := newHungTarget(t)
+	mgr, err := agent.NewManager(context.Background(), "hung", target.dsn, agent.DefaultConnOptions(), clock.System())
+	require.NoError(t, err)
+	t.Cleanup(mgr.Close)
+
+	var mu sync.Mutex
+	pending := map[string][]wire.Result{"hung": {{Check: "activity"}, {Check: "locks"}}}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		flushEnvelope(ctx, []*agent.Manager{mgr}, &mu, pending, &edgeStates{byName: map[string]edgeState{}}, map[string]bool{}, map[string]map[string]bool{}, agentCoverage{}, nil)
+	}()
+	require.Eventually(t, func() bool { return target.attempts.Load() > 0 }, 5*time.Second, 5*time.Millisecond)
+	mu.Lock()
+	require.Empty(t, pending["hung"], "the flush takes what is pending")
+	pending["hung"] = []wire.Result{{Check: "wal"}}
+	mu.Unlock()
+	cancel()
+	<-done
+	require.Equal(t, []wire.Result{{Check: "activity"}, {Check: "locks"}, {Check: "wal"}}, pending["hung"])
+}
+
+// TestReadTargetsReadsThemTogether: three targets that never answer cost the
+// flush one timeout, not three.
+func TestReadTargetsReadsThemTogether(t *testing.T) {
+	t.Setenv("PGLENS_IDENTITY_PATH", filepath.Join(t.TempDir(), "identity.json"))
+	var managers []*agent.Manager
+	for _, name := range []string{"a", "b", "c"} {
+		mgr, err := agent.NewManager(context.Background(), name, newHungTarget(t).dsn, agent.DefaultConnOptions(), clock.System())
+		require.NoError(t, err)
+		t.Cleanup(mgr.Close)
+		managers = append(managers, mgr)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	began := time.Now()
+	readings := readTargets(ctx, managers)
+	require.Less(t, time.Since(began), 2*time.Second)
+	require.Len(t, readings, 3)
+	for _, r := range readings {
+		require.Error(t, r.unreachable)
+		require.False(t, r.identified)
+	}
+}
+
 // TestCloseTargetsDoesNotWaitForAHungTarget: a target that accepts connections
 // and never answers must not hold up the shutdown, whether nothing has used it
 // yet or a check gave up on it while it was connecting. pgxpool.Close waits for

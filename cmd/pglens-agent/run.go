@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -225,12 +226,6 @@ func runAgentCommand(args []string) {
 			}
 		}()
 	}
-	defer func() {
-		for _, stop := range ashStops {
-			stop()
-		}
-	}()
-
 	schedules := newScheduleSet(ctx, cfg, clk, managers, &mu, pending, scheduledDBs)
 	if err := schedules.start(ctx); err != nil {
 		fmt.Fprintf(os.Stderr, "error: start scheduler: %v\n", err)
@@ -265,13 +260,15 @@ func runAgentCommand(args []string) {
 	pushInterval := cfg.GetParsedPushInterval()
 	pushTicker := clk.NewTicker(pushInterval)
 	defer pushTicker.Stop()
+	flushesEnded := make(chan struct{})
 	go func() {
+		defer close(flushesEnded)
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case <-pushTicker.C():
-				flushEnvelope(ctx, managers, &mu, pending, lastEdgeState, ashEnabled, scheduledDBs, coverage, pusher) //nolint:contextcheck // flushEnvelope->HasExtension: Manager caches this at connect time, the accessor takes no context
+				flushEnvelope(ctx, managers, &mu, pending, lastEdgeState, ashEnabled, scheduledDBs, coverage, pusher) //nolint:contextcheck // flushEnvelope reads what Manager caches at connect time; the accessors take no context
 			}
 		}
 	}()
@@ -297,11 +294,9 @@ func runAgentCommand(args []string) {
 				// A revoked agent stops collecting: the server will reject
 				// every future push anyway (SYS-AGENT-005), so continuing to
 				// scrape targets only wastes connections. Stops the
-				// scheduler only, not the per-target ASH samplers (their
-				// stop() releases a pooled connection and is only safe to
-				// call once — the deferred shutdown-time call already owns
-				// that) — schedules.stop() alone covers the checks that
-				// actually drive the bulk of what gets pushed.
+				// scheduler only, not the per-target ASH samplers, which the
+				// shutdown stops (closeTargets): the checks drive the bulk of
+				// what gets pushed.
 				if !revokedStopped && pusher.HealthState() == agent.HealthRevoked {
 					fmt.Fprintf(os.Stderr, "warning: agent revoked by server, stopping collection\n")
 					schedules.stop()
@@ -317,13 +312,8 @@ func runAgentCommand(args []string) {
 
 	cancel()
 	schedules.stop()
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer shutdownCancel()
-
-	select {
-	case <-schedules.drained():
-	case <-shutdownCtx.Done():
-	}
+	// A flush in progress ends too, and gives back the results it could not send.
+	waitFor(shutdownDrainTimeout, schedules.drained(), flushesEnded)
 
 	// Everything collected since the last push tick lives only in `pending`.
 	// Without this flush a SIGTERM silently discarded up to one full
@@ -331,17 +321,50 @@ func runAgentCommand(args []string) {
 	// cannot protect, because the envelope had not been built yet. Queue()
 	// only writes to the local buffer, so this is bounded disk I/O, not a
 	// network round trip, and the records are delivered on the next start.
-	flushEnvelope(shutdownCtx, managers, &mu, pending, lastEdgeState, ashEnabled, scheduledDBs, coverage, pusher) //nolint:contextcheck // flushEnvelope->HasExtension: Manager caches this at connect time, the accessor takes no context
+	flushCtx, flushCancel := context.WithTimeout(context.Background(), shutdownFlushTimeout)
+	defer flushCancel()
+	flushEnvelope(flushCtx, managers, &mu, pending, lastEdgeState, ashEnabled, scheduledDBs, coverage, pusher) //nolint:contextcheck // flushEnvelope reads what Manager caches at connect time; the accessors take no context
 
-	_ = healthSrv.Shutdown(shutdownCtx)
-	closeTargets(ashStops, managers)
+	closeCtx, closeCancel := context.WithTimeout(context.Background(), shutdownCloseTimeout)
+	defer closeCancel()
+	closed := make(chan struct{})
+	go func() {
+		defer close(closed)
+		_ = healthSrv.Shutdown(closeCtx)
+		closeTargets(ashStops, managers)
+	}()
+	// Past the limit the process ends and the kernel closes what is still open.
+	waitFor(shutdownCloseTimeout, closed)
 }
+
+// waitFor returns when every channel is closed, or after limit.
+func waitFor(limit time.Duration, ended ...<-chan struct{}) {
+	timeout := time.After(limit)
+	for _, c := range ended {
+		select {
+		case <-c:
+		case <-timeout:
+			return
+		}
+	}
+}
+
+// The stop of the agent, step by step: the checks in flight end, the results
+// not pushed yet go to the disk buffer, the connections close. Together the
+// steps stay under the 10 seconds Docker gives a container before it kills it,
+// whatever a target does. pgx alone would wait longer: closing a connection
+// whose server stopped answering takes it up to 15 seconds to cancel the
+// statement and as long again to say goodbye.
+const (
+	shutdownDrainTimeout = 2 * time.Second
+	shutdownFlushTimeout = 4 * time.Second
+	shutdownCloseTimeout = 2 * time.Second
+)
 
 // closeTargets stops the ASH samplers before it closes the managers. A sampler
 // holds a pooled connection for its whole run, and pgxpool.Close waits for
 // every acquired connection to be released, so closing a manager first blocked
-// the agent on shutdown until SIGKILL. stop is sync.Once, so the deferred sweep
-// in runAgentCommand is a no-op after this.
+// the agent on shutdown until SIGKILL.
 func closeTargets(ashStops []func(), managers []*agent.Manager) {
 	for _, stop := range ashStops {
 		stop()
@@ -573,35 +596,19 @@ func flushEnvelope(ctx context.Context, managers []*agent.Manager, mu *sync.Mute
 	// target whose checks are all silent (their breakers are open, or none is
 	// scheduled) would otherwise stop reaching the server, which reads an
 	// instance as down once InstanceStaleAfter (90 s) has passed without a push.
-	// A target that cannot be reached is left out, as described below.
-	for _, mgr := range managers {
-		results := batch[mgr.Database()]
-		// A dead target must not hold the whole envelope hostage while another
-		// target is still reachable (notably after primary->standby failover).
-		// Shared() can wait for a pool connection, so bound every target's
-		// refresh/discovery cycle independently of the agent lifetime.
-		targetCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		// The role refresh runs first. An unreachable target then costs this one
-		// timeout, instead of its capability refresh and extension check waiting
-		// out their own timeouts before the role refresh reports it.
-		// Role() alone would report a permanently stale, cached-at-connect
-		// value — see RefreshRole's own doc comment for why this matters
-		// (SYS-REPL-001). A RefreshRole failure means this target could not
-		// be reached AT ALL this cycle — found live via SYS-REPL-003
-		// (kill one target of a two-target agent, never promote the other):
-		// every scheduled check for the dead target still produced an
-		// error-only wire.Result every cycle, so `results` stayed non-empty
-		// forever and this wire.Instance kept being pushed with a
-		// fresh `last_seen` indefinitely — the server had no way to tell
-		// "still alive" from "every check on it has failed for minutes,"
-		// which made internal/server/staleness.go's no_primary_in_cluster
-		// (and agent_down, for the same reason) structurally unreachable for
-		// a single dead target inside an otherwise-healthy multi-target
-		// agent process. Skipping the whole instance when there is no live
-		// signal at all lets the server's own staleness clock start.
-		if err := mgr.RefreshRole(targetCtx); err != nil {
-			fmt.Fprintf(os.Stderr, "warning: refresh role for %s: %v (target unreachable this cycle, omitting from envelope)\n", mgr.Database(), err)
-			cancel()
+	// A target that cannot be reached is left out, as described in readTarget.
+	readings := readTargets(ctx, managers)
+	for i, mgr := range managers {
+		results, reading := batch[mgr.Database()], readings[i]
+		if reading.unreachable != nil && errors.Is(ctx.Err(), context.Canceled) {
+			// The flush was stopped, not the target: the shutdown flush sends these.
+			mu.Lock()
+			pending[mgr.Database()] = append(results, pending[mgr.Database()]...)
+			mu.Unlock()
+			continue
+		}
+		if reading.unreachable != nil {
+			fmt.Fprintf(os.Stderr, "warning: refresh role for %s: %v (target unreachable this cycle, omitting from envelope)\n", mgr.Database(), reading.unreachable)
 			// A skip is queued once, when the schedule is built, and no later cycle
 			// queues it again. Keep it for the first cycle that reaches the target,
 			// with the log lines and activity samples no later cycle can read again.
@@ -614,29 +621,12 @@ func flushEnvelope(ctx context.Context, managers []*agent.Manager, mu *sync.Mute
 		// to report. A zero id would be stored as a real one, so the instance is
 		// left out the same way as an unreachable target, and its skips wait for
 		// the next cycle that can identify it.
-		if mgr.ClusterID() == 0 || mgr.InstanceID() == uuid.Nil { //nolint:contextcheck // Manager caches these at connect time; the accessors take no context
+		if !reading.identified {
 			fmt.Fprintf(os.Stderr, "warning: identity for %s is not available (omitting from envelope this cycle)\n", mgr.Database())
-			cancel()
 			requeueSkips(mu, pending, mgr.Database(), results)
 			continue
 		}
-		if err := mgr.RefreshCapabilities(targetCtx); err != nil {
-			fmt.Fprintf(os.Stderr, "warning: refresh capabilities for %s: %v\n", mgr.Database(), err)
-		}
-		exts := map[string]bool{}
-		for _, name := range []string{"pg_stat_statements"} {
-			exts[name] = mgr.HasExtension(name) //nolint:contextcheck // Manager refreshes this before each envelope; accessor takes no context
-		}
-		// Discover was never being called again after startup, so
-		// wire.Instance.Databases (and therefore the server's `databases`
-		// table / db_budget skip_reason reporting) stayed permanently
-		// empty on every real push — nothing had ever exercised this path
-		// end to end before SYS-DB-001 (test/scenario/db.go).
-		dbs, err := mgr.Discover(targetCtx)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "warning: discover databases for %s: %v\n", mgr.Database(), err)
-		}
-		dbs = reportScheduled(dbs, scheduled[mgr.Database()])
+		dbs := reportScheduled(reading.databases, scheduled[mgr.Database()])
 		edges := lastEdgeState.build(mgr.Database(), mgr.InstanceID().String(), mgr.Role(), results) //nolint:contextcheck // InstanceID and Role: Manager caches these at connect time; the accessors take no context
 		// Appended after the edges are built so the synthetic result cannot
 		// influence topology derivation. A heartbeat carries no results at all:
@@ -666,7 +656,6 @@ func flushEnvelope(ctx context.Context, managers []*agent.Manager, mu *sync.Mute
 			AgentStartedAt:  coverage.started(),
 			CheckIntervals:  coverage.intervals[mgr.Database()],
 		})
-		cancel()
 	}
 	// An envelope with no instance carries nothing the server stores: the
 	// results of a target left out were dropped or kept for the next cycle
@@ -677,6 +666,74 @@ func flushEnvelope(ctx context.Context, managers []*agent.Manager, mu *sync.Mute
 		return
 	}
 	pusher.Queue(env)
+}
+
+// targetReading is what a flush reads from one target before it reports it.
+type targetReading struct {
+	unreachable error // the target did not answer; nothing else was read
+	identified  bool  // its cluster id and instance id are known
+	databases   []wire.Database
+}
+
+// readTargets reads every target, together: an unreachable one holds its read
+// for the whole timeout, and one after another a few of them would delay the
+// envelope of the healthy targets past the push interval.
+func readTargets(ctx context.Context, managers []*agent.Manager) []targetReading {
+	readings := make([]targetReading, len(managers))
+	var wg sync.WaitGroup
+	for i, mgr := range managers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			readings[i] = readTarget(ctx, mgr)
+		}()
+	}
+	wg.Wait()
+	return readings
+}
+
+// readTarget refreshes the role, the capabilities and the databases of one
+// target within 5 seconds. Shared() can wait for a pool connection, so the
+// cycle is bounded independently of the agent lifetime.
+//
+// The role refresh runs first. An unreachable target then costs this one
+// timeout, instead of its capability refresh waiting out its own before the
+// role refresh reports it. Role() alone would report a permanently stale,
+// cached-at-connect value — see RefreshRole's own doc comment for why this
+// matters (SYS-REPL-001). A RefreshRole failure means this target could not be
+// reached AT ALL this cycle — found live via SYS-REPL-003 (kill one target of a
+// two-target agent, never promote the other): every scheduled check for the
+// dead target still produced an error-only wire.Result every cycle, so its
+// results stayed non-empty forever and its wire.Instance kept being pushed with
+// a fresh `last_seen` indefinitely — the server had no way to tell "still
+// alive" from "every check on it has failed for minutes," which made
+// internal/server/staleness.go's no_primary_in_cluster (and agent_down, for the
+// same reason) structurally unreachable for a single dead target inside an
+// otherwise-healthy multi-target agent process. Skipping the whole instance
+// when there is no live signal at all lets the server's own staleness clock
+// start.
+func readTarget(ctx context.Context, mgr *agent.Manager) targetReading {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := mgr.RefreshRole(ctx); err != nil {
+		return targetReading{unreachable: err}
+	}
+	if mgr.ClusterID() == 0 || mgr.InstanceID() == uuid.Nil { //nolint:contextcheck // Manager caches these at connect time; the accessors take no context
+		return targetReading{}
+	}
+	if err := mgr.RefreshCapabilities(ctx); err != nil {
+		fmt.Fprintf(os.Stderr, "warning: refresh capabilities for %s: %v\n", mgr.Database(), err)
+	}
+	// Discover was never being called again after startup, so
+	// wire.Instance.Databases (and therefore the server's `databases` table /
+	// db_budget skip_reason reporting) stayed permanently empty on every real
+	// push — nothing had ever exercised this path end to end before SYS-DB-001
+	// (test/scenario/db.go).
+	dbs, err := mgr.Discover(ctx)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "warning: discover databases for %s: %v\n", mgr.Database(), err)
+	}
+	return targetReading{identified: true, databases: dbs}
 }
 
 // warnSuperuserTargets writes one warning for each target whose monitoring role

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"sync"
 	"testing"
 	"time"
 
@@ -98,6 +99,33 @@ func TestShutdownCancelsRequestsAfterItsBudget(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("the client never got the response to its cancelled request")
 	}
+}
+
+// TestStopAll: the stops run together; one that never returns is told to end
+// when the budget is spent and is not waited for much longer.
+func TestStopAll(t *testing.T) {
+	cancelled := make(chan struct{})
+	cancel := sync.OnceFunc(func() { close(cancelled) })
+	began := time.Now()
+	<-stopAll(cancel, 5*time.Second,
+		func() { time.Sleep(100 * time.Millisecond) },
+		func() { time.Sleep(100 * time.Millisecond) })
+	require.Less(t, time.Since(began), time.Second)
+	select {
+	case <-cancelled:
+		t.Fatal("nothing was left to cancel")
+	default:
+	}
+
+	began = time.Now()
+	<-stopAll(cancel, 100*time.Millisecond, func() { <-cancelled })
+	require.Less(t, time.Since(began), time.Second, "a stop that ends once cancelled is waited for, not longer")
+
+	block := make(chan struct{})
+	defer close(block)
+	began = time.Now()
+	<-stopAll(cancel, 100*time.Millisecond, func() { <-block })
+	require.Less(t, time.Since(began), 3*time.Second)
 }
 
 // TestRunHealthcheck_ProbesTheListenAddress: a server bound to one address does
