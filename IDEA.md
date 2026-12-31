@@ -2,6 +2,8 @@
 
 > Architettura Server + Agent per monitoraggio Postgres self-hosted e managed (RDS/Aurora)
 
+> **Documento storico di design**, scritto prima del codice: spiega il perché delle scelte, non lo stato del prodotto. Alcune idee non sono state realizzate (enrollment, pgbouncer, provider Aurora), altre sono andate oltre (PostgreSQL 13 e 14, lettura dei log, incidenti catturati). Per il prodotto attuale valgono [README.md](README.md) e [docs/LIMITS.md](docs/LIMITS.md).
+
 ---
 
 ## 0. Changelog v0.1 -> v0.2
@@ -41,7 +43,7 @@ Sistema leggero, open, self-hostable per monitorare fleet Postgres eterogenea:
 
 Requisito trasversale: **sia Server che Agent devono girare nativi o in Docker senza perdita di funzionalità** (host monitoring e discovery inclusi).
 
-**Versioni Postgres supportate: 15 -> 19.** PG 12 è EOL (nov 2024), fuori scope. Ogni check dichiara `MinPG`/`MaxPG` (vedi matrice sez. 3.6).
+**Versioni Postgres supportate: 15 -> 19** (oggi 13 -> 19). PG 12 è EOL (nov 2024), fuori scope. Ogni check dichiara `MinPG`/`MaxPG` (vedi matrice sez. 3.6).
 
 Obiettivi:
 - Zero overhead su DB prod (query leggere, budget fisso, circuit breaker)

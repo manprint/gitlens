@@ -2,24 +2,25 @@
 
 ## Test levels
 
-- **L1 — Unit tests** (`make test`). Pure logic, no I/O, no Docker. Uses fake clock where timing is needed (the `clock.Frozen` fake time and `test.Eventually`/`Consistently` in harness for polling, never `time.Sleep`). Tests pass `-race -shuffle=on` for data-race detection and randomized execution order. Runs in seconds.
+- **L1 — Unit tests** (`make test`). Pure logic, no I/O, no Docker. Uses the fake clock `clock.NewFake` where timing is needed, never `time.Sleep`. Tests pass `-race -shuffle=on` for data-race detection and randomized execution order. Runs in seconds.
   - Belongs here: parsing, validation, calculations, marshaling, single-component behavior.
 
-- **L2 — Integration tests** (`make test-integration`). Real PostgreSQL containers across the configured version matrix (PG 15–19 in CI); tests inside one container run serially because `postgres.Restore()` needs exclusive access. Covers agent-to-database behavior, storage and wire-format differences. See `test/pgtest/`.
+- **L2 — Integration tests** (`make test-integration`). Real PostgreSQL containers across the configured version matrix (PG 13–19 in CI); tests inside one container run serially because `postgres.Restore()` needs exclusive access. Covers agent-to-database behavior, storage and wire-format differences. See `test/pgtest/`.
   - Belongs here: agent connection, scheduling, query execution, per-version codec differences.
-  - Runs in 15 minutes.
+  - A run on the default pair (15 and 18) takes a few minutes; every major takes longer and runs in parallel in CI.
 
 - **L3 — E2E system tests** (`make test-e2e` for smoke subset, `make test-e2e-full` for complete suite). Real multi-container topologies (standalone, primary-standby, with optional Toxiproxy for fault injection and workload generator). Uses the test harness in `test/harness/` to orchestrate stacks, assert on invariants, and inject network faults. No retries; a flaky E2E is a real race in the product. Artifacts on failure.
   - Belongs here: end-to-end flows with real concurrency, failure modes, timing, global invariants.
   - **ASH scenarios** (`SYS-LOAD-003`, `SYS-LOAD-005`, `SYS-ASH-001`, `SYS-ASH-002` in `test/scenario/ash.go`): test statistical correctness, conservation of sample counts, significance warnings at <60 sampling ticks, and cardinality capping at 100 distinct wait keys per window. These scenarios are part of the smoke set.
-  - Smoke subset: ~10 minutes. Full suite: ~60 minutes.
+  - Smoke subset: 18–19 minutes. Full suite: 66–79 minutes.
   - Requires: Docker, ports 8080 (server), 5432+ (PostgreSQL), 8474 (Toxiproxy).
 
-- **L4/L5** — frontend/API testing and performance profiling. L4 uses Vitest;
-  L5 uses Playwright against the real stack. The frontend gates and acceptance
-  scenarios are documented in `TESTING.md`.
+- **L4/L5 — Frontend tests.** L4 uses Vitest and MSW (`make web-test`); L5 uses
+  Playwright against the real stack (`make test-ui-e2e`). The frontend gates and
+  acceptance scenarios are documented in `TESTING.md`, the rules in
+  `web/docs/testing.md`.
 
-**Key principle:** No `time.Sleep` anywhere except background wait loops. Use `Eventually` (poll 200ms, return last error), `Consistently` (assert non-event for a window), or `clock.Frozen` (fake time in tests that need absolute timing).
+**Key principle:** No `time.Sleep` anywhere except background wait loops. Use `harness.Eventually` (poll, return the last error), `harness.Consistently` (assert a non-event for a window), or `clock.NewFake` (tests that need absolute timing).
 
 
 ## Checks required before submitting
@@ -44,6 +45,7 @@ make web-test
 make web-coverage-gate
 make web-build
 make web-budget
+make i18n-check
 make test-integration
 make test-e2e-unit
 make test-e2e
@@ -70,7 +72,7 @@ Three of these are easy to skip and expensive to have skipped:
   is what pins the standard library out of a long list of advisories reachable
   from the ingest endpoint and the agent's HTTP client. This is what proves the
   pin still holds. Note that `make lint` has a floor of its own: golangci-lint
-  links `go/types`, so it must be v2.15.0 or later *and* built with the module's
+  links `go/types`, so it must be v2.16.0 or later *and* built with the module's
   own toolchain, or it either refuses to start or reports every import in the
   tree as a typecheck failure.
 - **`make stress`** — repeats the concurrency-sensitive packages with a fresh
@@ -110,16 +112,19 @@ The `Dump` is automatically triggered on test failure via `t.Cleanup` and is the
 
 ## Golden files
 
-Normalized wire envelopes for each major PostgreSQL version are stored in `internal/wire/testdata/`:
-- `payload_pg15.json` — envelope structure for PostgreSQL 15.
-- `payload_pg18.json` — envelope structure for PostgreSQL 18.
+Normalized wire envelopes for each supported PostgreSQL major, 13 to 19, are stored in `internal/wire/testdata/payload_pg<major>.json`; the `payload_v2_*.json` files are envelopes of the previous protocol, which the server must keep accepting.
 
-When the wire format changes, regenerate golden files:
+When the wire format changes, regenerate them for every major:
 ```sh
-make golden
+PGLENS_PG_VERSIONS=13,14,15,16,17,18,19 make golden
 ```
 
-This runs `go test -tags=integration -run Golden -update ./internal/wire`.
+This runs `go test -tags=integration -run Golden ./internal/wire -update`.
+
+`web/src/lib/testdata/finding-checks.json` holds the "How to verify" SQL of every
+advisor rule; the integration test `INT-FCHK-001` runs it on real PostgreSQL.
+After a change in `web/src/lib/findingCheck.ts`, regenerate it with
+`cd web && pnpm exec vitest run -u src/lib/findingLibs.test.ts` and run that test.
 
 **Before committing a golden-file change:**
 1. Review the diff in detail (`git diff internal/wire/testdata/`).
@@ -132,7 +137,7 @@ This runs `go test -tags=integration -run Golden -update ./internal/wire`.
 **The five rules that keep L3 from becoming flaky** are non-negotiable here:
 
 1. **Never `sleep` to wait for a condition.** Poll the condition with a deadline.
-   The helper is `e2e.Eventually(t, timeout, interval, func() bool)`.
+   The helper is `harness.Eventually(t, timeout, func() error)`.
 2. **Never assert on a timestamp being "recent"** unless the scenario controls
    the clock. Assert on ordering and on presence.
 3. **Every scenario cleans up what it created**, including any session it left
@@ -168,9 +173,11 @@ Add one for every new type with a background loop.
 ```
 cmd/pglens-agent/  cmd/pglens-server/
 internal/{advisor,agent,alert,ash,cardinality,check,clock,command,delta,host,
-          identity,leaktest,pgtype,scripts,server,store,tools,topology,webui,wire}
-deploy/{sql,compose,systemd}/  api/openapi.yaml  web/
-test/{pgtest,fixtures,harness,compose,scenario,workload,e2e}/
+          i18n,identity,indexadvice,leaktest,mcp,pglog,pgtype,readiness,redact,
+          scripts,server,sessionorigin,sqlident,sqltag,store,tools,topology,
+          watch,webui,wire}
+deploy/{sql,compose,systemd}/  api/openapi.yaml  web/  docs/
+test/{pgtest,pgext,fixtures,harness,compose,scenario,workload,e2e,ha,parity}/
 ```
 
 Follow this layout; justify and document any new top-level directory.

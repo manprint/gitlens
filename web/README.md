@@ -43,9 +43,13 @@ web/
 │   ├── api/             API client and generated contract types
 │   ├── components/      shared UI and feature components
 │   ├── features/        domain-oriented screens and interactions
-│   ├── hooks/            reusable React hooks
+│   ├── hooks/           reusable React hooks
+│   ├── i18n/            message catalogs, one folder per language
 │   ├── lib/             pure derivations and shared utilities
-│   └── routes/           route-level composition
+│   ├── routes/          route-level composition
+│   └── test/            fixtures, MSW handlers and test helpers
+├── e2e/                  Playwright acceptance and live specs
+├── eslint-rules/         local lint rules (no literal strings)
 ├── scripts/              frontend tooling
 ├── index.html             Vite entry point
 └── vite.config.ts         build and development proxy configuration
@@ -115,7 +119,7 @@ functions have already derived.
 
 ## TypeScript pin
 
-TypeScript is pinned to `6.0.3` because `typescript-eslint@8.68.0` requires
-TypeScript `<6.1.0`; revisit the pin when typed linting supports a newer
-TypeScript release. Keep the lockfile and the pinned version in sync when
+`typescript` is an alias of `@typescript/typescript6@6.0.2`, the last 6.0
+compiler, because `typescript-eslint@8.79.0` requires TypeScript `<6.1.0`;
+revisit the pin when typed linting supports a newer TypeScript release. Keep the lockfile and the pinned version in sync when
 updating the frontend toolchain.

@@ -35,7 +35,7 @@ Da qui discendono i principi non negoziabili:
 | L | Nome | Cosa verifica | Dove | Stack | Postgres reale? | Gira su | Budget |
 |---|------|---------------|------|-------|-----------------|---------|--------|
 | **L1** | Unit Go | Logica pura: aggregazione ASH, calcolo delta, reset detection, parsing LSN, selezione top-N, valutazione regole alert, matching topologia | `**/*_test.go` accanto al codice | `testing` + `testify/require` | ❌ no IO | ogni push | **< 60s** |
-| **L2** | Integration Go | Le query SQL fanno davvero quello che crediamo, su ogni versione PG. Permessi. Differenze di vista per versione. Reset reali | `internal/**/it_*_test.go`, tag `integration` | `testcontainers-go` | ✅ container effimero | ogni PR | **< 5 min** |
+| **L2** | Integration Go | Le query SQL fanno davvero quello che crediamo, su ogni versione PG. Permessi. Differenze di vista per versione. Reset reali | `internal/**/*_integration_test.go`, tag `integration` | `testcontainers-go` | ✅ container effimero | ogni PR | **< 5 min** |
 | **L3** | E2E sistema | Il sistema completo (agent + server + TSDB) sotto guasti reali: failover, partizioni, deadlock, lock storm, slow query, cardinalità, buffer, skew | `test/e2e/` | Go + `docker compose` + Toxiproxy | ✅ topologie multi-nodo | PR (smoke) / nightly (full) | **18-19 min / 66-79 min** |
 | **L4** | Component frontend | Componenti React con logica: formattazione, stati vuoto/errore/gap, form validation, riduttori di filtro | `web/src/**/*.test.{ts,tsx}` | Vitest + Testing Library + MSW | ❌ API mockata | ogni PR | **< 90s** |
 | **L5** | E2E frontend | Il browser vede la verità: click, form, drill-down, grafici, permessi UI, stati degradati | `web/e2e/` | Playwright | ✅ contro stack L3 | PR (smoke) / nightly (full) | **8 min / 20 min** |
@@ -108,18 +108,22 @@ pglens/
 ├── cmd/pglens-agent/            # main + wiring agent
 ├── cmd/pglens-server/            # main + wiring server
 ├── internal/
-│   ├── pgtype/                  # core value types (ClusterID, InstanceID, Role, Metric, Sample)
-│   ├── clock/                   # injectable clock
-│   ├── identity/                # persisted agent and instance identity
+│   ├── pgtype/                  # tipi di base (ClusterID, InstanceID, Role, Metric, Sample)
+│   ├── clock/                   # orologio iniettabile
+│   ├── identity/                # identità persistita di agent e istanze
 │   ├── delta/                   # delta + reset detection  -> L1 (gate 90%)
 │   ├── cardinality/             # top-N, isteresi, budget  -> L1 (gate 90%)
 │   ├── check/                   # registry + Requires()    -> L1 + L2
-│   ├── wire/                    # agent<->server JSON envelope
-│   ├── agent/                   # agent runtime: scheduler, connections, buffer, pusher
-│   ├── server/                  # server runtime: ingest, store, api
-│   ├── store/                   # TimescaleDB access and migrations
+│   ├── ash/ watch/              # campionatore ASH (gate 90%) e watcher degli incidenti
+│   ├── pglog/ sqltag/ redact/   # log di PostgreSQL, tag sqlcommenter, testi da non spedire
+│   ├── wire/                    # envelope JSON agent <-> server
+│   ├── agent/                   # runtime dell'agent: scheduler, connessioni, buffer, pusher, comandi
+│   ├── server/                  # runtime del server: ingest, API, comandi, readiness, MCP
+│   ├── store/                   # accesso a TimescaleDB e migrazioni
 │   ├── topology/                # fusione grafo replica    -> L1 (gate 90%)
-│   ├── ash/                     # ASH aggregation          -> L1 (gate 90%)
+│   ├── advisor/ alert/          # regole advisor, regole di alert e canali di notifica
+│   ├── readiness/ indexadvice/  # report di readiness, suggerimenti di indice
+│   └── i18n/                    # cataloghi dei testi del server per lingua
 ├── web/                         # Vite + React frontend
 │   ├── src/ components/ lib/ test/
 │   ├── e2e/                     # L5 (Playwright)
@@ -240,50 +244,37 @@ func TestDeltaEngine_ResetDetection(t *testing.T) {
 
 ### 3.3 Golden file
 
-Per parser e serializzatori (payload protobuf, aggregato ASH, snapshot topologia) si usano golden file in `testdata/`, con flag di aggiornamento:
+Per i formati che altri leggono si usano golden file, con un comando che li
+rigenera:
 
-```go
-var update = flag.Bool("update", false, "aggiorna i golden file")
+| File | Test | Rigenerazione |
+|---|---|---|
+| `internal/wire/testdata/payload_pg<major>.json` (13–19) e `payload_v2_*.json` | `INT-GOLDEN-*`: l'envelope dell'agent per ogni major, e quelli del protocollo precedente che il server deve ancora accettare | `make golden` |
+| `web/src/lib/testdata/finding-checks.json` | lo script SQL «Come verificare» di ogni regola; `INT-FCHK-001` li esegue tutti su PostgreSQL reale | `pnpm exec vitest run -u src/lib/findingLibs.test.ts` |
+| `web/src/i18n/testdata/format-cases.json` | numeri, durate e date per lingua: gli stessi casi girano in Vitest e in Go (`internal/i18n/shared_test.go`) | a mano: è la specifica |
 
-func TestASHAggregate_Golden(t *testing.T) {
-	in := loadSamples(t, "testdata/ash_samples_60s.json")
-	got := ash.Aggregate(in, 10*time.Second)
-	golden.Assert(t, got, "testdata/ash_aggregate_60s.golden.json", *update)
-}
-```
-
-`make golden` rigenera. **Un golden aggiornato in una PR va guardato riga per riga in review**: è lì che si vede un cambiamento di comportamento non intenzionale. Un diff golden non spiegato nella descrizione della PR è motivo di richiesta di modifica.
+**Un golden aggiornato in una PR va guardato riga per riga in review**: è lì che si vede un cambiamento di comportamento non intenzionale. Un diff golden non spiegato nella descrizione della PR è motivo di richiesta di modifica.
 
 ### 3.4 Fuzzing
 
-Il fuzzing nativo di Go è obbligatorio su tutto ciò che parsa input non fidato o semi-strutturato. Non è un extra: un agent che va in panic su una riga malformata di `pg_stat_activity` fa cadere il monitoraggio dell'intero host.
+Il fuzzing nativo di Go copre ciò che parsa input non fidato o semi-strutturato, e gli algoritmi con un invariante che deve valere per ogni input:
 
-| Target | Perché |
+| Target | Invariante |
 |---|---|
-| Parsing LSN (`0/16B3748`) e differenza tra LSN | overflow, wrap, formati non validi |
-| Decoder payload protobuf lato server | input da rete, potenzialmente ostile |
-| Parser `primary_conninfo` | stringa arbitraria scritta dall'utente |
-| Parser csvlog/jsonlog Postgres | righe troncate, multilinea, encoding |
-| Aggregatore ASH | `wait_event` nullo, stringhe unicode, cardinalità estrema |
-| Valutatore regole alert (YAML) | regola scritta a mano dall'utente |
+| `FuzzHandle` (`internal/mcp`) | un messaggio JSON-RPC qualsiasi riceve una risposta valida, mai un panic |
+| `FuzzParse` (`internal/sqltag`) | i commenti sqlcommenter malformati non rompono il parser |
+| `FuzzIDXAFUZZ001` (`internal/indexadvice`) | uno statement qualsiasi non manda in panic il parser dei suggerimenti |
+| `FuzzFingerprint` (`internal/identity`) | un DSN qualsiasi non finisce mai, password compresa, nel fingerprint o nell'errore |
+| `FuzzCanonicalLabels` (`internal/pgtype`) | la forma canonica delle label è stabile |
+| `FuzzEngine_NoNegativeRateNoPanic` (`internal/delta`) | nessun rate negativo, qualunque sia la sequenza |
+| `FuzzSelector_NeverExceedsMaxKeys` (`internal/cardinality`) | il budget non si supera mai |
+| `FuzzAggregator_ConservesTotal` (`internal/ash`) | il totale dei campioni si conserva |
 
-```go
-func FuzzParseLSN(f *testing.F) {
-	f.Add("0/16B3748")
-	f.Add("FFFFFFFF/FFFFFFFF")
-	f.Add("0/0")
-	f.Fuzz(func(t *testing.T, s string) {
-		lsn, err := pg.ParseLSN(s)
-		if err != nil {
-			return // rifiutare è sempre lecito
-		}
-		// invariante: round-trip stabile, nessun panic
-		require.Equal(t, s, strings.ToUpper(lsn.String()))
-	})
-}
-```
-
-CI: 30s per target su ogni PR; 10 minuti per target nel job nightly. Il corpus che trova un crash viene **committato** in `testdata/fuzz/` come test di regressione permanente.
+I semi (`f.Add`) girano come casi normali a ogni `make test`. La CI non esegue
+sessioni di fuzzing: si lanciano a mano quando si tocca uno di questi package,
+`go test -fuzz=FuzzParse -fuzztime=60s ./internal/sqltag`. Il corpus che trova
+un crash viene **committato** in `testdata/fuzz/` come test di regressione
+permanente.
 
 ### 3.5 Gate di copertura L1
 
@@ -387,120 +378,55 @@ Tutto ciò che dipende dal **comportamento reale di Postgres**:
 
 ### 4.2 Container effimeri con testcontainers-go
 
+`test/pgtest` avvia i container e li condivide fra i test di un package:
+
 ```go
 //go:build integration
 
-func newPG(t *testing.T, version string) *pgxpool.Pool {
-	t.Helper()
-	ctx := context.Background()
-
-	c, err := postgres.Run(ctx,
-		"postgres:"+version+"-alpine",
-		postgres.WithDatabase("app"),
-		postgres.WithUsername("postgres"),
-		postgres.WithPassword("test"),
-		postgres.WithInitScripts("../../test/fixtures/sql/init.sql"),
-		testcontainers.WithConfigModifier(func(cfg *container.Config) {
-			cfg.Cmd = []string{"postgres",
-				"-c", "shared_preload_libraries=pg_stat_statements",
-				"-c", "compute_query_id=on",       // necessario per correlare ASH <-> statements
-				"-c", "track_io_timing=on",
-				"-c", "log_statement=none",
-			}
-		}),
-		testcontainers.WithWaitStrategy(
-			wait.ForLog("database system is ready to accept connections").
-				WithOccurrence(2).WithStartupTimeout(60*time.Second)),
-	)
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = c.Terminate(context.Background()) })
-	...
-}
-```
-
-**Velocità.** Avviare un container per test costa 2-4s: con 200 test L2 la suite sfora il budget. Contromisure, in ordine:
-
-1. Un container per (versione PG × profilo permessi) per package, condiviso via `TestMain`. I test ottengono un **database isolato** (`CREATE DATABASE test_<n>`), non un container isolato.
-2. `testcontainers` **Reuse** in locale (`TESTCONTAINERS_REUSE_ENABLE=true`) per non ripagare l'avvio a ogni `go test`. Mai in CI: il riuso nasconde le dipendenze dall'ordine.
-3. `fsync=off`, `full_page_writes=off`, `synchronous_commit=off`, volume su tmpfs. Sono container usa-e-getta: la durabilità non serve e costa.
-4. Matrice PG **ridotta in locale**: senza `PGLENS_PG_VERSIONS` si eseguono 15 e 18, cioè il minimo supportato e l'ultima major con release stabile. Il job `integration` di `ci.yml` esegue 15→19 su ogni PR (§11.2).
-
-### 4.3 Matrice versioni
-
-```go
-var pgVersions = versionsFromEnv() // CI: "15,16,17,18,19" · senza variabile: "15,18"
-
-func TestCheck_StatIO(t *testing.T) {
-	forEachPG(t, func(t *testing.T, pg *PG) {
-		c := check.Get("stat_io")
-		if !c.Requires().SupportsVersion(pg.VersionNum) {
-			// L'esclusione DEVE essere esplicita e verificata:
-			// un check che si auto-esclude in silenzio è indistinguibile da uno rotto.
-			require.Less(t, pg.VersionNum, 160000, "stat_io deve essere supportato da PG16")
-			t.Skip("pg_stat_io richiede PG16+")
+func TestINTXYZ001_Esempio(t *testing.T) {
+	pgtest.ForEach(t, func(t *testing.T, pg *pgtest.PG) { // un sottotest per major
+		pg.Lock(t)                                 // un test alla volta sullo stesso container
+		pool := pg.Pool(t, "app", pgtest.RoleT0)   // ruolo T0, T1, T2 o superuser
+		if pg.Major < 16 {
+			t.Skip("pg_stat_io arriva con PostgreSQL 16")
 		}
-		res, err := c.Scrape(ctx, pg.Target())
-		require.NoError(t, err)
-		require.NotEmpty(t, res.Metrics)
-		require.Contains(t, metricNames(res), "pg_io_reads_total")
+		...
 	})
 }
 ```
+
+- Un container per major e per package, avviato alla prima richiesta e chiuso alla fine: avviarne uno per test costerebbe 2-4 s ciascuno.
+- `pg.Lock` serializza i test che cambiano lo stato dell'istanza; fra major diverse i sottotest corrono in parallelo.
+- `fsync=off` e simili: sono container usa-e-getta, la durabilità non serve e costa.
+- `ForEachPostGIS`, `PGExt` (hypopg e pg_hint_plan, immagine locale di `test/pgext`), `PrimaryStandby`, `StartLogging` e `StartPreparedTransactions` coprono i casi particolari.
+- Un tempo limite di produzione stretto (i 450 ms del watcher) si allarga nel test: su una macchina che esegue sette versioni insieme misurerebbe il carico, non il codice.
+
+### 4.3 Matrice versioni
+
+`PGLENS_PG_VERSIONS` sceglie le major (`13,14,…,19`); senza, si usano 15 e 18,
+così un giro sul portatile resta breve. Il job `integration` di `ci.yml` esegue
+13→19 su ogni PR (§11.2). Una major senza immagine è un panic, non uno skip: un
+giro che la lascia cadere in silenzio resterebbe verde provando una matrice
+diversa da quella chiesta. Le immagini sono in `test/pgtest/versions.go`.
+
+L'esclusione di un check su una versione vecchia passa da `Requires()` e deve
+avere un motivo non vuoto: un check che si auto-esclude in silenzio è
+indistinguibile da uno rotto.
 
 ### 4.4 Profilo permessi — la suite che protegge dal bug più costoso
 
 `IDEA.md` sez. 4.7 documenta il difetto trovato in v0.1: `EXPLAIN` e `kill query` erano promessi con il solo ruolo `pg_monitor`, dove non funzionano. Questa suite esiste perché quel bug non si ripeta mai più.
 
-**Regola:** l'intera suite L2 gira **di default con utente T0**. Un check che richiede più permessi deve essere **escluso a monte da `Requires().PermTier`**, mai fallire a runtime.
+**Regola:** ogni check gira con il ruolo T0. Un check che richiede più permessi deve essere **escluso a monte da `Requires()`**, mai fallire a runtime. `INT-CHECK-015` esegue l'intero registry con `pgtest.RoleT0`, su ogni versione e su entrambi i profili; `INT-CHECK-016/017` provano i check di manutenzione e durabilità, `INT-RO-001/002/003` che l'agent non scrive mai, neppure a T2.
 
-```go
-func TestAllChecks_WorkOnT0(t *testing.T) {
-	forEachPG(t, func(t *testing.T, pg *PG) {
-		target := pg.TargetAs(T0) // solo pg_monitor + pg_control_system()
-		for _, c := range check.All() {
-			c := c
-			t.Run(c.Name(), func(t *testing.T) {
-				if c.Requires().PermTier > check.TierReadOnly {
-					t.Skip("richiede tier " + c.Requires().PermTier.String())
-				}
-				_, err := c.Scrape(ctx, target)
-				require.NoError(t, err,
-					"check %q dichiara tier T0 ma fallisce con soli permessi T0", c.Name())
-			})
-		}
-	})
-}
-```
-
-Test simmetrico, altrettanto importante:
-
-```go
-// Un check che dichiara un tier alto DEVE davvero fallire senza quel tier.
-// Altrimenti il tier è sovradimensionato e stiamo chiedendo permessi inutili.
-func TestHighTierChecks_ActuallyNeedTheirTier(t *testing.T) { … }
-```
-
-**Profilo `rds-like`** (niente AWS, ma i vincoli di RDS riprodotti):
-
-```sql
--- test/fixtures/sql/rds_like.sql
-CREATE ROLE rds_superuser_sim NOSUPERUSER CREATEDB CREATEROLE;
--- niente superuser: nessun accesso al filesystem del server
-REVOKE EXECUTE ON FUNCTION pg_read_file(text)      FROM PUBLIC;
-REVOKE EXECUTE ON FUNCTION pg_ls_dir(text)         FROM PUBLIC;
-REVOKE EXECUTE ON FUNCTION pg_ls_waldir()          FROM PUBLIC;
--- CREATE EXTENSION solo dalla whitelist del parameter group
-REVOKE CREATE ON DATABASE app FROM PUBLIC;
-```
-
-La suite gira due volte: `PROFILE=vanilla` e `PROFILE=rds-like`. Ogni check deve degradare in modo **dichiarato** (metrica assente + `check_skipped{reason}`), mai andare in errore. Questo copre la maggior parte dei bug che si manifesterebbero su RDS senza avere un account AWS.
+**Profilo `rds-like`** (`PGLENS_PG_PROFILE=rds-like`: niente AWS, ma i vincoli di RDS riprodotti da `test/fixtures/sql/02_rds_like.sql`): niente superuser per il monitoraggio, `EXECUTE` revocato su `pg_read_file`, `pg_ls_dir` e `pg_ls_waldir`, `CREATE` revocato sul database. La CI esegue la suite due volte, `vanilla` e `rds-like`. Ogni check deve degradare in modo **dichiarato** (dato assente + fatto `check_skip` con il motivo), mai andare in errore. Questo copre la maggior parte dei bug che si manifesterebbero su RDS senza avere un account AWS.
 
 ### 4.5 Golden payload per versione
 
 Per ogni versione PG viene salvato lo snapshot del payload dell'agent:
 
 ```
-internal/wire/testdata/payload_pg16.json
+internal/wire/testdata/payload_pg16.json   # uno per major, da 13 a 19
 ```
 
 Un cambio di parsing che altera il payload rompe il test e **rende il drift tra versioni visibile in review**. Senza questo, una colonna rinominata in una major version passa inosservata finché un utente non apre una issue.
@@ -524,7 +450,7 @@ Ogni topologia è un `docker compose` componibile da `test/compose/`:
 
 Le topologie `logical` e `pgbouncer` non hanno una composizione L3 in `test/compose/`. `rds-like` è un profilo dei test L2 (sez. 4.4), non una topologia L3: `SYS-PERM-001` usa la topologia standalone con lo script di permessi di produzione.
 
-Il PostgreSQL monitorato in ogni topologia è `timescale/timescaledb:2.32.3-pg17` (vedi `test/compose/topo-*.yml`), e lo storage del server usa la stessa versione. La suite L3 copre quindi solo PostgreSQL 17. PostgreSQL da 15 a 19 sono verificati a L2 (`pgtest`, matrice in sez. 4.3). Portare PG 19 a L3 richiede un'immagine TimescaleDB per PG 19, che la matrice non ha.
+Il PostgreSQL monitorato in ogni topologia è `timescale/timescaledb:2.32.3-pg17` (vedi `test/compose/topo-*.yml`), e lo storage del server usa la stessa versione. La suite L3 copre quindi solo PostgreSQL 17. PostgreSQL da 13 a 19 sono verificati a L2 (`pgtest`, matrice in sez. 4.3). Portare PG 19 a L3 richiede un'immagine TimescaleDB per PG 19, che la matrice non ha.
 
 Composizione:
 ```bash
@@ -595,31 +521,21 @@ Il nemico degli E2E su un sistema di monitoraggio è che **tutto è asincrono e 
 
 | Problema | Contromisura |
 |---|---|
-| Intervalli di scrape lunghi rendono i test lentissimi | modalità test: intervalli compressi via config push (`ash=1s`, `activity=1s`, `replication=1s`) |
-| Jitter randomizzato dello scheduler | `--testing.no-jitter` disattiva la randomizzazione |
+| Intervalli di scrape lunghi rendono i test lentissimi | gli `agent-*.yaml` di `test/fixtures/` accorciano gli intervalli dei check (`checks.<nome>.interval`) e il push |
 | "Quando è pronto il dato?" | mai `sleep`: `harness.Eventually` con condizione esplicita e timeout |
-| Orologio | l'agent e il server accettano `--testing.clock=<rfc3339>` per i test che verificano finestre temporali |
+| Orologio sbagliato | `PGLENS_DEBUG_CLOCK_OFFSET` sposta l'orologio dell'agent (`SYS-AGENT-004`); nei test Go il tempo è un `clock.Fake` |
 | Ordine di avvio | ogni servizio ha healthcheck; l'harness attende `healthy`, non "avviato" |
-| Dati residui tra test | ogni test ha il proprio namespace `cluster_id`; nessuno stack condiviso tra test paralleli |
+| Dati residui tra test | ogni test ha il proprio progetto compose, con porte assegnate dinamicamente; nessuno stack condiviso |
 
 ### 5.5 Fault injection
 
-**Rete — Toxiproxy** (scelto rispetto a `tc netem`: ha un client Go, non richiede `NET_ADMIN`, è deterministico e funziona identico su ogni runner):
+**Rete — Toxiproxy** (scelto rispetto a `tc netem`: ha un client Go, non richiede `NET_ADMIN`, è deterministico e funziona identico su ogni runner). I collegamenti sono `harness.LinkAgentToServer()` e `harness.LinkAgentToPG(servizio)`, i guasti `Latency{Ms, JitterMs}`, `Timeout{}` (black hole: la connessione resta appesa), `Bandwidth{KBps}` e `LimitData{Bytes}` (troncamento a metà risposta).
 
-```go
-h.Toxic("agent->server", toxic.Latency{Latency: 2000, Jitter: 500})
-h.Toxic("agent->pg",     toxic.Timeout{Timeout: 0})   // black hole: connessione appesa
-h.Toxic("agent->pg",     toxic.LimitData{Bytes: 1024}) // troncamento a metà risposta
-h.RemoveToxics("agent->pg")
-```
+`Timeout` è il caso peggiore e il più realistico: distingue un client che gestisce i timeout da uno che si appende per sempre.
 
-`toxic.Timeout` con `Timeout: 0` (connessione che non risponde mai) è il caso peggiore e il più realistico: distingue un client che gestisce i timeout da uno che si appende per sempre.
+**Container:** `docker pause` / `unpause` (freeze senza chiusura connessioni — simula una VM sospesa), `stop`/`start`, `kill -9`.
 
-**Container:** `docker pause` / `unpause` (freeze senza chiusura connessioni — simula una VM sospesa o un GC stop-the-world), `stop`/`start`, `network disconnect`, `kill -9`.
-
-**Disco:** volume su tmpfs dimensionata (es. 16MB) per riempirla e verificare il comportamento del buffer dell'agent.
-
-**Orologio:** container avviato con offset (`libfaketime` o `--testing.clock`) per validare il rilevamento di clock skew.
+**Disco:** buffer dell'agent su un tmpfs piccolo, da riempire (`SYS-AGENT-003`).
 
 ### 5.6 Cosa si asserisce
 
@@ -775,170 +691,63 @@ livello L5 e il target `make test-ui-e2e` esegue gli scenari di accettazione.
 
 **Scelto Playwright.** Il Trace Viewer da solo giustifica la decisione: un E2E frontend che fallisce in CI e non è riproducibile in locale è debito puro, e la trace lo rende diagnosticabile in due minuti.
 
-Browser: **Chromium** su ogni PR; **Chromium + Firefox + WebKit** nightly. Headless sempre (`--headed` solo in locale).
+Browser: **Chromium**, headless (`--headed` solo in locale).
 
-### 7.2 Due modalità di esecuzione
+### 7.2 Tre gruppi di spec
 
-> **Stato:** `web/e2e/` contiene oggi `smoke.spec.ts` e `ui_acceptance.spec.ts`. La modalità fixture e il dump `test/fixtures/dataset/` non sono ancora nel repository.
+| Gruppo | Dove | Contro che cosa | Quando |
+|---|---|---|---|
+| **Accettazione** | `web/e2e/smoke.spec.ts`, `ui_acceptance.spec.ts` | lo stack che il test Go avvia (`test/e2e/ui_test.go`) | `make test-ui-e2e`, PR verso `main` e nightly |
+| **Console dal vivo** | gli altri `web/e2e/*.spec.ts` (`FHD-*`, `VIS-*`, `I18N-E2E-001`, `PARITY-E2E-001`, `HA-*`, …) | uno stack già avviato con dati veri, indicato da `PGLENS_UI_BASE_URL` | a mano: scenario di riferimento `test/parity`, o lo stack di laboratorio |
+| **QA** | `web/e2e/qa/` | lo stack Odoo di laboratorio | a mano, vedi [`web/e2e/qa/README.md`](web/e2e/qa/README.md) |
 
-Distinzione centrale, che tiene la suite veloce **e** vera:
+Un solo worker Chromium per tutti: lo stack è condiviso. `make web-e2e-load`
+(in CI) carica ogni spec sotto Node senza browser, così uno spec che non si
+compila emerge subito.
 
-| Modalità | Suffisso | Dati | Quando | Verifica |
-|---|---|---|---|---|
-| **Fixture** | `*.fixture.spec.ts` | dump TimescaleDB deterministico, ripristinato prima della suite; clock del server fissato | ogni PR | rendering, interazioni, form, permessi UI, a11y, visual regression |
-| **Live** | `*.live.spec.ts` | stack L3 reale, scenari eseguiti in tempo reale | PR (smoke) + nightly (full) | il percorso completo evento → agent → server → UI |
+### 7.3 Il ponte con L3
 
-Il **fixture dataset** (`test/fixtures/dataset/`) è generato da una esecuzione L3 reale e committato come dump compresso (~5MB). Contiene di proposito: un cluster sano, un cluster con lag, un failover storico, uno slot inattivo, un agent down, una serie con un gap, query con testo lungo, un cluster in stato troncato per budget. Se il dataset cambia, il dump aggiornato va verificato con la suite frontend e committato insieme ai relativi test.
+Ogni scenario di accettazione è un test Go `SYS-UI-*` che avvia lo stack,
+provoca l'evento con la **stessa libreria di scenari** di L3 (un promote, un
+lock, un agent fermo) e lancia la spec con `pnpm exec playwright test --grep
+<ID>`. Un failover corretto nel database ma con la UI ferma sul vecchio primary
+viene quindi trovato: è il tipo di bug che sfugge a entrambi i livelli presi da
+soli.
 
-Questo dà il meglio dei due mondi: la maggior parte dei test è deterministica e finisce in secondi; una minoranza dimostra che la catena reale funziona davvero.
+### 7.4 Selettori
 
-### 7.3 Il ponte con L3: `scenariod`
-
-> **Stato:** non implementato. Il ponte attuale è il test Go `SYS-UI-*` in `test/e2e/ui_test.go`, che lancia la spec Playwright con `pnpm exec playwright test --grep <ID>` dentro `h.Scenario`. Il servizio descritto sotto non esiste nel repository.
-
-La richiesta — *"script che generano eventi e che poi vanno verificati a livello di click sul frontend"* — è risolta da un servizio di controllo nello stack di test.
-
-`scenariod` è un piccolo servizio HTTP (Go, parte di `test/scenario/`) presente nello stack L3, che espone la **stessa libreria di scenari** usata dai test Go:
-
-```
-GET  /scenarios                → catalogo (id, descrizione, durata stimata, precondizioni)
-POST /scenarios/SYS-REPL-001/run   → esegue, ritorna { runId, clusterId, startedAt }
-GET  /runs/{runId}             → { status: running|done|failed, artifacts }
-POST /reset                    → riporta lo stack allo stato pulito
-```
-
-Playwright lo invoca via `fetch`, senza bisogno del toolchain Go nel container dei test:
-
-```ts
-test.describe("failover visibile nella UI", () => {
-  let clusterId: string;
-
-  test.beforeAll(async () => {
-    const run = await scenariod.run("SYS-REPL-001"); // promote dello standby
-    clusterId = run.clusterId;
-    await scenariod.waitDone(run.runId);
-  });
-
-  test("il grafo di topologia inverte i ruoli e registra l'evento", async ({ page }) => {
-    await page.goto(`/clusters/${clusterId}`);
-
-    // il badge di ruolo si aggiorna senza reload manuale (polling TanStack Query)
-    await expect(page.getByTestId("node-pg-standby").getByTestId("role-badge"))
-      .toHaveText("primary", { timeout: 30_000 });
-    await expect(page.getByTestId("node-pg-primary").getByTestId("role-badge"))
-      .toHaveText("standby");
-
-    // l'evento compare nella timeline
-    await page.getByRole("tab", { name: "Events" }).click();
-    await expect(page.getByRole("row", { name: /failover_detected/ })).toBeVisible();
-
-    // drill-down: click sul nodo porta al dettaglio della nuova primary
-    await page.getByTestId("node-pg-standby").click();
-    await expect(page).toHaveURL(/\/instances\//);
-    await expect(page.getByTestId("instance-role")).toHaveText("primary");
-  });
-});
-```
-
-**Ogni scenario L3 è così verificato due volte**: nei dati (L3, Go) e negli occhi dell'utente (L5, Playwright). Se un failover è corretto nel database ma la UI continua a mostrare il vecchio primary, il bug viene trovato — ed è esattamente il tipo di bug che sfugge a entrambi i livelli presi da soli.
-
-### 7.4 Page Object
-
-Selettori: **solo `data-testid`** e ruoli ARIA. Mai selettori CSS legati alla struttura o classi Tailwind: si rompono a ogni restyling e producono suite che nessuno vuole mantenere.
-
-```ts
-export class ClusterDetailPage {
-  constructor(private page: Page) {}
-
-  node(name: string)      { return this.page.getByTestId(`node-${name}`); }
-  roleBadge(name: string) { return this.node(name).getByTestId("role-badge"); }
-  lagChart()              { return this.page.getByTestId("lag-chart"); }
-  eventsTab()             { return this.page.getByRole("tab", { name: "Events" }); }
-
-  async setTimeRange(range: "15m" | "1h" | "24h" | "7d") {
-    await this.page.getByTestId("time-range-picker").click();
-    await this.page.getByRole("option", { name: range }).click();
-    await this.page.getByTestId("chart-loading").waitFor({ state: "detached" });
-  }
-}
-```
+Ruoli ARIA, poi label, poi testo; `data-testid` solo nei tre casi della regola
+T-3 di [`web/docs/testing.md`](web/docs/testing.md). Mai selettori CSS legati
+alla struttura o classi Tailwind. Gli spec che girano anche in italiano usano
+selettori indipendenti dalla lingua (`nav[data-table-pager]`,
+`table[data-chart-data]`).
 
 ### 7.5 Cosa deve coprire L5
 
-**Flussi di navigazione**
-- Fleet → Cluster → Instance → Query Inspector, con lo stato dei filtri preservato
-- Deep link: aprire un URL con filtri e timerange ricostruisce esattamente la stessa vista (è ciò che si incolla in un canale di incident)
+- **Flussi**, non dettagli: accesso, Fleet → Cluster → Instance → Query, deep
+  link con filtri e intervallo di tempo, mute di un finding, EXPLAIN,
+  cancel/terminate.
+- **I permessi**: `kill` ed `EXPLAIN` disabilitati senza il tier. È la
+  controparte UI del bug di `IDEA.md` sez. 4.7: **disabilitare a monte**, non far
+  fallire l'azione.
+- **I grafici** per comportamento, mai per pixel: i punti ci sono, un buco resta
+  un buco.
+- **L'accessibilità**: `@axe-core/playwright` sulle pagine principali (e su ogni
+  tab in `console_visual.spec.ts`), zero violazioni `serious` e `critical`. Una
+  dashboard di monitoring si usa sotto stress, spesso su schermi pessimi.
+- **L'impaginazione Full HD** (`FHD-*`, `VIS-FHD-*`) e le didascalie
+  (`VIS-CAP-*`), nelle due lingue (`I18N-E2E-001`).
 
-**Form e pulsanti** — ognuno testato in successo *e* in fallimento:
-
-| Elemento | Casi |
-|---|---|
-| Enrollment agent | genera token, TTL, copia negli appunti, revoca, agent in coda `pending` → approvazione |
-| Form regola alert | YAML valido → salvata · YAML invalido → errore inline, niente salvataggio · duplicato → conflitto |
-| Silenziamento | crea finestra, verifica che l'alert diventi silenziato, scadenza |
-| **Kill query** | con tier T2: conferma → query terminata (verificata via API) · **senza T2: pulsante disabilitato con tooltip** |
-| **EXPLAIN** | con T1: piano mostrato · senza T1: disabilitato · `EXPLAIN ANALYZE`: modale di conferma, **bloccato su statement non-SELECT** |
-| Time range picker | preset, range custom, persistenza in URL |
-| Selettore database | cambio DB ricarica le metriche per-DB, banner "N database non monitorati" |
-| Filtri e sort tabelle | `pg_stat_activity` con 1000+ righe: virtualizzazione, sort stabile, filtro testuale |
-| Dark/light mode | toggle, persistenza |
-
-I due test sui permessi (`kill` ed `EXPLAIN` disabilitati senza tier) sono la controparte UI del bug di `IDEA.md` sez. 4.7. Verificano il comportamento corretto: **disabilitare a monte**, non far fallire l'azione.
-
-**Grafici** — non si asserisce sui pixel, si asserisce sul comportamento:
-- il grafico rende punti (nodi SVG/canvas presenti, non contenitore vuoto)
-- il tooltip su hover mostra un valore coerente con l'API
-- brush/zoom modifica il range e ricarica
-- una serie con un gap mostra il gap (controparte L5 del test L4 di sez. 6.3)
-
-**Stati degradati** — con intercettazione di rete, senza rompere il backend:
-```ts
-await page.route("**/api/v1/clusters/*", r => r.fulfill({ status: 500 }));
-await expect(page.getByTestId("error-state")).toBeVisible();
-await expect(page.getByTestId("error-state")).toContainText(/riprova/i);
-```
-Coperti: API 500, timeout, risposta vuota, agent down, tenant senza cluster (empty state di primo avvio).
-
-**Accessibilità** — `@axe-core/playwright` su ogni pagina principale, gate su violazioni `serious` e `critical`. Non è burocrazia: una dashboard di monitoring si usa sotto stress, spesso su schermi pessimi, e il contrasto e la navigazione da tastiera sono ergonomia reale.
-
-**Visual regression** — **solo in fixture mode**, solo su un insieme ristretto di pagine stabili, con animazioni disabilitate e clock fissato. In live mode è garantito flake: i dati cambiano a ogni run.
-```ts
-await expect(page).toHaveScreenshot("cluster-detail.png", {
-  maxDiffPixelRatio: 0.01,
-  animations: "disabled",
-  mask: [page.getByTestId("last-updated")],  // il timestamp cambia sempre
-});
-```
+Gli stati degradati (API 500, timeout, vuoto, agent fermo) si provano a L4 con
+MSW: costa secondi invece di minuti e copre ogni pagina.
 
 ### 7.6 Configurazione
 
-```ts
-// web/playwright.config.ts
-export default defineConfig({
-  testDir: ".",
-  fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,   // vedi politica anti-flake, sez. 10
-  workers: process.env.CI ? 4 : undefined,
-  timeout: 60_000,
-  expect: { timeout: 15_000 },       // le dashboard fanno polling: serve margine
-  reporter: [["html"], ["github"], ["json", { outputFile: "results.json" }]],
-  use: {
-    baseURL: process.env.APP_URL ?? "http://localhost:3000",
-    trace: "retain-on-failure",
-    video: "retain-on-failure",
-    screenshot: "only-on-failure",
-    testIdAttribute: "data-testid",
-  },
-  projects: [
-    { name: "chromium", use: devices["Desktop Chrome"] },
-    ...(process.env.FULL_MATRIX ? [
-      { name: "firefox", use: devices["Desktop Firefox"] },
-      { name: "webkit",  use: devices["Desktop Safari"] },
-    ] : []),
-  ],
-});
-```
+`web/playwright.config.ts`: un worker, `retries: 1` solo in CI (sez. 10.2),
+trace, screenshot e video solo sui fallimenti, artefatti in
+`test/e2e/_artifacts/ui/`. I progetti sono `chromium` (accettazione), `harness`
+(solo Node) e le finestre `desktop-fullhd`, `desktop-maximized`, `laptop`,
+`tablet`, `phone`.
 
 ### 7.7 Scenari di accettazione `SYS-UI-*`
 
@@ -1077,7 +886,7 @@ Il catalogo è generato dai `Register` in `test/scenario/` e dalle registrazioni
 Questi ID compaiono nei piani ma non hanno ancora un `Register`, quindi non sono nel catalogo: `SYS-AGENT-006`, `SYS-DB-002`, `SYS-DB-003`, `SYS-HA-001`, `SYS-LOAD-001`, `SYS-LOAD-004`, `SYS-LOAD-006`, `SYS-LOAD-007`, `SYS-NET-002`, `SYS-NET-004`, `SYS-PERM-003`, `SYS-POOL-001`, `SYS-POOL-002`, `SYS-RESET-003`, `SYS-SLOT-002`, `SYS-WAL-001`. Un ID entra nel catalogo quando ha una registrazione.
 
 **Smoke set per PR** (`make test-e2e`, cioè `-run Smoke`, 18-19 min): gli undici `TestSmoke_*` di `test/e2e/smoke_test.go`, cioè `SYS-HARNESS-001`, `SYS-TOPO-001`, `SYS-RESET-001`, `SYS-AGENT-001`, `SYS-PERM-001`, `SYS-PERM-002`, `SYS-REPL-001`, `SYS-NET-003`, `SYS-NET-001`, `SYS-LOAD-003`, `SYS-LOAD-008`, più `TestUI_Smoke` (`SYS-UI-000`), che il pattern `-run Smoke` seleziona anche. `SYS-UI-000` non ha il flag *Smoke* nella registrazione, quindi la colonna della tabella non lo segna.
-**Full set**: nightly, tutte le topologie × `AGENT_MODE` × versioni PG.
+**Full set**: nightly e PR verso `main`, tutte le topologie × `AGENT_MODE` `container`/`binary`.
 
 ---
 
@@ -1117,7 +926,7 @@ Ogni comando emette su stdout un **report JSON** (quanti deadlock effettivi, qua
 1. **Mai `sleep`.** Sempre attesa su condizione con timeout. Un `time.Sleep` in un test è motivo di richiesta di modifica in review, senza discussione.
 2. **Mai dipendenze dall'ordine.** Ogni test crea e distrugge il proprio stato. `go test -shuffle=on` è attivo in CI.
 3. **Mai risorse condivise tra test paralleli.** Porte assegnate dinamicamente, `cluster_id` per test, database per test.
-4. **Il tempo è iniettabile** a ogni livello (`clock.Clock` in Go, clock fissato del server per le fixture Playwright).
+4. **Il tempo è iniettabile** (`clock.Clock` in Go, fake timer in Vitest).
 5. **Casualità con seed esplicito**, stampato all'inizio del test così un fallimento è riproducibile.
 6. **Un healthcheck deve provare la porta che il client userà.** `depends_on:
    service_healthy` è forte quanto l'healthcheck a cui si appoggia, e
@@ -1142,9 +951,8 @@ Ogni comando emette su stdout un **report JSON** (quanti deadlock effettivi, qua
 
 ### 10.3 Gestione della flakiness
 
-- Ogni retry o fallimento intermittente viene registrato in un report aggregato (`results.json` → job di raccolta).
-- **> 2 flake in 7 giorni** su uno stesso test → apertura automatica di una issue con label `flaky-test` e **priorità pari a un bug funzionale**.
-- Il test viene spostato in `quarantine/`: continua a girare nightly, non blocca più le PR, e ha un **owner e una scadenza**.
+- **Un test flaky ha la priorità di un bug funzionale**: apre una issue con label `flaky-test`. Un retry che passa in L5 conta come flake: il report Playwright in CI lo mostra.
+- Se non si risolve subito, il test va in quarantena (`t.Skip` o `test.fixme` con l'issue nel motivo): non blocca più le PR, e ha un **owner e una scadenza**.
 - **Un test in quarantena per più di 14 giorni viene cancellato.** Un test disabilitato che nessuno ripara è peggio di nessun test: dà l'illusione di copertura. La cancellazione è deliberatamente sgradevole, così qualcuno lo ripara.
 
 ### 10.4 Anti-pattern esplicitamente vietati
@@ -1165,7 +973,7 @@ Ogni comando emette su stdout un **report JSON** (quanti deadlock effettivi, qua
 
 | File | Trigger | Cosa esegue | Budget |
 |---|---|---|---|
-| `.github/workflows/ci.yml` | PR, push su `main`, `workflow_dispatch`, `workflow_call` | web, lint, security, unit, race-stress (non su PR), immagini, integration PG 15→19 × `vanilla`/`rds-like`, harness (`make test-e2e-unit`: unit test dell'harness e2e e invarianti TimescaleDB) | ~25 min wall clock, job paralleli |
+| `.github/workflows/ci.yml` | PR, push su `main`, `workflow_dispatch`, `workflow_call` | web, lint, security, unit, race-stress (non su PR), immagini, integration PG 13→19 × `vanilla`/`rds-like`, harness (`make test-e2e-unit`: unit test dell'harness e2e e invarianti TimescaleDB) | ~25 min wall clock, job paralleli |
 | `.github/workflows/e2e.yml` | PR verso `main`, nightly (02:00 UTC), `workflow_dispatch` | suite E2E completa × `AGENT_MODE` `container`/`binary` (job `Full E2E`), più accettazione UI Playwright × `AGENT_MODE` (job `ui-acceptance`) | suite completa 66–79 min se riesce, oltre 100 min se uno scenario raggiunge il deadline di poll (esecuzione del 23 ottobre: 6398 s); limite job 100 min; UI acceptance limite 45 min |
 | `.github/workflows/release-alpha.yml` | tag `v*-alpha.*`, `workflow_dispatch` | richiama `ci.yml` per intero, poi build multi-arch (amd64+arm64), push su ghcr.io con SBOM e provenance, smoke `--version` sulle immagini pubblicate, prerelease GitHub | ~2 h |
 
@@ -1182,7 +990,7 @@ solo passo del gate, lo esegue.
 | `unit` | `build`, `test` (`-race -shuffle=on`), `coverage-gate` | L1 più i floor di §3.5 |
 | `race-stress` | `make stress STRESS_ROUNDS=10` — solo fuori dalle PR | la correttezza qui è una proprietà dei contratti `Stop()` e di un buffer su disco dove reader e writer condividono un file: un solo giro con `-race` prova meno di dieci giri con ordini di shuffle diversi |
 | `images` | build di `Dockerfile.agent` e `Dockerfile.server` con cache GHA, poi `--version` dentro ciascuna immagine | un Dockerfile rotto altrimenti emerge solo nel workflow E2E (nightly) o, peggio, nel job di release a gate già verde |
-| `integration` | L2 su 8 combinazioni PG × profilo | §4.3 |
+| `integration` | L2 su 14 combinazioni PG (13→19) × profilo | §4.3 |
 | `ci-ok` | aggrega i risultati di tutti i job sopra | un solo check da richiedere nella branch protection; senza, aggiungere un job a questo file lo lascia silenziosamente fuori dalla regola finché qualcuno non se ne ricorda |
 
 `race-stress` non gira sulle PR per tenere bassa la latenza di revisione: gira
@@ -1191,7 +999,7 @@ qualcuno possa installare.
 
 ### 11.3 Note operative
 
-- **`fail-fast: false`** su tutte le matrici: sapere che 3 versioni PG su 8 falliscono è informazione diagnostica; fermarsi alla prima la butta via.
+- **`fail-fast: false`** su tutte le matrici: sapere che 3 combinazioni su 14 falliscono è informazione diagnostica; fermarsi alla prima la butta via.
 - **Artefatti su fallimento sempre**: dump E2E, report Playwright con trace, più `docker ps -a`/`docker images`/`df -h` raccolti al volo quando la suite E2E fallisce (spesso il colpevole è il disco del runner, non il codice).
 - **Coverage caricata come artefatto** da entrambi i job di copertura, anche quando il gate fallisce (`if: always()`): il profilo è ciò che serve per capire *perché* è fallito.
 - **`concurrency` con `cancel-in-progress`**: un push nuovo annulla il run vecchio dello stesso ref.
@@ -1208,7 +1016,7 @@ Tutto ciò che gira in CI deve girare in locale con **un solo comando**, senza c
 ```makefile
 # gate veloci
 make fmt-check           # gofmt -l deve essere vuoto
-make lint                # golangci-lint (>= v2.15.0, compilato con la stessa toolchain di go.mod)
+make lint                # golangci-lint (>= v2.16.0, compilato con la stessa toolchain di go.mod)
 make vet-tags            # go vet senza tag, -tags=integration, -tags=e2e
 make test                # L1 con -race -shuffle=on
 make coverage-gate       # floor globali e per-package (sez. 3.5)
@@ -1227,7 +1035,7 @@ make vuln                # govulncheck ./...
 > `golang.org/x/tools` più vecchia segnala ogni import dell'albero come errore
 > `typecheck` (`export data version 4 is greater than maximum supported version
 > 2`). Installalo sempre con la toolchain del modulo:
-> `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0`.
+> `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0`.
 > In CI la cache key include `hashFiles('go.mod')` proprio per non ripescare un
 > binario costruito con la toolchain precedente dopo un bump di Go.
 
@@ -1254,7 +1062,7 @@ make web-budget          # budget di dimensione del bundle
 make ci-local            # ci-local-unit + ci-local-security + ci-local-integration
 make ci-local-unit       # tutto il gate veloce Go + web
 make ci-local-security    # tidy-check + vuln
-make ci-local-integration # L2 su tutte le 10 combinazioni PG 15–19 × profilo, poi test-e2e-unit
+make ci-local-integration # L2 su tutte le 14 combinazioni PG 13–19 × profilo, poi test-e2e-unit
 make golden              # rigenera i golden file
 make coverage            # report HTML
 make api-docs            # rigenera docs/api.md da api/openapi.yaml
@@ -1276,12 +1084,12 @@ Una PR è mergiabile solo se:
 - [ ] L1 verde con `-race` e `-shuffle=on`
 - [ ] Gate di copertura rispettati (sez. 3.5, 6.3)
 - [ ] `tidy-check` e `govulncheck` verdi
-- [ ] L2 verde su PG 15→19 × profili `vanilla` e `rds-like`
+- [ ] L2 verde su PG 13→19 × profili `vanilla` e `rds-like`
 - [ ] L3 verde su `AGENT_MODE` `container` e `binary`
 - [ ] L4 e L5 verdi
 - [ ] Immagini agent e server buildano, e rispondono a `--version`
 - [ ] Ogni nuovo tipo con `Start`/`Stop` ha un test di lifecycle con `leaktest.Check` (sez. 3.6)
-- [ ] Nessun test aggiunto in `quarantine/` senza una issue collegata
+- [ ] Nessun test messo in quarantena senza una issue collegata
 - [ ] Ogni golden file modificato è **spiegato nella descrizione della PR**
 - [ ] Nuove feature: voce di tracciabilità aggiunta in sez. 14
 - [ ] Nuovi limiti o degradazioni: aggiunti a `docs/LIMITS.md` **con il test che li dimostra**
@@ -1300,22 +1108,24 @@ Ogni requisito critico di `IDEA.md` ha un test identificabile. Tabella mantenuta
 
 | Requisito (`IDEA.md`) | Livello | Test |
 |---|---|---|
-| §2.2 `cluster_id` da `system_identifier`, stabile a failover | L2, L3 | `INT-IDENT-001`, `SYS-REPL-001` |
-| §2.2 `instance_id` persistito, volume obbligatorio | L3 | `SYS-AGENT-001`, `SYS-AGENT-002` |
-| §3.5 ASH a 1s, aggregazione, correlazione `query_id` | L1, L2, L3 | `TestASHAggregate_Golden`, `INT-ASH-001`, `SYS-LOAD-003/005` |
-| §3.6 Matrice viste per versione | L2 | `TestCheck_*` su matrice PG |
+| §2.2 `cluster_id` da `system_identifier`, stabile a failover | L1, L3 | `TestEngine_NeverWritesClusterID`, `SYS-TOPO-001`, `SYS-REPL-001/005` |
+| §2.2 `instance_id` persistito, volume obbligatorio | L1, L3 | `TestStore_InstanceIDStableAcrossReopen`, `SYS-AGENT-001`, `SYS-AGENT-002` |
+| §3.5 ASH a 1s, aggregazione, correlazione `query_id` | L1, L2, L3 | `FuzzAggregator_ConservesTotal`, `INT-ASH-*`, `SYS-ASH-001`, `SYS-LOAD-003/005` |
+| §3.6 Matrice viste per versione | L2 | `INT-CHECK-015`, `INT-GOLDEN-*` sulla matrice PG |
 | §4.2 Budget database per istanza | L3 | `SYS-DB-001` |
 | §4.4 Timeout per-check (locks sopravvive al lock storm) | L3 | `SYS-LOAD-002` |
-| §4.5 Reset detection | L1, L2, L3 | `TestDeltaEngine_ResetDetection`, `INT-RESET-001`, `SYS-RESET-001/002/003` |
-| §4.6 Top-N e budget di cardinalità | L1, L3 | `TestTopN_Hysteresis`, `SYS-LOAD-008` |
-| §4.6 `queryid` non confrontabile cross-cluster | L2, L5 | `INT-QID-001`, `WEB-QUERY-003` |
-| §4.7 Tier permessi, EXPLAIN/kill disabilitati senza tier | L2, L3, L5 | `TestAllChecks_WorkOnT0`, `SYS-PERM-001/003`, `WEB-PERM-001` |
+| §4.5 Reset detection | L1, L3 | `TestEngine_Rule*`, `FuzzEngine_NoNegativeRateNoPanic`, `SYS-RESET-001/002` |
+| §4.6 Top-N e budget di cardinalità | L1, L3 | `TestSelector_*`, `SYS-LOAD-008`, `SYS-IDX-002` |
+| §4.7 Tier permessi, EXPLAIN/kill disabilitati senza tier | L2, L3, L5 | `INT-CHECK-015`, `SYS-PERM-001/002`, `SYS-CMD-002`, `SYS-UI-009` |
 | §4.8 Buffer, drop policy, clock skew | L3 | `SYS-NET-001`, `SYS-AGENT-003/004` |
-| §5.1 Cascata, orphan, split-brain | L1, L3 | `TestTopology_*`, `SYS-REPL-002/003/005` |
-| §5.4 Alert di staleness (Tier 0) | L3 | `SYS-NET-003`, `SYS-AGENT-005` |
-| §5.5 Leader election, nessuna doppia notifica | L3 | `SYS-HA-001` |
-| §6 Onestà UI: gap ≠ zero | L4, L5 | `MetricChart gap`, `WEB-CHART-001` |
-| §7.4 Enrollment, rotazione, revoca | L3, L5 | `SYS-AGENT-005`, `WEB-SET-001/002` |
+| §5.1 Cascata, orphan, split-brain | L1, L3 | `TestEngine_Cascade`, `TestEngine_Orphan*`, `TestEngine_SplitBrain*`, `SYS-REPL-002/003/006` |
+| §5.4 Alert di staleness (Tier 0) | L3, L5 | `SYS-ALERT-001`, `SYS-NET-003`, `SYS-UI-003` |
+| §5.5 Leader election, nessuna doppia notifica | L3 | `SYS-ALERT-003` |
+| §6 Onestà UI: gap ≠ zero | L4, L5 | `UI-INST-022`, `UI-ASH-011`, `METOPT-*`, `SYS-UI-004` |
+| §7.4 Revoca di un agent | L3 | `SYS-AGENT-005` |
+| L'agent legge soltanto | L2 | `INT-RO-001/002/003` |
+| Incidenti catturati (lock, deadlock, query lunghe) | L1, L2 | `internal/watch`, `INT-WATCH-*` |
+| Traduzioni complete e coerenti | L1, L4 | `TestCatalogParity`, `I18N-*` (`make i18n-check`) |
 | §11 Ogni limite noto | vari | una riga per limite, aggiunta insieme al limite |
 
 ---

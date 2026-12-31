@@ -46,12 +46,12 @@ acceptance suites run nightly and on every pull request into `main`.
 - Go 1.27.5 or later to build. `go.mod` declares the exact patch, `go 1.27.5`,
   so an older toolchain fetches a compatible one instead of building; the pin is
   what keeps the standard library clear of the advisories `make vuln` checks
-  for. Linting needs golangci-lint v2.15.0 or later, built with that same
+  for. Linting needs golangci-lint v2.16.0 or later, built with that same
   toolchain — an older one cannot decode Go 1.27 export data.
-- Node 22.12+ and pnpm 12.15.0, only to build the web interface from
+- Node 22.12+ and pnpm 12.31.0, only to build the web interface from
   source. CI and the container images build on Node 24.
 - Docker and Docker Compose for the test suites and for the server's storage
-- PostgreSQL 13 to 19 as monitoring targets (19 verified on its release candidate)
+- PostgreSQL 13 to 19 as monitoring targets
 - PostgreSQL 17 with TimescaleDB 2.32 for the server's own storage (see Running the server)
 
 ## Building
@@ -86,7 +86,7 @@ make build-images          # builds ghcr.io/manprint/pglens-agent:dev and ...-se
 make build-images-multiarch # linux/amd64 + linux/arm64 via docker buildx
 ```
 
-## Running the checks
+## The local gate
 
 One command runs the whole fast gate — Go and web, formatting through coverage
 floors:
@@ -116,12 +116,12 @@ make i18n-check
 
 These commands cover frontend formatting/linting, TypeScript checking, and the
 production asset build. The complete target list, including the integration and
-E2E suites, is under [Running the checks](#running-the-checks-1) further down;
+E2E suites, is under [Running the checks](#running-the-checks) further down;
 the test strategy behind it is in [TESTING.md](TESTING.md).
 
 ## Quick start
 
-Three commands from nothing to data (requires Docker and a target PostgreSQL 15+ instance):
+Three commands from nothing to data (requires Docker and a target PostgreSQL 13+ instance):
 
 ```sh
 # 1. Create the monitoring role on each target PostgreSQL instance (as superuser)
@@ -305,7 +305,10 @@ Cluster Detail brings together topology, replication lag, slot health,
 configuration drift, and the event timeline. A failover keeps the same
 `cluster_id`, so the cluster remains one continuous story. Lag charts name each
 end of an edge by its monitored instance's address, and a standby that is not
-monitored by the `application_name` its primary reports. A dashed topology
+monitored by the `application_name` its primary reports. Each standby in the
+topology graph shows its replay lag now, and selecting an edge opens its lag
+chart. A range longer than about 4 hours is charted in steps, each point being
+the highest lag of its step. A dashed topology
 edge is not live: the standby is not streaming, or has not reported for more
 than 60 seconds, and the edge shows its last known upstream. Under each standby's
 lag chart, "Replay lag (bytes)" shows how much WAL the standby has still to
@@ -469,6 +472,10 @@ instance. Raw statement text is shown only when the agent opt-in
 `checks.locks.session_query_text` is `true` (default `false`); otherwise the
 normalised text is shown when `pg_stat_statements` has captured the statement.
 
+The **Captured incidents** tab lists the lock waits, deadlocks, long queries and
+open transactions the agent caught between two scrapes; see
+[Captured incidents](#captured-incidents).
+
 #### Advisor
 
 Advisor ranks findings and explains whether each rule is open, degraded, muted,
@@ -492,7 +499,7 @@ readiness" section (`web/src/features/readiness/`).
 
 #### Index analysis
 
-Index analysis has Indexes, Cleanup, Dead rows, Suggestions and Index tax tabs for
+Index analysis has Indexes, Missing indexes, Cleanup, Dead rows and Index tax tabs for
 one server. Expanding an index on the Indexes tab shows whether it is valid,
 primary or unique, when it was last scanned, and two charts of its scan rate
 and size over the page's time range (at most 30 days, `GET
@@ -510,7 +517,7 @@ ones per database, `checks.index_stats.top_n`, 50 by default; the tab says so
 when the list is cut, and a table can have more indexes than it shows). The
 table size is the heap, without TOAST. The 500 largest tables have table
 figures, the others show "Not measured". Each row links to the Cleanup tab narrowed to that
-table. The Suggestions tab (`?tab=suggestions`, window 1h, 6h, 24h or 7d in
+table. The Missing indexes tab (`?tab=missing`, window 1h, 6h, 24h or 7d in
 `?window=`) shows the result of the index suggestions API described under
 "Index suggestions": each row gives the key columns, the weight (share of the
 database's statement time involving the key, an upper bound of the saving),
@@ -593,7 +600,7 @@ Settings has seven tabs, in this order. `?tab=` in the URL names the open tab
 The Preferences tab sets the console's theme (light, dark, or system, which
 follows the operating system; the theme button in the header changes the same
 preference), the default time range pages open with when the URL names none
-(1 hour, 6 hours, 24 hours or 7 days), the refresh interval, and the table page
+(1, 2, 4, 6, 8 or 24 hours, 3 or 7 days), the refresh interval, and the table page
 size (20, 50 or 100 rows) used when the URL sets none. The refresh interval is
 Automatic by default, which keeps each page's own interval; 15, 30 or 60
 seconds, or Off, applies only to the pages that refresh every 15 seconds or
@@ -618,7 +625,8 @@ test message stays English.
 
 The Data retention tab shows how many days of history each metrics family
 keeps (`metrics`, `metrics_statements`, `metrics_ash`, `metrics_replication`,
-`metrics_tables`, `metrics_indexes`, `metrics_bloat`) and changes it, reading
+`metrics_tables`, `metrics_indexes`, `metrics_bloat`, `log_events`,
+`plan_samples`, `autovacuum_runs`, `metrics_processes`) and changes it, reading
 and rewriting the TimescaleDB retention policy of the family's hypertable
 (`GET /api/v1/settings/retention`, `GET /api/v1/settings/retention/preview`,
 `PUT /api/v1/settings/retention/{family}`). The days are a whole number from
@@ -642,7 +650,8 @@ silences) and resolved findings are fixed and are not part of this tab; see
 #### Retention and rollups
 
 The tab shows two groups. **Raw data** is every sample the agents send, kept
-30 days by default (90 for bloat estimates), at most 365. **Hourly rollups**
+30 days by default (90 for bloat estimates and autovacuum runs, 14 for log
+lines, 7 for per-process metrics), at most 365. **Hourly rollups**
 are three TimescaleDB continuous aggregates that condense raw data to one row
 per hour and outlive it:
 
@@ -731,7 +740,7 @@ encryption at rest (see `docs/LIMITS.md`). Only the server process that took
 the change switches at once; another replica on the same database uses it from
 its next start. Send test
 (`POST /api/v1/notification-channels/{kind}/test`, `kind` being `slack`,
-`webhook` or `google_chat`) posts the message "pglens test notification"
+`webhook`, `google_chat`, `teams`, `pagerduty` or `email`) posts the message "pglens test notification"
 (rule `pglens.test`, severity `info`) through the same channel the alerts use
 and waits at most 10 seconds; a fast failure (a server error or an unreachable
 host) may be retried within them.
@@ -792,10 +801,11 @@ The selected time range is reflected in the URL, so a view can be shared as a
 link. Keyboard shortcuts are available for the main destinations and filters:
 
 - `g f` — Fleet
+- `g q` — Slowest queries
 - `g a` — Alerts
 - `g s` — Settings
 - `/` — focus the primary filter
-- `?` — open the shortcut sheet
+- `?` — open the shortcut sheet; Escape closes it
 
 When `PGLENS_UI_PASSWORD` is configured, sign in to obtain a session cookie and
 use the authenticated HTTP API examples below. The agent's bearer token also
@@ -826,6 +836,7 @@ probes and monitoring.
 | `PGLENS_ALERT_SLACK_WEBHOOK_URL_FILE` | path | unset | reads the Slack URL; takes precedence over the inline URL |
 | `PGLENS_SLACK_WEBHOOK_URL[_FILE]` | URL/path | unset | legacy Slack aliases, still accepted |
 | `PGLENS_WEBHOOK_URL` | URL | unset | enables generic webhook notifications |
+| `PGLENS_WEBHOOK_URL_FILE` | path | unset | reads the generic webhook URL; takes precedence over the inline URL |
 | `PGLENS_GOOGLE_CHAT_WEBHOOK_URL` | URL | unset | enables Google Chat notifications (incoming webhook of a space; the URL carries its key and token, keep it secret) |
 | `PGLENS_GOOGLE_CHAT_WEBHOOK_URL_FILE` | path | unset | reads the Google Chat URL; takes precedence over the inline URL |
 | `PGLENS_TEAMS_WEBHOOK_URL` | URL | unset | Microsoft Teams workflow URL for alert delivery (Adaptive Card) |
@@ -884,7 +895,7 @@ follow it.
 On-demand commands use a pull channel: the server queues a command and the
 agent polls for work. The server never opens an inbound PostgreSQL connection
 to an agent target. Supported commands are `explain`, `cancel`, `terminate`,
-and `pgstattuple`; every request, result, rejection, error and expiry is
+`pgstattuple` and `index_check`; every request, result, rejection, error and expiry is
 recorded in the command audit stream, with the credential that requested the
 command. A claim is visible in the command's state, not in the audit.
 
@@ -921,10 +932,13 @@ before 16 with the constants of a recent execution `pg_stat_activity` shows, or
 else as a prepared statement planned with `plan_cache_mode = force_generic_plan`.
 `EXPLAIN ANALYZE` executes the statement: the agent accepts it at T1 only
 when the target sets `allow_explain_analyze: true`, only for a read-only
-statement (`SELECT`, `VALUES`, `WITH`, `TABLE`) without placeholders whose
-plan passes the guard described below, and runs it inside a `READ ONLY`
+statement (`SELECT`, `VALUES`, `WITH`, `TABLE`) whose plan passes the guard
+described below, and runs it inside a `READ ONLY`
 transaction that is rolled back, bounded to 30 seconds (15 seconds for
-plan-only). Plan-only `EXPLAIN` of `INSERT`, `UPDATE`, `DELETE` or `MERGE`
+plan-only). A statement with placeholders needs their values: the ones the
+operator types (`args.params`, bound as parameters and never spliced into the
+text), or else those of a recent execution `pg_stat_activity` shows; with
+neither it is refused. Plan-only `EXPLAIN` of `INSERT`, `UPDATE`, `DELETE` or `MERGE`
 needs the write privilege on the table, which a read-only monitoring role does
 not hold, so PostgreSQL refuses it. The web interface additionally offers ANALYZE
 only at T2 and after explicit confirmation. A plan shows the constants of the
@@ -965,7 +979,7 @@ Security and operational boundaries:
   for the archiver's backlog); `explain` and `pgstattuple` additionally open
   an explicit `READ ONLY` transaction and roll it back. The agent sets only
   session parameters (`application_name`, `statement_timeout`, `lock_timeout`,
-  `idle_in_transaction_session_timeout`, `search_path`).
+  `idle_in_transaction_session_timeout`, `search_path`, `jit`).
 - Every agent session searches `pg_catalog` alone, whatever `search_path` the
   database or the role sets, and names the objects of `pg_stat_statements` and
   `pgstattuple` with the schema the extension was installed in. A database
@@ -1084,15 +1098,16 @@ Security and operational boundaries:
   [docs/LIMITS.md](docs/LIMITS.md#4-explain-analyze-executes-the-statement)
   for what remains outside these checks. Keep `allow_explain_analyze: false`
   unless this is acceptable for the target.
-- Query text is never sent in a command payload. Plan history stores only
-  explicitly requested plans, using a normalized query hash and JSON plan;
-  placeholders may prevent a useful plan for parameter-sensitive statements.
+- Query text is never sent in a command payload. Plan history stores the plans
+  requested here and, with the log reader on, those `auto_explain` writes (see
+  [Automatic plans](#automatic-plans)); placeholders may prevent a useful plan
+  for parameter-sensitive statements.
 - Plan-history comparison is valid only within the same cluster; the UI does
   not compare plans from different clusters.
 
 ## Alerting
 
-The server evaluates ten built-in Tier 0 rules: `agent_down`, `instance_unreachable`, `check_failing`, `no_primary_in_cluster`, `agent_buffer_full`, `clock_skew`, `cardinality_budget_exceeded`, `failover_detected`, `split_brain_detected`, and `slot_inactive`. Tier 0 rules are always enabled. Tier 1 rules are editable through the alert-rules endpoint.
+The server evaluates eleven built-in Tier 0 rules: `agent_down`, `instance_unreachable`, `check_failing`, `no_primary_in_cluster`, `agent_buffer_full`, `clock_skew`, `cardinality_budget_exceeded`, `failover_detected`, `split_brain_detected`, `slot_inactive`, and `slot_lost`. Tier 0 rules are always enabled. The Tier 1 rules are seeded with the store and editable from the Alerts page or the alert-rules endpoint: `conn.near_max`, `conn.idle_in_transaction`, `txn.long_running`, `txn.wraparound_risk`, `txn.multixact_wraparound_risk`, `db.deadlock_rate`, `archive.failing`, `disk.free_low`, `replica.lag_high`, `replica.all_standbys_lagging`, `replica.no_sync_standby`, `replica.redundancy_reduced`, `log.panic`, `log.corruption`, `log.disk_full` and `log.out_of_memory`.
 
 Four of those rules watch the collector itself rather than PostgreSQL, and the
 series they compare are derived at ingest instead of being scraped from a
@@ -1185,7 +1200,7 @@ address, and send a test message through each channel (see [Settings](#settings)
 | Channel | Address | Server environment |
 |---------|---------|--------------------|
 | Slack | incoming-webhook URL | `PGLENS_ALERT_SLACK_WEBHOOK_URL` or `_FILE` (legacy `PGLENS_SLACK_WEBHOOK_URL`, `_FILE`) |
-| Generic webhook | any HTTPS URL (http only for a private host) | `PGLENS_WEBHOOK_URL` |
+| Generic webhook | any HTTPS URL (http only for a private host) | `PGLENS_WEBHOOK_URL` or `_FILE` |
 | Google Chat | space webhook URL | `PGLENS_GOOGLE_CHAT_WEBHOOK_URL` or `_FILE` |
 | Microsoft Teams | workflow URL ("Post to a channel when a webhook request is received"); posts an Adaptive Card | `PGLENS_TEAMS_WEBHOOK_URL` or `_FILE` |
 | PagerDuty | Events API v2 routing key, 32 letters or digits; a firing alert triggers an incident, its resolution resolves it (dedup key = alert); shown as `events.pagerduty.com` | `PGLENS_PAGERDUTY_ROUTING_KEY` or `_FILE` (an invalid key stops the start) |
@@ -1194,6 +1209,13 @@ address, and send a test message through each channel (see [Settings](#settings)
 Without `PGLENS_SMTP_HOST`, storing email recipients answers 409
 `smtp_not_configured`. Webhook paths, routing keys, recipients and the SMTP
 password are removed from delivery errors and never logged.
+
+A notification names the rule, the cluster and the instance and, where pglens
+knows them, the table, the row (`ctid`), the sessions and read-only SQL to look
+further. Its language is the server's (`PGLENS_LANG`), or the one chosen for the
+channel in Settings → Notifications
+(`PUT /api/v1/notification-channels/{kind}/language`); its times are in
+`PGLENS_TZ`. The test message is always English.
 
 Run the HTTP API sign-in block once before these examples; reuse its
 `cookies.txt` for every protected request.
@@ -1208,8 +1230,6 @@ curl -s -b cookies.txt -X DELETE http://localhost:8080/api/v1/silences/<silence-
 ```
 
 An alert listing contains objects such as `{"alert_key":"agent_down/...","state":"firing","severity":"critical","cluster_id":"7381927364512345678","suppressed":false}`. The API returns cluster identifiers as strings and timestamps in RFC 3339 format.
-
-Alerting delivers to Slack, generic webhooks, Google Chat, Microsoft Teams, PagerDuty and email.
 
 ## Advisor findings
 
@@ -1310,9 +1330,8 @@ How the rules read the collected data:
 - The bloat rules read the latest bloat row of each relation: an exact
   `pgstattuple` measurement from the last seven days wins over an estimate,
   and an estimate counts for 13 hours (the estimate runs every six hours).
-  The estimate covers tables only and a `pgstattuple` measurement is filed as
-  a table, so no collector currently produces an index bloat row:
-  `index.bloat_high` cannot fire.
+  Of the indexes, only btree ones that are valid, not partial and without
+  expressions are estimated, so `index.bloat_high` judges those alone.
 - `config.drift` opens one finding per setting that differs between cluster
   members. The agent reports a fixed list of settings and every other setting
   that is not at its built-in default, so a member that does not report a
@@ -1463,8 +1482,6 @@ services:
       PGLENS_CONFIG: /etc/pglens/agent.yaml
       HOST_PROC: /host/proc
       HOST_SYS: /host/sys
-      # OR mount the config file: 
-      # PGLENS_CONFIG: /etc/pglens/agent.yaml
     healthcheck:
       test: ["CMD", "/usr/local/bin/pglens-agent", "--healthcheck"]
       interval: 5s
@@ -1538,10 +1555,10 @@ Tier 0), `vacuum_progress` (30s, instance scope, Tier 0), and `bloat_estimate`
 each check's `top_n` budget (default 50 for tables, indexes and bloat
 estimates); the API and the interface flag a truncated result.
 
-The bloat estimate is a heap-only statistical estimate of tables, computed
-from `pg_stats`. PostgreSQL shows a column in `pg_stats` only to a role that
-may `SELECT` it, so a table with any column the monitoring role cannot read is
-not estimated at all: at T0 (`pg_monitor` alone) that is usually every table,
+The bloat estimate is a statistical estimate of table heaps and of btree
+indexes, computed from `pg_stats`. PostgreSQL shows a column in `pg_stats` only
+to a role that may `SELECT` it, so a table with any column the monitoring role
+cannot read is not estimated at all: at T0 (`pg_monitor` alone) that is usually every table,
 and useful estimates need T1's `pg_read_all_data`. Relations under 1 MiB and
 never-analysed tables are not estimated either.
 
@@ -1639,9 +1656,10 @@ checks:
   checkpointer:     { interval: 30s }
   io:               { interval: 30s }        # PostgreSQL 16+
   archiver:         { interval: 60s }
-  database_stats:  { interval: 30s }        # Per-database counters and size
+  database_stats:  { interval: 30s }        # Per-database transaction, cache and temporary-file counters
   stat_statements: { interval: 60s, top_n: 50 }  # Top N queries (requires pg_stat_statements)
-  ash:             { interval: 1s, dimensions: [usename, client_addr, application_name, service, endpoint] } # Activity sampling (ASH); lower for sensitive instances; dimensions defaults to all five, [] turns them off
+  ash:             { interval: 1s, dimensions: [usename, client_addr, application_name, service, endpoint] } # Activity sampling (ASH); a longer interval for sensitive instances; dimensions defaults to all five, [] turns them off
+  watch:           { enabled: true }        # Captured incidents (locks, deadlocks, long queries and transactions); runs with ash
   replication_streaming:   { interval: 10s }  # Replication lag from primary
   replication_receiver:    { interval: 10s }  # Replication status on standby
   replication_slots:       { interval: 15s }  # Replication slot status
@@ -1654,7 +1672,8 @@ checks:
 ```
 
 **Configuration rules:**
-- Unknown keys are rejected (strict YAML validation) — a typo silently leaves an instance unwatched; the parser catches this
+- Unknown keys are rejected (strict YAML validation) — a typo would silently leave an instance unwatched; the parser catches this
+- An entry under `checks` that changes nothing — a name no check has, or a key its check does not read, such as `top_n` on `wal` — is not an error: the agent starts and logs one `agent config:` line for each
 - `server.url` and either `server.token` or `server.token_file` are required
 - `identity_path` must be on a persistent mount (not container root); use `pglens-agent check` to verify
 - `targets` must be non-empty; each target requires `name` and `dsn`
@@ -1971,6 +1990,7 @@ curl -s -b cookies.txt "localhost:8080/api/v1/clusters/7381927364512345678/repli
 ```json
 {
   "cluster_id": "7381927364512345678",
+  "step_seconds": 0,
   "edges": [
     {
       "from": "22222222-2222-2222-2222-222222222222",
@@ -2000,7 +2020,7 @@ curl -s -b cookies.txt "localhost:8080/api/v1/clusters/7381927364512345678/repli
 }
 ```
 
-**Time range query parameters:** `from` and `to` are required, in RFC3339 format (e.g., `2026-08-27T00:00:00Z`). Missing intervals are `null`, never `0` or interpolated. The response includes four series per edge: `write_lag_sec`, `flush_lag_sec`, `replay_lag_sec`, and `replay_lag_bytes` (WAL bytes not yet replayed, `pg_wal_lsn_diff` of the primary's current WAL position and the standby's `replay_lsn`; on a cascading standby, its last received position).
+**Time range query parameters:** `from` and `to` are required, in RFC3339 format (e.g., `2026-08-27T00:00:00Z`). Missing intervals are `null`, never `0` or interpolated. The response includes four series per edge: `write_lag_sec`, `flush_lag_sec`, `replay_lag_sec`, and `replay_lag_bytes` (WAL bytes not yet replayed, `pg_wal_lsn_diff` of the primary's current WAL position and the standby's `replay_lsn`; on a cascading standby, its last received position). `step_seconds` is 0 when every reading of the range is returned; a longer range is cut into at most 1000 steps, each holding the largest lag read in it, so a short spike is not lost.
 
 Like a topology edge, a lag edge runs from the standby to its primary: `to`
 is the primary's instance ID, and `from` is the standby's instance ID when it
@@ -2110,8 +2130,8 @@ is in [docs/MONITORING_READINESS.md](docs/MONITORING_READINESS.md).
 
 The agent reports its own switches (`commands.enabled`, `allow_signal`,
 `checks.activity.by_application` (default `true`), `checks.locks.session_query_text`
-(default `false`), whether it runs next to the server and can
-read its data directory) in an `agent_flags` fact at start, hourly and when the
+(default `false`), the log reader's state, whether it runs next to PostgreSQL
+and can read its data directory) in an `agent_flags` fact at start, hourly and when the
 data directory's readability changes. It holds no address, path or secret.
 
 ### `GET /api/v1/metrics/query`
@@ -2145,7 +2165,9 @@ database, so query them without the parameter.
 curl -s -b cookies.txt "localhost:8080/api/v1/events?cluster_id=7381927364512345678&type=failover_detected&limit=10" | jq .
 ```
 
-Newest first, `limit` capped at 1000. Events are kept for 90 days.
+Newest first, `limit` capped at 1000. `cluster_id` and `instance_id` narrow the
+list, and `type` takes one type or several separated by commas; the types are
+listed under [Events](#events). Events are kept for 90 days.
 
 ### `GET /api/v1/statements`
 
@@ -2266,7 +2288,7 @@ curl -s -b cookies.txt "localhost:8080/api/v1/ash?instance_id=11111111-1111-1111
 
 Without `group_by`, the stored rows are returned unaggregated, newest first.
 
-Grouped by query (requires `compute_query_id = on`):
+Grouped by query (needs query ids: `compute_query_id = on`, or `auto` with `pg_stat_statements` loaded):
 
 ```sh
 curl -s -b cookies.txt "localhost:8080/api/v1/ash?instance_id=11111111-1111-1111-1111-111111111111&from=2026-08-27T00:00:00Z&to=2026-08-27T00:30:00Z&group_by=queryid" | jq .
@@ -2355,6 +2377,8 @@ GET    /api/v1/instances
 GET    /api/v1/instances/{id}
 PATCH  /api/v1/instances/{id}
 GET    /api/v1/instances/{id}/activity|databases|host|settings|tables|indexes|bloat|command-audit|coverage
+GET    /api/v1/instances/{id}/host/processes
+GET    /api/v1/instances/{id}/host/processes/top
 GET    /api/v1/instances/{id}/workload/series
 GET    /api/v1/instances/{id}/index-suggestions
 GET    /api/v1/instances/{id}/indexes/history
@@ -2377,12 +2401,22 @@ GET    /api/v1/metrics/query
 GET    /api/v1/events
 GET    /api/v1/logs|logs/classes
 GET    /api/v1/statements
-GET    /api/v1/ash|ash/top
+GET    /api/v1/statements/compare
+GET    /api/v1/ash|ash/top|ash/compare
 POST   /api/v1/push
 GET    /api/v1/plans
 GET    /api/v1/plans/samples
 GET    /api/v1/plans/stats
 DELETE /api/v1/plans/samples/parameters
+GET    /api/v1/workbooks
+POST   /api/v1/workbooks
+GET    /api/v1/workbooks/{id}
+PATCH  /api/v1/workbooks/{id}
+DELETE /api/v1/workbooks/{id}
+POST   /api/v1/workbooks/{id}/variants
+PUT    /api/v1/workbooks/{id}/variants/{variant_id}
+DELETE /api/v1/workbooks/{id}/variants/{variant_id}
+POST   /api/v1/workbooks/{id}/variants/{variant_id}/run
 GET    /api/v1/autovacuum/runs
 GET    /api/v1/autovacuum/summary
 GET    /api/v1/settings/retention|settings/retention/preview
@@ -2392,6 +2426,7 @@ PUT    /api/v1/settings/advisor-windows
 GET    /api/v1/notification-channels
 POST   /api/v1/notification-channels/{kind}/test
 PUT    /api/v1/notification-channels/{kind}
+PUT    /api/v1/notification-channels/{kind}/language
 DELETE /api/v1/notification-channels/{kind}
 POST   /api/v1/instances/{id}/commands
 GET    /api/v1/commands/{id}
@@ -2411,6 +2446,10 @@ PUT    /api/v1/advisor/rules/{id}/override
 GET    /api/v1/session
 POST   /api/v1/session
 DELETE /api/v1/session
+GET    /healthz
+GET    /readyz
+GET    /metrics
+POST   /mcp                      (only with PGLENS_MCP_ENABLED=true)
 ```
 
 The agent-only command poll and result routes are listed for operators
@@ -2542,7 +2581,7 @@ On each target instance, the agent runs:
    - Empty result if no standbys are connected; lag values are `null` until the standby has replayed at least once
 
 2. **Replication receiver check** (standby only) — every 10 seconds
-   - Reports the connection status to the primary (`streaming`, `catchup`, `disconnected`)
+   - Reports the WAL receiver's status (`streaming`, `starting`, `waiting`, …, or `disconnected` when no receiver runs)
    - Shows the sender's host and port
    - Reports replay lag; reads `0` on an idle primary (no lag) rather than drifting upward
 
@@ -2606,7 +2645,7 @@ The sampler holds one dedicated connection. When the target is down, at agent
 start or later, it retries that connection every 5 seconds and resumes on its
 own; the seconds it could not sample are gaps, never zeros.
 
-`compute_query_id = on` is strongly recommended. Without it, samples cannot be attributed to a query and ASH loses much of its value. The server logs a warning once if `compute_query_id` is off.
+Samples carry a query id when `compute_query_id` is `on`, or `auto` (the default) with `pg_stat_statements` loaded. Without one they cannot be attributed to a query and ASH loses much of its value; PostgreSQL 13 has no query id in `pg_stat_activity` at all. The agent logs the setting once per target, naming the consequence.
 
 Query by wait event type:
 
@@ -2614,17 +2653,44 @@ Query by wait event type:
 curl -s -b cookies.txt "localhost:8080/api/v1/ash?instance_id=11111111-1111-1111-1111-111111111111&from=2026-08-27T00:00:00Z&to=2026-08-27T01:00:00Z&group_by=wait_event_type" | jq .
 ```
 
-Query by query (requires `compute_query_id = on`):
+Query by query (needs query ids, see above):
 
 ```sh
 curl -s -b cookies.txt "localhost:8080/api/v1/ash/top?instance_id=11111111-1111-1111-1111-111111111111&from=2026-08-27T00:00:00Z&to=2026-08-27T01:00:00Z" | jq .
 ```
 
-Configuration: `ash.interval` (default `1s`). Lower the interval for sensitive instances. See Agent configuration above for `checks.ash.interval`.
+Configuration: `checks.ash.interval` (default `1s`); a longer one, such as `5s`, samples a sensitive instance less often. See [Agent configuration](#agent-configuration).
 
-Each sample also keeps three text dimensions: the user (`usename`), the client address (`client_addr`, the host without netmask, empty for a Unix socket) and the application (`application_name`). Values longer than 64 bytes are cut. `checks.ash.dimensions` lists the ones to keep (default all three); `[]` turns them all off, and an unknown name is a configuration error. A dimension that is off, or a value that is unknown, sends no label, so those samples merge.
+Each sample also keeps text dimensions: the user (`usename`), the client address (`client_addr`, the host without netmask, empty for a Unix socket), the application (`application_name`), each cut to 64 bytes, and the `service` and `endpoint` of [sqlcommenter tags](#linking-queries-to-services). `checks.ash.dimensions` lists the ones to keep (default all five); `[]` turns them all off, and an unknown name is a configuration error. A dimension that is off, or a value that is unknown, sends no label, so those samples merge.
 
 `/api/v1/ash` takes `group_by=usename`, `client_addr` or `application_name`, and both `/api/v1/ash` and `/api/v1/ash/top` take the filters `usename=`, `client_addr=` and `application_name=`; the value `-` selects the samples whose dimension is empty. In the console, Wait events › Group by offers User, Client address and Application; an empty value reads `(unknown)`, and selecting a series filters the page on it (a removable chip, kept in the URL).
+
+## Captured incidents
+
+The locks check reads the blocking tree every 10 seconds, so a short wait or a
+deadlock falls between two readings. A watcher in the agent closes that gap: it
+runs with the activity sampler, once per second and on its connection, reads
+only `pg_stat_activity`, `pg_locks` and `pg_stat_database`, and files each
+incident as an event:
+
+| Event | Captured when |
+|-------|---------------|
+| `lock_wait_captured` | a session has waited on a lock for 500 ms or more: table, row (`ctid`), every session of the wait and what it holds |
+| `deadlock_captured` | the waits form a cycle; or PostgreSQL counted a deadlock (`pg_stat_database.deadlocks`) that no reading caught, rebuilt from the sessions seen waiting in the last 2 minutes |
+| `long_query_captured` | a statement has run for more than 5 minutes |
+| `idle_in_transaction_captured` | a transaction has been open and idle for more than 1 minute |
+| `long_transaction_captured` | a transaction has been open for more than 10 minutes |
+
+The last three are looked for every 10 ticks of the sampler. The thresholds are
+fixed. The same lock wait is filed again only after a minute, and at most 12
+incidents are sent per minute per target. A statement text is cut at 2048 bytes
+and withheld when it may hold a credential.
+
+In the console they are in Locks and activity › **Captured incidents**, and
+alert notifications for locks quote them. In the API they are events:
+`GET /api/v1/events?instance_id=&type=lock_wait_captured,deadlock_captured`.
+`checks.watch.enabled: false` turns the watcher off; it also stops when
+`checks.ash.enabled` is `false`.
 
 ## Linking queries to services
 
@@ -2740,7 +2806,7 @@ API: `GET /api/v1/plans/samples?instance_id=&queryid=&plan_hash=&database=&from=
 
 ## Plan history
 
-The console's Plan history (statement page) compares the plans of one statement, each identified by its shape fingerprint (`plan_hash`: operations, tables, indexes and conditions, not costs). The table of captures lists stored plans; with `auto_explain` samples, Statistics per plan shows for each plan the executions, average and p95 duration (`percentile_cont(0.95)`), first and last seen, and a line `Plan changed at <time>` for each sample whose plan differs from the previous sample in the same database (at most 100, newest first). Ticking two plans compares their trees operation by operation and their statistics side by side; a plan whose body was not captured has statistics but cannot be ticked. Plan insights (slowest node, misestimates, spills, lossy bitmaps, missing parallel workers, join filter discards, JIT and trigger time) are computed in the console from the plan JSON.
+The console's Plan history (statement page) compares the plans of one statement, each identified by its shape fingerprint (`plan_hash`: operations, tables, indexes and conditions with their constants masked, not costs). The table of captures lists stored plans; with `auto_explain` samples, Statistics per plan shows for each plan the executions, average and p95 duration (`percentile_cont(0.95)`), first and last seen, and a line `Plan changed at <time>` for each sample whose plan differs from the previous sample in the same database (at most 100, newest first). Ticking two plans compares their trees operation by operation and their statistics side by side; a plan whose body was not captured has statistics but cannot be ticked. Plan insights (slowest node, misestimates, spills, lossy bitmaps, missing parallel workers, join filter discards, JIT and trigger time) are computed in the console from the plan JSON.
 
 API: `GET /api/v1/plans/stats?instance_id=&queryid=&database=&from=&to=` (`queryid` required, last 7 days by default) returns `plans` (newest-seen first) and `changes`.
 
@@ -2752,7 +2818,7 @@ Settings are applied with `SET LOCAL`, so they last only for that transaction. A
 
 Hints: at most 1024 bytes of letters, digits, space and `_ , ( ) # + - . "`; no `*` (so no comment markers) and no `Set` hint (use the settings). Hints need `pg_hint_plan` in `shared_preload_libraries` or `session_preload_libraries`; pglens never loads it, and a run without it fails with `hint_plan_inactive` (`hint_plan_disabled` when `pg_hint_plan.enable_hint` is off).
 
-Parameters: up to 100 values (each at most 8 KiB, or NULL) bound to `$1`, `$2`, …; they are stored with the variant in the server database (`workbook_variants.params`), so do not use secrets. `ANALYZE` executes the statement and needs tier T2; plain EXPLAIN needs T1. A run with settings or hints is kept on its variant only and never written to Plan history; one without (such as `Baseline`) is stored there like any EXPLAIN. No step of the agent part (13.2) was skipped.
+Parameters: up to 100 values (each at most 8 KiB, or NULL) bound to `$1`, `$2`, …; they are stored with the variant in the server database (`workbook_variants.params`), so do not use secrets. `ANALYZE` executes the statement and needs tier T2; plain EXPLAIN needs T1. A run with settings or hints is kept on its variant only and never written to Plan history; one without (such as `Baseline`) is stored there like any EXPLAIN.
 
 API: `GET|POST /api/v1/workbooks` (`instance_id`, `queryid`), `GET|PATCH|DELETE /api/v1/workbooks/{id}`, `POST /api/v1/workbooks/{id}/variants`, `PUT|DELETE /api/v1/workbooks/{id}/variants/{variant_id}`, `POST /api/v1/workbooks/{id}/variants/{variant_id}/run` (409 `variant_pending` while it runs, 409 `limit_reached`).
 
@@ -2760,7 +2826,7 @@ API: `GET|POST /api/v1/workbooks` (`instance_id`, `queryid`), `GET|PATCH|DELETE 
 
 With the log reader on (`checks.logs.enabled: true`), the agent turns each autovacuum and autoanalyze log line into one run: table, kind (`vacuum` or `analyze`), the `aggressive` and "to prevent wraparound" flags, pages, rows removed and not removable, buffers, WAL, CPU and elapsed time (PostgreSQL 15 and 18 formats). The server stores them in `autovacuum_runs` (90 days, retention family `autovacuum_runs`); a run seen twice is stored once. At most 500 runs ship per scrape; `pg_log_autovacuum_dropped` counts the rest.
 
-PostgreSQL logs only runs longer than `log_autovacuum_min_duration` (default 10 minutes; `-1` logs none, readiness rule `RDY-AV-01`). `ALTER SYSTEM SET log_autovacuum_min_duration = '10s'; SELECT pg_reload_conf();` is a common choice.
+PostgreSQL logs only runs longer than `log_autovacuum_min_duration` (default 10 minutes, but `-1`, which logs none, on PostgreSQL 13 and 14; readiness rule `RDY-AV-01`). `ALTER SYSTEM SET log_autovacuum_min_duration = '10s'; SELECT pg_reload_conf();` is a common choice.
 
 Console: Instance › Tables and indexes › Autovacuum activity sums the last 7 days per table (runs, total and longest time, rows removed, runs to prevent wraparound), most autovacuum time first; a row opens the runs of that table.
 
@@ -2793,12 +2859,19 @@ Events are the system's way of notifying you of changes in replication topology 
 | `split_brain_detected` | two or more instances are reporting primary role in the same cluster, outside the 30-second grace window after a failover | This is a serious condition: network partition or a manual promote without stopping the old primary. Investigate which instance is the authoritative primary and demote the other. |
 | `orphan_standby` | a standby's upstream cannot be resolved for more than 60 seconds | Primary is down but the standby has not been promoted. Either the primary is recovering, or you need to promote the standby and reconnect it. |
 | `role_change` | any instance changed role (except failovers, which emit `failover_detected` instead) | Expected during planned promotion or recovery. Check the instance's new role via `/api/v1/clusters`. |
+| `cluster_identity_conflict` | an instance reported its configured `cluster_name` while the cluster is already known by its system identifier (`pg_control_system()` became unreadable, for example); the existing cluster is kept | Apply `deploy/sql/monitoring_user.sql` again so the agent can read the identifier, then align `cluster_name`. |
 | **Replication slots** | |
 | `slot_inactive` | a replication slot has been inactive (not actively feeding a standby) for more than 30 seconds; the window is fixed and is not read from the configuration | Standby is down or disconnected. Check if the standby needs to be restarted or reconnected. After a switchover, an old primary that now runs as a standby can keep the slots it served as primary: they stay inactive and retain WAL, so drop them on that standby (`pg_drop_replication_slot`). |
+| `slot_lost` | a slot lost WAL its consumer still needs (`wal_status = 'lost'`) | The consumer cannot resume from the slot. Rebuild a physical standby, or recreate a logical slot and resynchronise its subscriber, then size `max_slot_wal_keep_size`. |
 | **Cluster health** | |
 | `no_primary_in_cluster` | no instance in the cluster has reported the primary role for about 135 to 165 seconds: a primary counts for 90 seconds after its last push, then the event follows 60 seconds later | Critical: the cluster has no leader. Investigate why all instances went down or why none are reporting as primary. Promote a standby if needed. |
+| `instance_unreachable` | one instance has sent nothing for more than 90 seconds; filed beside `agent_down` | Check the agent, the target and the network between them. |
+| `instance_reachable` | the instance reports again | Recovery; check that the instance is operating normally. |
+| **Captured incidents** | |
+| `lock_wait_captured`, `deadlock_captured`, `long_query_captured`, `idle_in_transaction_captured`, `long_transaction_captured` | the agent caught a short-lived incident between two scrapes; see [Captured incidents](#captured-incidents) | The payload names the sessions, their statements, the table and the row. |
 | **Other** | |
 | `counter_reset_detected` | a counter (e.g., transaction or connection count) went backwards or `pg_stat_reset()` was called | Expected after `pg_stat_reset()` or an unexpected instance restart; not usually a sign of a problem. |
+| `cardinality_truncated` | a check left objects out because it reached its budget (`top_n`) | The payload names the check and the database. Raise the budget if the objects left out matter. |
 | `agent_down` | the agent has not reported for more than 90 seconds; the threshold is three times the fixed 30-second expected interval and does not follow the configured check interval | Agent container crashed, network unreachable, or server unreachable. Check agent logs and connectivity. |
 | `agent_up` | the agent resumed reporting after being down | Recovery; check that the instance is operating normally. |
 | `duplicate_instance_suspected` | the agent is generating a different `instance_id` for the same `addr:port` on restart | The agent lost its persistent identity. Verify the container has a persistent volume at `/var/lib/pglens` (in Docker) or the systemd service's `StateDirectory` (in systemd). Without persistence, the agent regenerates its identity on restart and instances are duplicated. |
@@ -2808,7 +2881,7 @@ Events are the system's way of notifying you of changes in replication topology 
 
 ```sh
 make fmt-check        # verify formatting (gofmt -l must be empty)
-make lint             # run golangci-lint (v2.15.0+, built with the toolchain go.mod names)
+make lint             # run golangci-lint (v2.16.0+, built with the toolchain go.mod names)
 make vet-tags         # go vet with no tags, -tags=integration, and -tags=e2e
 make test             # unit tests with -race -shuffle=on
 make stress           # repeat the concurrency-sensitive packages, new shuffle seed per round
@@ -2837,7 +2910,7 @@ is missing.
 
 | Workflow | Trigger | Jobs |
 | --- | --- | --- |
-| `ci.yml` | pull request, push to `main`, manual, and reused by the release workflow | web, format/lint/vet-tags, supply chain (`tidy-check` + `govulncheck`), unit + coverage, repeated race stress (not on pull requests), container image build and `--version` smoke, integration across PostgreSQL 15–19 × `vanilla`/`rds-like`, and a `CI gate` job that aggregates them |
+| `ci.yml` | pull request, push to `main`, manual, and reused by the release workflow | web, format/lint/vet-tags, supply chain (`tidy-check` + `govulncheck`), unit + coverage, repeated race stress (not on pull requests), container image build and `--version` smoke, integration across PostgreSQL 13–19 × `vanilla`/`rds-like`, and a `CI gate` job that aggregates them |
 | `e2e.yml` | pull request to `main`, nightly, manual | the full E2E suite and the Playwright UI acceptance suite, each across `AGENT_MODE` `container` and `binary` |
 | `release-alpha.yml` | a `v*-alpha.*` tag, manual | the whole of `ci.yml`, then multi-arch images pushed to ghcr.io with SBOM and provenance, a `--version` smoke test against the published images, and a GitHub prerelease |
 
@@ -3066,23 +3139,23 @@ the server is rejected, so upgrade the server before upgrading agents.
 - **Host metrics are local-only** — they are attached only to targets declared or inferred as local to the agent. Remote targets report host metrics as unavailable, never as zero. In a container with a memory limit, the reported total is the cgroup limit rather than the machine's memory. Per-device IOPS, disk latency and network metrics are not collected.
 
 **Server and replication:**
-- PostgreSQL 13 to 19 only; on 13, tier 1 uses the `pglens_read_all_data` stand-in role (no `pg_read_all_data`), ASH and locks have no query_id or waitstart, and 19 is verified on its release candidate
+- PostgreSQL 13 to 19 only; on 13, tier 1 uses the `pglens_read_all_data` stand-in role (no `pg_read_all_data`), and ASH and locks have no query_id or waitstart
 - Only streaming replication is supported; logical, Patroni, and Aurora topologies are not detected
 - Raw retention is 30 days by default (bloat estimates 90 days), settable per metrics family from 3 days (8 for bloat estimates) to 365 days in Settings → Data retention; hourly rollups of metrics, statements and ASH keep 730 days by default (31 to 1825, see [Retention and rollups](#retention-and-rollups)); compression after 48h (`buffer 6h < sample_age 12h < compress_after 48h`). Events, unseen query texts, alert history and resolved findings are purged after a fixed 90 days; see [limit 14](docs/LIMITS.md#14-history-is-deleted-by-retention-policies-and-fixed-purges)
 - **Every in-memory structure has a fixed ceiling and drops data past it** — 32 MiB per push on the wire and 256 MiB after gzip, 64 KiB of request headers, 2-minute read/write/idle timeouts, delta and topology state evicted one hour after an instance's last sample, and at most 4 096 live sessions. None of these are configurable; see [limit 13](docs/LIMITS.md#13-every-in-memory-structure-is-bounded-and-a-bound-that-trips-drops-data) for what each one trades away.
 
 **Contention:**
-- The lock view is sampled every 10 seconds, not live; a contention episode shorter than the interval can be missed entirely
+- The lock view is sampled every 10 seconds, not live; a shorter episode shows only as a [captured incident](#captured-incidents), and only when it lasts 500 ms or more
 - Query text in a lock tree is truncated to 2 048 bytes
 - Query text from `pg_stat_statements` and the lock view is withheld in the agent, before it is sent, when it shows any sign of a credential: the word `password` (which covers `PASSWORD`, `sslpassword` and a `password` column), `passwd`, `secret` (which covers `oauth_client_secret`) or `UESCAPE` anywhere in the text, comments included, even split by quotes, `||` or blanks; a `postgres://` or `postgresql://` URI, even built from pieces; or either spelled with the backslash escapes of an `E''` or `U&''` string. The text is replaced whole by `[redacted]`; the statement's metrics are kept. The text is not parsed for the value alone, because every reading of PostgreSQL's quoting rules short of the server's own left part of a secret in some shape. The cost is that a statement that only names a password, such as `UPDATE users SET password = $1`, loses its text too. A session text that reached `track_activity_query_size` is withheld whole, because the server's cut may have dropped the sign. A statement text over 16 KiB in `pg_stat_statements` is not sent; a lock-view text is cut to 2 048 bytes after this check. A credential with no sign in the text is not recognised, such as a function argument (`crypt('x', ...)`), a value matched to a password column by position (`INSERT ... VALUES`), or a value computed at run time (`decode(...)`, `chr(...)`). Store migrations 0020 and 0021 remove the texts, plans and command errors stored with such a sign before these rules.
-- Deadlocks are reported as a counter and a rate; identifying the statements involved in a specific deadlock requires PostgreSQL log analysis, which pglens does not do
+- Deadlocks are reported as a counter, a rate and [captured incidents](#captured-incidents). PostgreSQL resolves a deadlock after `deadlock_timeout` (1 second by default), so a cycle can end before a reading sees it: the incident is then rebuilt from the sessions seen waiting and may miss one. With the [log reader](#postgresql-logs) on, the server's own deadlock report is kept too
 
 **Space and maintenance:**
 - Bloat is a statistical estimate, not a measurement; exact figures require `pgstattuple` on demand where already installed
 - Exact bloat commands require a pre-installed `pgstattuple` extension; pglens never creates it automatically
-- Plan history is captured only when an `explain` command is requested; it is not an automatic query sampler
+- Plan history holds the plans requested with `explain` and, only with the log reader on and `auto_explain` loaded on the target, the plans PostgreSQL logs; pglens never runs an `EXPLAIN` on its own
 - Normalized query placeholders can make a plan less representative for parameter-sensitive workloads; inspect the returned hash and metadata
-- Relations under 1 MiB, never-analysed relations, and tables with a column the monitoring role cannot read in `pg_stats` (usually every table at T0) are not estimated; indexes are never estimated
+- Relations under 1 MiB, never-analysed relations, and tables with a column the monitoring role cannot read in `pg_stats` (usually every table at T0) are not estimated; of the indexes, only btree ones that are valid, not partial and without expressions are
 - Only the top-N relations per database are listed; the rest are counted as truncated
 - The agent re-reads its databases and whether `pg_stat_statements` is readable every 30 seconds; a database or extension created later is picked up at the next read, and a new database waits for a free slot within `databases.max`
 
@@ -3095,7 +3168,7 @@ the server is rejected, so upgrade the server before upgrading agents.
 **Wait-event analysis (ASH):**
 - **Statistical sampling, not exact tracing.** ASH samples once per second, not continuously. Queries shorter than approximately 1 second are under-represented in results. This is the same fundamental trade-off made by Oracle ASH and AWS Performance Insights — acceptable for identifying where the database spends time over hours or days, not suitable for microsecond-level analysis.
 - **Fewer than 60 sampling ticks is not statistically meaningful.** When a requested time range contains fewer than 60 sampling ticks (the agent samples once per second, and each tick yields one sample per non-idle backend), the API response includes a `warning` field to alert you that results may be unreliable. This is a built-in guard against drawing conclusions from too-small a sample set.
-- **At most 100 distinct wait keys per 10-second window.** When more than 100 unique combinations of (database, wait_event_type, wait_event, state, query) appear in a single 10-second window, the top 99 by sample count are kept individually and the remainder is folded into an `other` bucket. The total sample count is always conserved exactly (never underestimated), making this a safe operation for producing aggregate statistics.
+- **At most 100 distinct wait keys per 10-second window.** When more than 100 unique combinations of database, wait event, state, query and the text dimensions appear in a single 10-second window, the top 99 by sample count are kept individually and the remainder is folded into an `other` bucket. The total sample count is always conserved exactly (never underestimated), making this a safe operation for producing aggregate statistics.
 
 **Web interface:**
 - **One shared password, no user accounts or roles.** Browser and API sessions use the deployment's shared `PGLENS_UI_PASSWORD`; the interface does not provide per-user identity, roles, or a per-user audit trail.

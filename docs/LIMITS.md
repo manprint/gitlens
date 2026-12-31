@@ -29,9 +29,13 @@ evaluates those; other index types get no estimate. The exact figure requires th
 extension, installed by an administrator, and is collected on demand only, at
 T1; that operation performs a full relation scan.
 
-## 3. Query plans are captured on request
+## 3. pglens never plans a statement on its own
 
-Plans are captured on demand from normalized statement text in
+A plan is taken in two ways. With the log reader on and `auto_explain` loaded
+on the target, pglens stores the plans PostgreSQL itself writes to its log: only
+statements slower than `auto_explain.log_min_duration`, and only as long as the
+lines reach the agent. Every other plan is captured on request, from the
+normalized statement text in
 `pg_stat_statements`, which replaces every constant with a placeholder. On
 PostgreSQL 16 and later such a statement is planned with `GENERIC_PLAN`: a plan
 for unknown values, which can differ from the one PostgreSQL picks for
@@ -47,9 +51,10 @@ parameters.
 
 `EXPLAIN ANALYZE` is refused unless the agent sets
 `allow_explain_analyze: true`. Even then it runs only a statement that starts
-with `SELECT`, `VALUES`, `WITH`, or `TABLE` and has no parameter placeholder;
-because `pg_stat_statements` replaces every constant with one, that means a
-statement recorded without constants. It runs in a `READ ONLY` transaction
+with `SELECT`, `VALUES`, `WITH`, or `TABLE`. Because `pg_stat_statements`
+replaces every constant with a placeholder, the values come from the operator
+who types them or from a recent execution `pg_stat_activity` still shows; with
+neither, ANALYZE is refused. It runs in a `READ ONLY` transaction
 under a 30-second statement timeout and is always rolled back, so PostgreSQL
 itself rejects writes, including data-modifying CTEs and `nextval()`, and a
 notification is discarded with the rollback.
@@ -161,14 +166,16 @@ result arrives.
 ## 8. Scrapes do not see sub-interval events
 
 There is no sampling below a check's scrape interval. A lock held for 200 ms
-between two 15-second scrapes is invisible, and post-processing cannot recover
-it. Active-session-history sampling narrows this window for the checks where it
-is enabled; it does not eliminate the gap.
+between two 10-second scrapes is invisible, and post-processing cannot recover
+it. Active-session-history sampling (once per second) and the incident watcher
+that runs with it (lock waits of 500 ms or more, deadlocks, long statements,
+transactions left open) narrow this gap; they do not eliminate it. A deadlock
+PostgreSQL resolves between two readings is rebuilt from the sessions seen
+waiting, and one whose sessions were never seen is only counted.
 
 ## 9. Supported PostgreSQL versions are limited
 
-The supported and verified range is PostgreSQL 13 through 19; 19 is verified
-on its release candidate (19rc1) and is verified again at its release. Older
+The supported and verified range is PostgreSQL 13 through 19. Older
 versions lack views or columns used by this plan. On 13 and 14 the agent
 skips what arrives later (pg_stat_recovery_prefetch, pg_stat_subscription_stats,
 the last ANALYZE of a partitioned table and jsonlog, so the log reader needs
@@ -259,16 +266,21 @@ of dying.
 
 ## 14. History is deleted by retention policies and fixed purges
 
-pglens keeps no rollups: history past its retention is deleted, not
-summarised.
+Raw history past its retention is deleted. Only instance metrics, statements
+and wait events are summarised first, into hourly rollups (`metrics_1h`,
+`metrics_statements_1h`, `metrics_ash_1h`, 730 days by default, 31 to 1825);
+tables, indexes, bloat, replication, logs, plans and processes have none, and a
+rollup keeps fewer dimensions than its source.
 
-Metrics history is kept per family (`metrics`, `metrics_statements`,
-`metrics_ash`, `metrics_replication`, `metrics_tables`, `metrics_indexes`,
-`metrics_bloat`) by the TimescaleDB retention policy of the family's
-hypertable: 30 days by default, 90 days for bloat estimates. Settings → Data
+Raw history is kept per family by the TimescaleDB retention policy of the
+family's hypertable: 30 days by default for `metrics`, `metrics_statements`,
+`metrics_ash`, `metrics_replication`, `metrics_tables`, `metrics_indexes` and
+`plan_samples`; 90 for `metrics_bloat` and `autovacuum_runs`; 14 for
+`log_events`; 7 for `metrics_processes`. Settings → Data
 retention changes it, from 3 days (8 for bloat estimates, one day past their
-7-day compression delay) to 365. The policy drops whole chunks, 6 hours each
-(1 day for bloat estimates), once a chunk's end is older than the retention,
+7-day compression delay) to 365. The policy drops whole chunks (6 hours each;
+1 day for bloat estimates, log lines, plan samples and processes; 7 days for
+autovacuum runs), once a chunk's end is older than the retention,
 and only when it runs, once a day; nothing is deleted at the change itself. A
 console change keeps the policy's daily schedule, so the new value is applied
 at its next daily run. A day is the upper bound, not the exact delay: the next
@@ -294,8 +306,9 @@ The other history is deleted by four purges with a fixed 90-day limit:
 The first three run about once an hour, in batches; the findings purge runs
 at the end of every advisor evaluation. The 90 days are code constants, not
 settings: neither the console nor an environment variable changes them, and the
-Data retention tab does not show them. Queued commands, the command audit and
-captured query plans have no purge and are kept.
+Data retention tab does not show them. Queued commands, the command audit,
+tuning workbooks and the plans of the plan history have no purge and are kept
+(the executions of a plan, `plan_samples`, follow their family's retention).
 
 ## 15. Webhook addresses stored from the console are not encrypted
 

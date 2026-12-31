@@ -26,8 +26,7 @@ permitted in exactly three cases, each of which must carry a comment naming
 this rule: a chart container, a virtualised row container, and a canvas. Every
 other `data-testid` is rejected in review.
 
-**T-4 — Every page tests its degraded paths.** For each page, the phase must
-include component or route tests for all of the following that apply, each
+**T-4 — Every page tests its degraded paths.** Each page has component or route tests for all of the following that apply, each
 asserting the specific state primitive from `src/components/state/`:
 
 - the endpoint returns 200 with an empty collection → empty state, not a
@@ -45,7 +44,7 @@ asserting the specific state primitive from `src/components/state/`:
 - the feature is switched off in the agent (`{"enabled": false}`) →
   `Disabled`, distinct from empty.
 
-A page phase whose tests omit an applicable row is not done.
+A page whose tests omit an applicable row is not done.
 
 **T-5 — Charts are asserted as options.** For every chart, the option builder
 in `src/components/charts/*.options.ts` is a pure function with a **pure**
@@ -72,12 +71,12 @@ per page that displays them uses a value beyond `Number.MAX_SAFE_INTEGER`
 (`"9007199254740993"`) to prove invariant I-5 end to end.
 
 **T-9 — Time is frozen.** Every component and route test runs under the fixed
-clock from § 5.8. A test that depends on the real clock is flaky by
+clock `src/test/setup.ts` sets. A test that depends on the real clock is flaky by
 construction.
 
 **T-10 — Accessibility is asserted per page.** Every route test calls
-`expectNoA11yViolations` from § 5.7. A page with a serious or critical
-violation does not close its sub-phase.
+`expectNoA11yViolations` from `src/test/a11y.ts`. A page with a serious or
+critical violation is not done.
 
 ## Playwright acceptance policy
 
@@ -90,9 +89,9 @@ screenshots are written below `test/e2e/_artifacts/ui/`.
 
 CI retries a failed test once to distinguish a transient flake from a real
 failure; a retry pass is not success. A spec that passes only on retry is
-quarantined the same day with `test.fixme`, a `B-A<NNN>` entry in the plan
-folder's `bugs.md`, the trace path, and the suspected cause. If it remains
-quarantined for two working days, it is escalated to `STATE.md` §9.
+quarantined the same day with `test.fixme` and an issue holding the trace and
+the suspected cause; a quarantine has an owner and a deadline
+([TESTING.md](../../TESTING.md) §10.3).
 
 Timeouts may be increased only with a written reason in the same commit that
 identifies the condition being awaited. `waitForTimeout` and arbitrary sleeps

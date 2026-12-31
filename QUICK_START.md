@@ -42,8 +42,8 @@ Per i dettagli completi vedi il [README](README.md) e la
 - Le immagini di pglens. Le release alpha sono pubblicate su GHCR:
 
   ```sh
-  docker pull ghcr.io/manprint/pglens-server:v0.1.0-alpha.6
-  docker pull ghcr.io/manprint/pglens-agent:v0.1.0-alpha.6
+  docker pull ghcr.io/manprint/pglens-server:v0.1.0-alpha.16
+  docker pull ghcr.io/manprint/pglens-agent:v0.1.0-alpha.16
   ```
 
   In alternativa si costruiscono dal repository: `make build-images` produce
@@ -116,7 +116,7 @@ until docker exec pg18 pg_isready -h 127.0.0.1 -U postgres; do sleep 1; done
 ## 2. Ruoli e query sul database monitorato
 
 Questo è l'unico passo che modifica l'istanza monitorata. Lo esegue un DBA
-come superuser, una volta sola. Riesegue lo stesso script per ogni nuovo
+come superuser, una volta sola; lo stesso script si riesegue per ogni nuovo
 database o per cambiare livello. Dopo questo passo pglens si limita a leggere.
 
 ### 2.1 Il ruolo `pglens_monitor` (livello T0, il default)
@@ -214,13 +214,15 @@ Va creato in ogni database le cui tabelle si vogliono misurare:
 
 ### 2.3 Livelli superiori (facoltativi)
 
-Il livello T0 basta per tutto il monitoraggio schedulato e per tutte le regole
-advisor. I livelli superiori abilitano solo le operazioni su richiesta, e
-restano spenti finché non li abiliti anche nella configurazione dell'agent:
+Il livello T0 basta per quasi tutto il monitoraggio schedulato. T1 aggiunge i
+dati che PostgreSQL mostra solo a chi può leggere le tabelle: le stime di bloat,
+l'avanzamento delle sequence e le statistiche di colonna usate dai suggerimenti
+di indice. Le operazioni su richiesta di T1 e T2 restano soggette anche alla
+configurazione dell'agent:
 
 | Livello | Flag dello script | Grant aggiunto | Abilita |
 |---------|-------------------|----------------|---------|
-| T1 | `-v tier1=1` | `pg_read_all_data` | `EXPLAIN` senza ANALYZE su richiesta, `pgstattuple`, stime di bloat su tutte le tabelle |
+| T1 | `-v tier1=1` | `pg_read_all_data` | `EXPLAIN` senza ANALYZE e `pgstattuple` su richiesta, stime di bloat su tutte le tabelle, valori delle sequence, statistiche di colonna |
 | T2 | `-v tier1=1 -v tier2=1` | `pg_signal_backend` | cancel/terminate di una sessione, solo con `allow_signal: true` |
 
 `EXPLAIN ANALYZE` esegue davvero la query, quindi resta disabilitato a meno di
@@ -271,7 +273,7 @@ Crea una directory, per esempio `~/pglens-server`, con questi due file.
 `~/pglens-server/.env`:
 
 ```sh
-PGLENS_VERSION=v0.1.0-alpha.6
+PGLENS_VERSION=v0.1.0-alpha.16
 PGLENS_DB_PASSWORD=<come sopra>
 PGLENS_BOOTSTRAP_TOKEN=<come sopra>
 PGLENS_UI_PASSWORD=<come sopra>
@@ -299,7 +301,7 @@ services:
       start_period: 90s
 
   pglens-server:
-    image: ghcr.io/manprint/pglens-server:${PGLENS_VERSION:-v0.1.0-alpha.6}
+    image: ghcr.io/manprint/pglens-server:${PGLENS_VERSION:-v0.1.0-alpha.16}
     depends_on:
       timescaledb:
         condition: service_healthy
@@ -356,11 +358,18 @@ Le variabili principali:
 | `PGLENS_ADVISOR_INTERVAL` | `15m` | cadenza dell'advisor |
 | `PGLENS_COMMAND_TTL` | `5m` | durata di un comando su richiesta prima della scadenza |
 | `PGLENS_ALERT_SLACK_WEBHOOK_URL` / `_FILE` | — | notifiche Slack |
-| `PGLENS_WEBHOOK_URL` | — | notifiche su webhook generico |
+| `PGLENS_WEBHOOK_URL` / `_FILE` | — | notifiche su webhook generico |
 | `PGLENS_GOOGLE_CHAT_WEBHOOK_URL` / `_FILE` | — | notifiche Google Chat (webhook in ingresso di uno spazio; l'URL contiene chiave e token, va tenuto segreto) |
+| `PGLENS_TEAMS_WEBHOOK_URL` / `_FILE` | — | notifiche Microsoft Teams |
+| `PGLENS_PAGERDUTY_ROUTING_KEY` / `_FILE` | — | notifiche PagerDuty (Events API v2) |
+| `PGLENS_SMTP_HOST`, `PGLENS_SMTP_FROM`, … | — | server di posta per le notifiche email; i destinatari si impostano dalla console |
+| `PGLENS_LANG` | `en` | lingua predefinita di console e notifiche (`en`, `it`) |
+| `PGLENS_TZ` | `UTC` | fuso orario di notifiche e console, per esempio `Europe/Rome` |
 
-La retention è una costante delle migrazioni, non una variabile: 30 giorni di
-metriche grezze, con compressione TimescaleDB oltre le 48 h.
+L'elenco completo è nel [README](README.md#configuration). La retention non è
+una variabile: 30 giorni di metriche grezze (compresse da TimescaleDB oltre le
+48 h) e 730 giorni di medie orarie, modificabili dalla console in
+**Settings › Data retention**.
 
 La porta è pubblicata solo su loopback. Per raggiungere il server da altri
 host, o da agent su altre macchine, mettilo dietro un reverse proxy TLS:
@@ -376,7 +385,7 @@ Prima di avviare l'agent, verifica connessione e permessi con il sottocomando
 ```sh
 docker run --rm --network pglens-net \
   -e PGPASSWORD="$PGLENS_MONITORING_PASSWORD" \
-  ghcr.io/manprint/pglens-agent:v0.1.0-alpha.6 \
+  ghcr.io/manprint/pglens-agent:v0.1.0-alpha.16 \
   check --dsn 'postgres://pglens_monitor@pg18:5432/postgres?sslmode=disable'
 ```
 
@@ -398,7 +407,7 @@ Crea una directory, per esempio `~/pglens-agent`, con tre file.
 `~/pglens-agent/.env`:
 
 ```sh
-PGLENS_VERSION=v0.1.0-alpha.6
+PGLENS_VERSION=v0.1.0-alpha.16
 PGLENS_BOOTSTRAP_TOKEN=<lo stesso del server>
 PGLENS_MONITORING_PASSWORD=<password di pglens_monitor>
 ```
@@ -442,7 +451,7 @@ targets:
 name: pglens-agent
 services:
   pglens-agent:
-    image: ghcr.io/manprint/pglens-agent:${PGLENS_VERSION:-v0.1.0-alpha.6}
+    image: ghcr.io/manprint/pglens-agent:${PGLENS_VERSION:-v0.1.0-alpha.16}
     environment:
       PGLENS_CONFIG: /etc/pglens/agent.yaml
       PGLENS_SERVER_URL: http://pglens-server:8080
@@ -456,10 +465,11 @@ services:
       - ./agent.yaml:/etc/pglens/agent.yaml:ro
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
-      # Opzionale: spazio totale/libero del filesystem, misurato sulla data
-      # directory dell'istanza (SHOW data_directory). Montare il volume dei
-      # dati PostgreSQL in sola lettura allo stesso percorso, ad esempio:
-      # - pgdata:/var/lib/postgresql/data:ro
+      # Opzionale, con host_local: true: spazio totale/libero del filesystem,
+      # misurato sulla data directory dell'istanza (SHOW data_directory).
+      # Montare il volume dei dati PostgreSQL in sola lettura allo stesso
+      # percorso (e dichiararlo external sotto volumes), qui:
+      # - pg18-data:/var/lib/postgresql:ro
     networks: [pglens-net]
     ports:
       - "127.0.0.1:9187:9187"
@@ -516,7 +526,9 @@ compare in **Fleet**:
   trigger ed estensioni, più i dati interni (WAL, SLRU, file temporanei);
 - **Wait-event analysis** mostra l'ASH;
 - **Queries** mostra `pg_stat_statements`;
-- **Advisor** mostra i finding.
+- **Advisor** mostra i finding;
+- **Monitoring readiness** elenca ciò che manca per un monitoraggio completo
+  (estensioni, impostazioni, grant), con la correzione da copiare.
 
 Alcuni check hanno cadenze lunghe (estensioni 1 h, bloat 6 h) e l'advisor gira
 ogni 15 minuti: i primi finding arrivano dopo qualche minuto.

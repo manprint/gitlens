@@ -76,8 +76,17 @@ vacuum, autovacuum, analyze, WAL, checkpoint, deadlock, ctid, xmin, xid, LSN, TO
 | Endpoint | Endpoint |
 | Processes | Processi |
 | Autovacuum runs | Esecuzioni di autovacuum |
-| Tuning workbook | Quaderno di tuning |
+| Tuning workbook / Workbooks | Quaderno di tuning / Quaderni |
+| hourly rollup | media oraria |
 | MCP server | Server MCP |
+| tab (pagine) | scheda nelle etichette, tab nella guida |
+| tile (riepilogo) | scheda o tile |
+| firing / pending / resolved (alert) | in corso / in attesa / risolto |
+| scope | ambito |
+| remediation | correzione |
+| sidebar | barra laterale |
+
+La guida cita un'etichetta della console con `{{ui:chiave}}`, mai scritta a mano: così segue la lingua (test I18N-007). I tipi di evento hanno lo stesso titolo della pagina Eventi (test HELP-012).
 
 ## Stile
 
