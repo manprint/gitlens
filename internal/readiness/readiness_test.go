@@ -424,6 +424,10 @@ func TestAVH011_AutovacuumLoggingRule(t *testing.T) {
 		in.Settings["log_autovacuum_min_duration"] = "-1"
 	}), "logs off")
 	require.False(t, fires(func(in *Input) { in.Flags.LogsEnabled = ptr(true) }), "default 10 min logs runs")
+	require.True(t, fires(func(in *Input) {
+		in.Flags.LogsEnabled = ptr(true)
+		in.Instance.PGMajor = 14
+	}), "PostgreSQL 13 and 14 log no run by default")
 	require.False(t, fires(func(in *Input) {
 		in.Flags.LogsEnabled = ptr(true)
 		in.Settings["log_autovacuum_min_duration"] = "0"
@@ -433,4 +437,23 @@ func TestAVH011_AutovacuumLoggingRule(t *testing.T) {
 		in.SettingsKnown = false
 		delete(in.Settings, "log_autovacuum_min_duration")
 	}), "unknown settings")
+}
+
+// The role of RDY-T2-01 must exist on the instance: PostgreSQL 13 has no
+// pg_read_all_data, so its snippet names the stand-in of the role script.
+func TestT201_ReadRoleOfTheMajor(t *testing.T) {
+	snippet := func(major int) string {
+		in := healthy()
+		in.Instance.PGMajor, in.Instance.PermTier = major, 0
+		for _, item := range Evaluate(in).Items {
+			if item.ID == "RDY-T2-01" {
+				return item.Fixes[0].Snippet
+			}
+		}
+		return ""
+	}
+	require.Contains(t, snippet(13), "GRANT pglens_read_all_data TO pglens;")
+	require.NotContains(t, snippet(13), "GRANT pg_read_all_data")
+	require.Contains(t, snippet(14), "GRANT pg_read_all_data TO pglens;")
+	require.NotContains(t, snippet(14), "PostgreSQL 13")
 }

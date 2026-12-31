@@ -322,7 +322,7 @@ GRANT EXECUTE ON FUNCTION pg_control_checkpoint() TO :"role";
 -- PostgreSQL 13 has no pg_read_all_data: the NOLOGIN role
 -- pglens_read_all_data stands in for it, with USAGE on every schema and
 -- SELECT on every table and sequence of THIS database, also for the ones
--- their owners create later. Run the script in each monitored database.
+-- their owners create later, in schemas created later too. Run the script in each monitored database.
 \if :tier1_on
 GRANT pg_read_all_stats TO :"role";
 SELECT pg_catalog.to_regrole('pg_read_all_data') IS NOT NULL AS has_read_all_data \gset
@@ -351,7 +351,7 @@ BEGIN
     EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO %I', item.nspname, standin);
     EXECUTE format('GRANT SELECT ON ALL SEQUENCES IN SCHEMA %I TO %I', item.nspname, standin);
   END LOOP;
-  -- Tables created later by any role that owns a schema or a table here.
+  -- Tables and schemas created later by any role that owns one here.
   FOR item IN
     SELECT DISTINCT pg_catalog.pg_get_userbyid(o.owner) AS owner
     FROM (SELECT n.nspowner AS owner FROM pg_catalog.pg_namespace n
@@ -362,6 +362,7 @@ BEGIN
             JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
            WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_%') o
   LOOP
+    EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I GRANT USAGE ON SCHEMAS TO %I', item.owner, standin);
     EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I GRANT SELECT ON TABLES TO %I', item.owner, standin);
     EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I GRANT SELECT ON SEQUENCES TO %I', item.owner, standin);
   END LOOP;

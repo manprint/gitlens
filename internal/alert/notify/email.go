@@ -164,7 +164,10 @@ func (e *email) send(ctx context.Context, m Message) error {
 	if err := w.Close(); err != nil {
 		return fmt.Errorf("smtp: data: %w", err)
 	}
-	return c.Quit()
+	// The server has taken the message. A failed goodbye is no failed delivery:
+	// reported as one, the message would be sent again.
+	_ = c.Quit()
+	return nil
 }
 
 func smtpLoopback(host string) bool {

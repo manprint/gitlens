@@ -19,14 +19,21 @@ type fakeSMTP struct {
 	mu       sync.Mutex
 	commands []string
 	data     string
+	// dropQuit closes the connection at QUIT without an answer.
+	dropQuit bool
 }
 
 func startFakeSMTP(t *testing.T, extensions ...string) *fakeSMTP {
 	t.Helper()
+	return startFakeSMTPServer(t, &fakeSMTP{}, extensions...)
+}
+
+func startFakeSMTPServer(t *testing.T, f *fakeSMTP, extensions ...string) *fakeSMTP {
+	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ln.Close() })
-	f := &fakeSMTP{addr: ln.Addr().String()}
+	f.addr = ln.Addr().String()
 	go func() {
 		for {
 			conn, err := ln.Accept()
@@ -37,6 +44,16 @@ func startFakeSMTP(t *testing.T, extensions ...string) *fakeSMTP {
 		}
 	}()
 	return f
+}
+
+// A server that closes the connection at QUIT has still taken the message, so
+// the delivery succeeded and is not repeated.
+func TestEmail_LostGoodbyeIsDelivered(t *testing.T) {
+	f := startFakeSMTPServer(t, &fakeSMTP{dropQuit: true})
+	dialTo(t, f.addr)
+	require.NoError(t, NewEmail(testSMTP, []string{"a@canary.example"}).Send(context.Background(), Message{RuleID: "r", At: time.Now()}))
+	_, data := f.seen()
+	require.NotEmpty(t, data)
 }
 
 func (f *fakeSMTP) serve(conn net.Conn, extensions []string) {
@@ -80,7 +97,9 @@ func (f *fakeSMTP) serve(conn net.Conn, extensions []string) {
 			f.mu.Unlock()
 			reply("250 queued")
 		case "QUIT":
-			reply("221 bye")
+			if !f.dropQuit {
+				reply("221 bye")
+			}
 			return
 		default:
 			reply("250 ok")

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/manprint/pglens/internal/i18n"
+	"github.com/manprint/pglens/internal/pgtype"
 )
 
 // HostSampleWindow is how recent a host_disk_* sample must be for the data
@@ -399,6 +400,13 @@ func appliesT201(in Input) bool { return in.Instance.PermTier >= 0 && in.Instanc
 
 func buildT201(in Input) Item {
 	role := roleName(in)
+	readRole, first := "pg_read_all_data", ""
+	if in.Instance.PGMajor == 13 {
+		// PostgreSQL 13 has no pg_read_all_data: the role script creates the
+		// stand-in with its grants, database by database.
+		readRole = pgtype.ReadAllDataStandIn
+		first = "-- PostgreSQL 13: run deploy/sql/monitoring_user.sql in every monitored database first\n"
+	}
 	return Item{
 		Title:    in.say("t201.title", nil),
 		Summary:  in.say("t201.summary", nil),
@@ -406,7 +414,7 @@ func buildT201(in Input) Item {
 		Evidence: in.say("t201.evidence", i18n.Args{"tier": in.Instance.PermTier}),
 		Fixes: []Fix{{Channel: ChannelSQL, Title: in.say("t201.fix.title", nil),
 			Steps:   in.sayAll("t201.fix.step"),
-			Snippet: fmt.Sprintf("GRANT pg_read_all_data TO %s;\nGRANT pg_signal_backend TO %s;", role, role)}},
+			Snippet: first + fmt.Sprintf("GRANT %s TO %s;\nGRANT pg_signal_backend TO %s;", readRole, role, role)}},
 	}
 }
 
@@ -624,7 +632,12 @@ func appliesAv01(in Input) bool {
 	if in.Flags.LogsEnabled == nil || !*in.Flags.LogsEnabled {
 		return false
 	}
-	v, ok := settingValue(in, "log_autovacuum_min_duration", "600000")
+	// The default is 10 minutes from PostgreSQL 15 and off before it.
+	def := "600000"
+	if in.Instance.PGMajor > 0 && in.Instance.PGMajor < 15 {
+		def = "-1"
+	}
+	v, ok := settingValue(in, "log_autovacuum_min_duration", def)
 	return ok && strings.TrimSpace(v) == "-1"
 }
 

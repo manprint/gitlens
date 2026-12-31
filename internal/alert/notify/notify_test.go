@@ -3,10 +3,11 @@ package notify
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -53,11 +54,49 @@ func TestRetry_NoRetryOn4xx(t *testing.T) {
 	require.Equal(t, int32(1), calls.Load())
 }
 
+// A webhook asks for a pause with 429: the message is sent again after it. An
+// accepted message is not, even when the rest of the answer is lost.
+func TestRetry_RateLimitAndLostAnswer(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if calls.Add(1) == 1 {
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+		w.Header().Set("Content-Length", "10")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+		w.(http.Flusher).Flush()
+		panic(http.ErrAbortHandler)
+	}))
+	srv.Config.ErrorLog = log.New(io.Discard, "", 0)
+	defer srv.Close()
+	require.NoError(t, NewWebhook(srv.URL, srv.Client()).Send(context.Background(), Message{}))
+	require.Equal(t, int32(2), calls.Load())
+
+	require.Equal(t, 7*time.Second, retryAfter(" 7"))
+	require.Equal(t, 20*time.Second, retryAfter("3600"))
+	require.Zero(t, retryAfter("Wed, 21 Oct 2026 07:28:00 GMT"))
+	require.Zero(t, retryAfter("-1"))
+}
+
+type failingTransport struct{}
+
+func (failingTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	return nil, errors.New("connection refused")
+}
+
+// net/http quotes the address of a failed request, with its password replaced:
+// neither form may stay in the error.
 func TestError_DoesNotContainWebhookURL(t *testing.T) {
-	url := "http://hooks.slack.com/services/secret"
-	err := sendJSON(context.Background(), http.DefaultClient, url, []byte(`{}`))
-	if err != nil {
-		require.False(t, strings.Contains(err.Error(), url))
+	for _, address := range []string{"https://hooks.slack.com/services/s3cret", "https://user:pa55@hooks.example/token/s3cret"} {
+		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+		err := sendJSON(ctx, &http.Client{Transport: failingTransport{}}, address, []byte(`{}`))
+		cancel()
+		require.ErrorContains(t, err, "connection refused")
+		require.NotContains(t, err.Error(), "s3cret")
+		require.NotContains(t, err.Error(), "pa55")
+		require.NotContains(t, err.Error(), "user")
 	}
 }
 
