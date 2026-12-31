@@ -801,10 +801,30 @@ CREATE FUNCTION pglens_guard.reads_view() RETURNS boolean LANGUAGE sql STABLE
 			{"with dynamic SQL", `
 CREATE FUNCTION pglens_guard.dynamic(text) RETURNS int LANGUAGE plpgsql IMMUTABLE
 	AS $$ BEGIN EXECUTE $1; RETURN 1; END $$;`, "EXECUTE"},
+			{"through a row attribute", `
+CREATE TABLE pglens_guard.rows (v int);
+CREATE FUNCTION pglens_guard.leak(pglens_guard.rows) RETURNS int LANGUAGE plpgsql
+	AS $$ BEGIN PERFORM pg_advisory_lock(4252); RETURN 1; END $$;
+CREATE FUNCTION pglens_guard.reads_attribute() RETURNS int LANGUAGE sql STABLE SET search_path = pglens_hazard
+	AS $$ SELECT (r).leak FROM pglens_guard.rows r $$;`, "pg_advisory_lock()"},
+			{"after a comment a carriage return ends", "CREATE FUNCTION pglens_guard.hidden_call() RETURNS int LANGUAGE sql STABLE" +
+				" AS E'SELECT 1 -- note\\r + pg_advisory_lock(4253)::text::int';", "pg_advisory_lock()"},
+			{"in the range of a loop", `
+CREATE FUNCTION pglens_guard.loops() RETURNS int LANGUAGE plpgsql IMMUTABLE
+	AS $$ BEGIN FOR i IN 1..pg_backend_pid() LOOP PERFORM 1; END LOOP; FOR i IN 1..pg_terminate_backend(0)::int LOOP NULL; END LOOP; RETURN 1; END $$;`, "pg_terminate_backend()"},
+			{"with standard_conforming_strings off", `
+CREATE FUNCTION pglens_guard.odd_strings() RETURNS int LANGUAGE sql STABLE SET standard_conforming_strings = off
+	AS $$ SELECT 1 $$;`, "standard_conforming_strings"},
+			{"through Unicode escapes", `
+CREATE FUNCTION pglens_guard.unicode_name() RETURNS boolean LANGUAGE sql STABLE
+	AS $$ SELECT U&"pg_try\005fadvisory_lock"(4254) $$;`, "Unicode escapes"},
 			{"in C", `
 CREATE FUNCTION pglens_guard.c_code(cstring) RETURNS int4 LANGUAGE internal IMMUTABLE STRICT AS 'int4in';`, "pglens_guard.c_code()"},
 		}
 		for _, hazard := range hazards {
+			if pg.Major >= 19 && strings.Contains(hazard.fixture, "standard_conforming_strings = off") {
+				continue // PostgreSQL 19 no longer turns it off.
+			}
 			_, err = admin.Exec(ctx, "CREATE SCHEMA pglens_hazard;"+replaceSchema(hazard.fixture))
 			require.NoError(t, err, hazard.name)
 			for _, analyze := range []bool{false, true} {

@@ -347,11 +347,16 @@ type explainSession struct {
 // planner — could signal any backend. A session that can signal and cannot
 // drop the privilege is refused. Other sessions keep their role, and with it
 // any grant an EXPLAIN of their statements needs. SET LOCAL ends with the
-// transaction. This is a default, not a boundary: PostgreSQL refuses RESET
+// transaction. It also turns standard_conforming_strings on, the setting the
+// guard reads string literals with; a role or database can have it off, and a
+// body would then hold calls where the guard sees a literal. This is a default, not a boundary: PostgreSQL refuses RESET
 // ROLE in the IMMUTABLE and STABLE functions planning runs, but such a
 // function can still call set_config('role', ...), which is why discardConn
 // and guardAnalyze exist as well.
 func dropExplainPrivileges(ctx context.Context, conn check.Conn, major int, analyze bool) error {
+	if _, err := conn.Exec(ctx, "SET LOCAL standard_conforming_strings = on"); err != nil {
+		return fmt.Errorf("set standard_conforming_strings: %w", err)
+	}
 	mode := "SET"
 	if major < 16 {
 		mode = "MEMBER"
@@ -692,16 +697,11 @@ func scanCalls(text string, deparsed bool) []funcRef {
 		case c == ':' && i+1 < len(text) && text[i+1] == ':':
 			i = skipTypeName(text, i+2)
 		case c >= '0' && c <= '9':
-			for i < len(text) && (identByte(text[i]) || text[i] == '.') {
-				i++
-			}
+			i = skipNumber(text, i)
 		case c == '"' || identStart(c):
 			ref, keyword, end := readQualifiedName(text, i, deparsed)
 			i = end
-			j := end
-			for j < len(text) && isSpace(text[j]) {
-				j++
-			}
+			j := skipBlank(text, end)
 			if keyword || j >= len(text) || text[j] != '(' {
 				continue
 			}
@@ -730,9 +730,12 @@ func readQualifiedName(text string, i int, deparsed bool) (ref funcRef, keyword 
 		parts = append(parts, part)
 		keyword = deparsed && !quoted && part != strings.ToLower(part)
 		end = next
-		if next < len(text) && text[next] == '.' && next+1 < len(text) && (text[next+1] == '"' || identStart(text[next+1])) {
-			i = next + 1
-			continue
+		// The parts may be written apart: "dblink /* */ . dblink_exec".
+		if dot := skipBlank(text, next); dot < len(text) && text[dot] == '.' {
+			if name := skipBlank(text, dot+1); name < len(text) && (text[name] == '"' || identStart(text[name])) {
+				i = name
+				continue
+			}
 		}
 		break
 	}
@@ -835,7 +838,22 @@ func skipTypeModifier(text string, i int) int {
 	return i + end + 1
 }
 
+// skipStringLiteral skips the literal that opens at i, escaped for E'...'. An
+// escaped literal goes on in the next one when only blanks with a line break
+// stand between them, and the backslashes of that part escape too. The parts of
+// a plain literal read the same whether they are joined or not.
 func skipStringLiteral(text string, i int, escaped bool) int {
+	for {
+		end := skipLiteralPart(text, i, escaped)
+		next := skipBlank(text, end)
+		if !escaped || next >= len(text) || text[next] != '\'' || !strings.ContainsAny(text[end:next], "\n\r") {
+			return end
+		}
+		i = next
+	}
+}
+
+func skipLiteralPart(text string, i int, escaped bool) int {
 	for j := i + 1; j < len(text); j++ {
 		switch text[j] {
 		case '\\':
@@ -853,8 +871,37 @@ func skipStringLiteral(text string, i int, escaped bool) int {
 	return len(text)
 }
 
+// skipBlank skips white space and comments, which may stand between any two
+// tokens.
+func skipBlank(text string, i int) int {
+	for i < len(text) {
+		switch {
+		case isSpace(text[i]):
+			i++
+		case strings.HasPrefix(text[i:], "--"):
+			i = skipLineComment(text, i)
+		case strings.HasPrefix(text[i:], "/*"):
+			i = skipBlockComment(text, i)
+		default:
+			return i
+		}
+	}
+	return i
+}
+
+// skipNumber skips the number at i. Two dots are the range of a PL/pgSQL loop
+// (1..f(x)), so they end it.
+func skipNumber(text string, i int) int {
+	for i < len(text) && (identByte(text[i]) || (text[i] == '.' && !strings.HasPrefix(text[i:], ".."))) {
+		i++
+	}
+	return i
+}
+
+// skipLineComment skips a -- comment, which a line feed or a carriage return
+// ends.
 func skipLineComment(text string, i int) int {
-	if end := strings.IndexByte(text[i:], '\n'); end >= 0 {
+	if end := strings.IndexAny(text[i:], "\n\r"); end >= 0 {
 		return i + end + 1
 	}
 	return len(text)
@@ -910,7 +957,7 @@ func identByte(c byte) bool {
 }
 
 func isSpace(c byte) bool {
-	return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f'
+	return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v'
 }
 
 // discardConn closes the connection an EXPLAIN used instead of returning it

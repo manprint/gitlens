@@ -25,8 +25,10 @@ import (
 // matches the functions of that name in every schema, and every overload: one
 // that is not admitted makes the name refused. A word in a body that names a
 // view, a foreign table or a table with policies counts as reading it, even
-// when the word is a column or a variable of the same name. A function in any
-// other language, C included, is refused: pglens cannot read its code.
+// when the word is a column or a variable of the same name. A name after a dot
+// that is also a function of one row argument counts as a call of it, since
+// PostgreSQL reads (row).f as f(row). A function in any other language, C
+// included, is refused: pglens cannot read its code.
 
 // codeLimit bounds how many names the guard reads before it gives up.
 const codeLimit = 20000
@@ -37,6 +39,11 @@ type codeFunction struct {
 	Kind     string  `json:"kind"`
 	Language string  `json:"language"`
 	Body     *string `json:"body"`
+	// RowArg marks a function of one composite argument, which (row).name calls.
+	RowArg bool `json:"row_arg"`
+	// PlainStrings is false when the function turns standard_conforming_strings
+	// off for its own run.
+	PlainStrings bool `json:"plain_strings"`
 }
 
 // codeRelation is a relation that runs code when it is read: a view, a
@@ -65,6 +72,10 @@ SELECT COALESCE(pg_catalog.json_agg(pg_catalog.json_build_object(
 		'extension', COALESCE(e.extname, ''),
 		'kind', p.prokind,
 		'language', l.lanname,
+		'row_arg', p.pronargs = 1 AND EXISTS (SELECT 1 FROM pg_catalog.pg_type t
+			WHERE t.oid = p.proargtypes[0] AND (t.typtype = 'c' OR t.typname IN ('record', 'anyelement', 'anycompatible'))),
+		'plain_strings', NOT EXISTS (SELECT 1 FROM pg_catalog.unnest(p.proconfig) AS s(setting)
+			WHERE s.setting ILIKE 'standard_conforming_strings=%' AND s.setting NOT ILIKE '%=on'),
 		'body', CASE WHEN e.extname IS NULL AND n.nspname NOT IN ('pg_catalog', 'information_schema')
 		              AND l.lanname IN ('sql', 'plpgsql') THEN ` + body + ` END)), '[]')
 FROM pg_catalog.pg_proc p
@@ -111,6 +122,9 @@ type codeNode struct {
 	reason string
 	calls  []funcRef
 	words  []string
+	// attrs are the names after a dot; rowArg says (row).name calls the node.
+	attrs  []string
+	rowArg bool
 	hazard bool
 	via    *codeEdge
 }
@@ -189,9 +203,9 @@ func (g *codeGraph) ensure(ctx context.Context, names []string) error {
 				return fmt.Errorf("read functions for the explain guard: %w", err)
 			}
 			for _, f := range functions {
-				calls, words := g.addFunction(f)
-				nextFn = append(nextFn, fresh(callNames(calls), g.seenFn)...)
-				nextRel = append(nextRel, fresh(words, g.seenRel)...)
+				facts := g.addFunction(f)
+				nextFn = append(nextFn, fresh(facts.functionNames(), g.seenFn)...)
+				nextRel = append(nextRel, fresh(facts.words, g.seenRel)...)
 			}
 		}
 		if len(relPending) > 0 {
@@ -200,9 +214,9 @@ func (g *codeGraph) ensure(ctx context.Context, names []string) error {
 				return fmt.Errorf("read views and policies for the explain guard: %w", err)
 			}
 			for _, r := range relations {
-				calls, words := g.addRelation(r)
-				nextFn = append(nextFn, fresh(callNames(calls), g.seenFn)...)
-				nextRel = append(nextRel, fresh(words, g.seenRel)...)
+				facts := g.addRelation(r)
+				nextFn = append(nextFn, fresh(facts.functionNames(), g.seenFn)...)
+				nextRel = append(nextRel, fresh(facts.words, g.seenRel)...)
 			}
 		}
 		fnPending, relPending = nextFn, nextRel
@@ -221,7 +235,7 @@ func (g *codeGraph) node(key, schema, label string, index map[string][]string, n
 	return n
 }
 
-func (g *codeGraph) addFunction(f codeFunction) (calls []funcRef, words []string) {
+func (g *codeGraph) addFunction(f codeFunction) (facts codeFacts) {
 	n := g.node("f:"+f.Schema+"."+f.Name, f.Schema, f.String(), g.functions, f.Name)
 	var reason string
 	switch {
@@ -235,21 +249,29 @@ func (g *codeGraph) addFunction(f codeFunction) (calls []funcRef, words []string
 			reason = "has a body pglens cannot read"
 			break
 		}
-		facts := scanCode(*f.Body, false)
+		facts = scanCode(*f.Body, false)
 		reason = dynamicReason(facts.dynamic)
-		calls, words = facts.calls, facts.words
+		if reason == "" && !f.PlainStrings {
+			reason = dynamicReason(plainStringsOff)
+		}
 	default:
 		reason = fmt.Sprintf("is written in %s, whose code pglens cannot read", f.Language)
 	}
 	if n.reason == "" {
 		n.reason = reason
 	}
-	n.calls = append(n.calls, calls...)
-	n.words = append(n.words, words...)
-	return calls, words
+	n.rowArg = n.rowArg || f.RowArg
+	n.add(facts)
+	return facts
 }
 
-func (g *codeGraph) addRelation(r codeRelation) (calls []funcRef, words []string) {
+func (n *codeNode) add(facts codeFacts) {
+	n.calls = append(n.calls, facts.calls...)
+	n.words = append(n.words, facts.words...)
+	n.attrs = append(n.attrs, facts.attrs...)
+}
+
+func (g *codeGraph) addRelation(r codeRelation) codeFacts {
 	label := "table " + r.Schema + "." + r.Name + " (row security policy)"
 	switch r.Kind {
 	case "v":
@@ -260,12 +282,11 @@ func (g *codeGraph) addRelation(r codeRelation) (calls []funcRef, words []string
 	n := g.node("r:"+r.Schema+"."+r.Name, r.Schema, label, g.relations, r.Name)
 	if r.Kind == "f" {
 		n.reason = "runs its foreign-data wrapper, which reaches another server"
-		return nil, nil
+		return codeFacts{}
 	}
 	facts := scanCode(r.Definition, true)
-	n.calls = append(n.calls, facts.calls...)
-	n.words = append(n.words, facts.words...)
-	return facts.calls, facts.words
+	n.add(facts)
+	return facts
 }
 
 // solve marks every node that reaches a hazard, until nothing changes. Keys
@@ -284,6 +305,13 @@ func (g *codeGraph) solve() {
 		for _, call := range n.calls {
 			for _, target := range g.functions[call.Name] {
 				if call.Schema == "" || g.nodes[target].schema == call.Schema {
+					out = append(out, codeEdge{key: target, verb: "calls"})
+				}
+			}
+		}
+		for _, attr := range n.attrs {
+			for _, target := range g.functions[attr] {
+				if g.nodes[target].rowArg {
 					out = append(out, codeEdge{key: target, verb: "calls"})
 				}
 			}
@@ -313,8 +341,22 @@ func (g *codeGraph) solve() {
 	}
 }
 
+const (
+	// unicodeName is the dynamic marker of U&"..." names.
+	unicodeName = "U&"
+	// plainStringsOff is the setting that changes where a literal ends.
+	plainStringsOff = "standard_conforming_strings"
+)
+
+// afterDo are the words that follow DO in a statement that is no DO block.
+var afterDo = map[string]bool{"also": true, "instead": true, "nothing": true, "select": true, "update": true}
+
 func dynamicReason(keyword string) string {
 	switch keyword {
+	case unicodeName:
+		return "names an object through Unicode escapes (U&\"...\"), which pglens does not decode"
+	case plainStringsOff:
+		return "changes standard_conforming_strings, so pglens cannot tell where its string literals end"
 	case "EXECUTE":
 		return "runs SQL text it builds at run time (EXECUTE), which pglens cannot check"
 	case "DO":
@@ -330,6 +372,8 @@ type codeFacts struct {
 	calls []funcRef
 	// words are the identifiers, lower case, each once.
 	words []string
+	// attrs are the identifiers that follow a dot, each once.
+	attrs []string
 	// dynamic is the first keyword that runs code the text does not show.
 	dynamic string
 }
@@ -351,38 +395,43 @@ func scanCode(text string, deparsed bool) codeFacts {
 			facts.dynamic = keyword
 		}
 	}
+	seenAttr := map[string]bool{}
+	// prev is the previous token when it is an unquoted word or a dot.
 	prev := ""
-	for i := 0; i < len(text); {
+	for i := skipBlank(text, 0); i < len(text); i = skipBlank(text, i) {
 		c := text[i]
-		switch {
-		case c == '\'':
-			if prev == "do" {
+		// DO takes its block as any kind of literal ('...', E'...', $$...$$) or
+		// after LANGUAGE. DO is reserved, so it is never a name.
+		if prev == "do" {
+			end := i
+			for end < len(text) && identByte(text[end]) {
+				end++
+			}
+			if !afterDo[strings.ToLower(text[i:end])] {
 				flag("DO")
 			}
+		}
+		switch {
+		case c == '\'':
 			escaped := i > 0 && (text[i-1] == 'E' || text[i-1] == 'e') && (i < 2 || !identByte(text[i-2]))
 			i = skipStringLiteral(text, i, escaped)
 			prev = ""
-		case c == '-' && i+1 < len(text) && text[i+1] == '-':
-			i = skipLineComment(text, i)
-		case c == '/' && i+1 < len(text) && text[i+1] == '*':
-			i = skipBlockComment(text, i)
 		case c == '$':
-			if prev == "do" && i+1 < len(text) && (text[i+1] < '0' || text[i+1] > '9') {
-				flag("DO")
-			}
 			i = skipDollar(text, i)
 			prev = ""
 		case c == ':' && i+1 < len(text) && text[i+1] == ':':
 			i = skipTypeName(text, i+2)
 			prev = ""
 		case c >= '0' && c <= '9':
-			for i < len(text) && (identByte(text[i]) || text[i] == '.') {
-				i++
-			}
+			i = skipNumber(text, i)
 			prev = ""
 		case c == '"' || identStart(c):
 			part, quoted, end, _ := readNamePart(text, i, deparsed)
 			i = end
+			if prev == "." && !seenAttr[part] {
+				seenAttr[part] = true
+				facts.attrs = append(facts.attrs, part)
+			}
 			if quoted {
 				add(part)
 				prev = ""
@@ -394,8 +443,10 @@ func scanCode(text string, deparsed bool) codeFacts {
 				flag("EXECUTE")
 			case lower == "copy":
 				flag("COPY")
-			case lower == "language" && prev == "do":
-				flag("DO")
+			case lower == plainStringsOff:
+				flag(plainStringsOff)
+			case lower == "u" && strings.HasPrefix(text[i:], `&"`):
+				flag(unicodeName)
 			}
 			// Deparsed text prints keywords in upper case and names in
 			// lower case.
@@ -403,15 +454,22 @@ func scanCode(text string, deparsed bool) codeFacts {
 				add(lower)
 			}
 			prev = lower
+		case strings.HasPrefix(text[i:], ".."):
+			prev = ""
+			i += 2
+		case c == '.':
+			prev = "."
+			i++
 		default:
-			if !isSpace(c) {
-				prev = ""
-			}
+			prev = ""
 			i++
 		}
 	}
 	return facts
 }
+
+// functionNames lists the names the code may call.
+func (f codeFacts) functionNames() []string { return append(callNames(f.calls), f.attrs...) }
 
 func callNames(refs []funcRef) []string {
 	names := make([]string, 0, len(refs))
