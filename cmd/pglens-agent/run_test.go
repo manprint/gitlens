@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -14,8 +15,10 @@ import (
 
 	"github.com/manprint/pglens/internal/agent"
 	"github.com/manprint/pglens/internal/agent/buffer"
+	"github.com/manprint/pglens/internal/check"
 	"github.com/manprint/pglens/internal/clock"
 	"github.com/manprint/pglens/internal/host"
+	"github.com/manprint/pglens/internal/pgtype"
 	"github.com/manprint/pglens/internal/wire"
 )
 
@@ -341,4 +344,37 @@ func TestRequeueSkips_KeepsWhatNoLaterCycleCanRead(t *testing.T) {
 	require.Len(t, pending["t"], maxRequeuedResults)
 	require.Equal(t, long[1], pending["t"][0], "the oldest go first")
 	require.Equal(t, ash(1000), pending["t"][maxRequeuedResults-1])
+}
+
+// Everything a check returns reaches the envelope: query texts and the reset
+// time used to be computed and then lost here. A fact the server would refuse
+// is dropped alone, not with its result.
+func TestForwardResults_CarriesEveryFieldOfACheckResult(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	reset := now.Add(-time.Minute)
+	results := make(chan agent.EntryResult, 2)
+	results <- agent.EntryResult{
+		Entry:      agent.ScheduleEntry{TargetName: "main", CheckName: "stat_statements", Database: "shop"},
+		Metrics:    []pgtype.Metric{{Name: "calls", Labels: map[string]string{"queryid": "-7"}, Value: 3, Kind: "counter"}},
+		Facts:      []check.Fact{{Kind: "setting", Key: "work_mem", ValueText: "4MB"}, {Kind: "no such kind", Key: "x", ValueText: "y"}},
+		QueryTexts: map[int64]string{-7: "SELECT $1"},
+		StatsReset: &reset,
+		Truncated:  true,
+		Partial:    true,
+	}
+	results <- agent.EntryResult{Entry: agent.ScheduleEntry{TargetName: "other", CheckName: "archiver"}, Err: errors.New("timed out")}
+	close(results)
+
+	var mu sync.Mutex
+	pending := map[string][]wire.Result{}
+	forwardResults(results, clock.NewFake(now), &mu, pending)
+
+	require.Equal(t, []wire.Result{{
+		Check: "stat_statements", TS: now, Database: "shop", Truncated: true, Partial: true, StatsReset: &reset,
+		Metrics:    []wire.Metric{{Name: "calls", Labels: map[string]string{"queryid": "-7"}, Value: 3, Kind: "counter"}},
+		Facts:      []wire.Fact{{Kind: "setting", Key: "work_mem", ValueText: "4MB"}},
+		QueryTexts: map[string]string{"-7": "SELECT $1"},
+	}}, pending["main"])
+	require.Len(t, pending["other"], 1)
+	require.Equal(t, "timed out", pending["other"][0].Error)
 }

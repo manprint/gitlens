@@ -1776,7 +1776,7 @@ from that connection.
 
 ### `pglens-agent check`
 
-Diagnostic command to verify database connectivity and readiness for collection. Run this first when debugging why data is not appearing. Exit code 0 when every mandatory check is enabled, 1 otherwise (usable in provisioning scripts).
+Diagnostic command to verify database connectivity and readiness for collection. Run this first when debugging why data is not appearing. Exit code 0 when every mandatory check is enabled, the server version is supported and the monitoring role cannot write, 1 otherwise (usable in provisioning scripts).
 
 ```sh
 ./bin/pglens-agent check --dsn postgres://pglens:password@host:5432/postgres

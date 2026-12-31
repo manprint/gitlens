@@ -452,3 +452,49 @@ func TestIntegration_ReplicationLongRangeIsBucketed(t *testing.T) {
 	require.Equal(t, 99.0, highest, "a one-minute peak is kept")
 	require.Len(t, get(to.Add(-2 * time.Hour))["replay_lag_sec"].Series, 120, "a short range keeps every reading")
 }
+
+// INT-API-015: the slots endpoint returns the newest reading of each slot. An
+// inactive one keeps the time it was last active; one not reported for five
+// minutes is gone.
+func TestAPI_Slots_INT_API_015_NewestReadingAndLastActive(t *testing.T) {
+	pool := getSharedPool(t)
+	truncateAll(t, pool)
+	ctx := context.Background()
+	cid := store.ToDB(pgtype.ClusterID(112))
+	instance := uuid.New()
+	insert := func(ago time.Duration, slot, source string, active any, retained int64) time.Time {
+		var ts time.Time
+		require.NoError(t, pool.QueryRow(ctx, `INSERT INTO metrics_replication (ts, cluster_id, instance_id, slot_name, slot_type, source, slot_active, slot_wal_status, slot_retained_bytes)
+			VALUES (now() - $1::interval, $2, $3, $4, 'physical', $5, $6, 'extended', $7) RETURNING ts`, ago, cid, instance, slot, source, active, retained).Scan(&ts))
+		return ts
+	}
+	lastActive := insert(2*time.Hour, "idle_slot", "slot", true, 10)
+	insert(time.Hour, "idle_slot", "slot", false, 20)
+	insert(time.Minute, "idle_slot", "slot", false, 30)
+	newest := insert(time.Minute, "busy_slot", "slot", true, 5)
+	insert(10*time.Minute, "dropped_slot", "slot", false, 99)
+	// A standby's lag row names the slot it uses; it is not a slot reading.
+	insert(30*time.Second, "busy_slot", "standby", nil, 7)
+
+	router := chi.NewRouter()
+	NewTopologyAPI(pool).RegisterRoutes(router)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/clusters/112/slots", nil))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var got slotsResp
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
+	require.Len(t, got.Slots, 2)
+	busy, idle := got.Slots[0], got.Slots[1]
+	require.Equal(t, "busy_slot", busy.SlotName)
+	require.True(t, *busy.Active)
+	require.EqualValues(t, 5, *busy.RetainedBytes)
+	require.WithinDuration(t, newest, *busy.LastActiveAt, time.Millisecond)
+	require.Equal(t, "idle_slot", idle.SlotName)
+	require.False(t, *idle.Active)
+	require.EqualValues(t, 30, *idle.RetainedBytes, "the newest reading")
+	require.WithinDuration(t, lastActive, *idle.LastActiveAt, time.Millisecond)
+
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/clusters/not-a-number/slots", nil))
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+}

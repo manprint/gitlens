@@ -115,48 +115,50 @@ func runCheckCommand(args []string) {
 		os.Exit(1)
 	}
 
-	runCheck(*dsn, *identityPath)
+	code, err := runCheck(os.Stdout, *dsn, *identityPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		code = 1
+	}
+	os.Exit(code)
 }
 
-// runCheck connects to the database and prints a diagnostic report.
-func runCheck(dsn string, identityPath string) {
+// runCheck connects to the database, writes a diagnostic report to w and
+// returns the exit status (checkExitCode). An error is a check that could not
+// run at all.
+func runCheck(w io.Writer, dsn, identityPath string) (int, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
 	// Connect to the database
 	cfg, err := pgx.ParseConfig(dsn)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: parse DSN: %v\n", err)
-		os.Exit(1)
+		return 0, fmt.Errorf("parse DSN: %w", err)
 	}
 	cfg.RuntimeParams["application_name"] = "pglens/check"
 
 	conn, err := pgx.ConnectConfig(ctx, cfg)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: connect to database: %v\n", err)
-		os.Exit(1)
+		return 0, fmt.Errorf("connect to database: %w", err)
 	}
 	defer func() { _ = conn.Close(ctx) }()
 	// The report only reads, but this connection is opened outside the
 	// Manager, so it gets the same read-only session the agent's own do.
 	if err := agent.ReadOnlySession(ctx, conn); err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		os.Exit(1)
+		return 0, err
 	}
 
 	// Get server version
 	var serverVersionNum int
 	if err := conn.QueryRow(ctx, "SELECT current_setting('server_version_num')::int").Scan(&serverVersionNum); err != nil {
-		fmt.Fprintf(os.Stderr, "error: query server_version_num: %v\n", err)
-		os.Exit(1)
+		return 0, fmt.Errorf("query server_version_num: %w", err)
 	}
 	pgVersion := pgtype.PGVersion(serverVersionNum)
 
 	// Get role
 	var inRecovery bool
 	if err := conn.QueryRow(ctx, "SELECT pg_is_in_recovery()").Scan(&inRecovery); err != nil {
-		fmt.Fprintf(os.Stderr, "error: query pg_is_in_recovery: %v\n", err)
-		os.Exit(1)
+		return 0, fmt.Errorf("query pg_is_in_recovery: %w", err)
 	}
 	role := pgtype.RoleFromRecovery(inRecovery)
 
@@ -177,8 +179,7 @@ func runCheck(dsn string, identityPath string) {
 	// agent's default selection: the default excludes and a budget of 10.
 	candidates, err := getCheckDatabases(ctx, conn)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: query databases: %v\n", err)
-		os.Exit(1)
+		return 0, fmt.Errorf("query databases: %w", err)
 	}
 	databases := agent.SelectDatabases(candidates, agent.DefaultConnOptions())
 	// As the agent does when it schedules its checks, a monitored database's
@@ -191,29 +192,30 @@ func runCheck(dsn string, identityPath string) {
 	}
 
 	// Print the report
-	fmt.Printf("pglens agent check\n")
-	fmt.Printf("  server version   : %s  (server_version_num %d)", pgVersion.String(), serverVersionNum)
+	printf := func(format string, args ...any) { _, _ = fmt.Fprintf(w, format, args...) }
+	printf("pglens agent check\n")
+	printf("  server version   : %s  (server_version_num %d)", pgVersion.String(), serverVersionNum)
 	if pgVersion.Supported() {
-		fmt.Printf(" — supported\n")
+		printf(" — supported\n")
 	} else {
-		fmt.Printf(" — NOT SUPPORTED\n")
+		printf(" — NOT SUPPORTED\n")
 	}
-	fmt.Printf("  role             : %s\n", role)
-	fmt.Printf("  system_identifier: %s\n", systemID)
-	fmt.Printf("  permission tier  : %s\n", formatPermTier(tier))
-	fmt.Printf("  monitoring role  : %s\n", formatRolePosture(posture, postureErr))
-	fmt.Printf("  extensions       : ")
+	printf("  role             : %s\n", role)
+	printf("  system_identifier: %s\n", systemID)
+	printf("  permission tier  : %s\n", formatPermTier(tier))
+	printf("  monitoring role  : %s\n", formatRolePosture(posture, postureErr))
+	printf("  extensions       : ")
 	extStr := formatExtensions(extensions)
 	if statementsVia != "" {
 		extStr += fmt.Sprintf(" (in database %s)", statementsVia)
 	}
-	fmt.Printf("%s\n", extStr)
+	printf("%s\n", extStr)
 
-	fmt.Printf("  databases        : %s\n\n", formatDatabaseSummary(len(candidates), databases))
+	printf("  databases        : %s\n\n", formatDatabaseSummary(len(candidates), databases))
 
 	// Print checks status
-	fmt.Printf("checks\n")
-	mandatoryCount, mandatoryEnabled := printChecks(os.Stdout, check.All(), role, pgVersion, tier, extensions)
+	printf("checks\n")
+	mandatoryCount, mandatoryEnabled := printChecks(w, check.All(), role, pgVersion, tier, extensions)
 
 	// Print warnings
 	warnings := getCheckWarnings(identityPath)
@@ -221,13 +223,13 @@ func runCheck(dsn string, identityPath string) {
 		warnings = append(warnings, fmt.Sprintf("default_transaction_read_only is %q for role %s: pglens sets it in every session, but the role default is the second safeguard (run deploy/sql/monitoring_user.sql)", posture.ReadOnlyDefault, posture.Role))
 	}
 	if len(warnings) > 0 {
-		fmt.Printf("\nwarnings\n")
+		printf("\nwarnings\n")
 		for _, w := range warnings {
-			fmt.Printf("  - %s\n", w)
+			printf("  - %s\n", w)
 		}
 	}
 
-	os.Exit(checkExitCode(mandatoryCount, mandatoryEnabled, pgVersion, postureErr, posture))
+	return checkExitCode(mandatoryCount, mandatoryEnabled, pgVersion, postureErr, posture), nil
 }
 
 // printChecks prints the status of every check for this server and returns how
@@ -251,7 +253,7 @@ func printChecks(w io.Writer, checks []check.Check, role pgtype.Role, pgVersion 
 				}
 			}
 			if !roleAllowed {
-				status = "disabled  — requires role=primary or standby with a upstream"
+				status = "disabled  — requires role=primary or standby with an upstream"
 			} else {
 				status = "enabled"
 				enabled = true

@@ -76,7 +76,6 @@ type Pusher struct {
 	lastSuccessfulPush *time.Time
 	clockSkew          time.Duration
 	lastError          string
-	stopped            atomic.Bool
 
 	// attemptTimeout is the wait for one attempt's answer, and
 	// maxAttemptTimeout is where that wait stops growing (see pushOne).
@@ -163,9 +162,6 @@ func (p *Pusher) Queue(env *wire.Envelope) {
 // Push attempts to deliver all queued envelopes. Called by scheduler or test.
 // Returns error only if context is cancelled; delivery failures are logged internally.
 func (p *Pusher) Push(ctx context.Context) error {
-	if p.stopped.Load() {
-		return nil
-	}
 	if p.buf != nil {
 		return p.pushFromBuffer(ctx)
 	}
@@ -617,11 +613,6 @@ func (p *Pusher) SamplesDroppedRate(now time.Time) float64 {
 		return 0
 	}
 	return float64(total-last) / elapsed
-}
-
-// Stop signals the pusher to stop.
-func (p *Pusher) Stop() {
-	p.stopped.Store(true)
 }
 
 // HealthzHandler returns an HTTP handler for /healthz.

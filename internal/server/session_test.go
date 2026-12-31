@@ -609,3 +609,21 @@ func newSessionTestServer(t *testing.T, cfg UIConfig, store *SessionStore) *http
 	router := NewRouter(cfg, nil, store, NewAuth("agent-token"), NewInventory(nil), NewPipeline(nil, nil), NewAPI(nil), NewTopologyAPI(nil), NewAshAPI(nil))
 	return httptest.NewServer(router)
 }
+
+// Someone who holds the console password cannot grow the store without bound:
+// past the hard cap the sessions nearest to their end go first.
+func TestSessionStore_HardCapDropsTheOldestSessions(t *testing.T) {
+	s := NewSessionStore(time.Hour)
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	s.now = func() time.Time { return now }
+	first, _, err := s.Create()
+	require.NoError(t, err)
+	now = now.Add(time.Minute)
+	for range sessionHardCap {
+		_, _, err := s.Create()
+		require.NoError(t, err)
+	}
+	require.Len(t, s.sessions, sessionHardCap)
+	_, ok := s.Validate(first)
+	require.False(t, ok)
+}

@@ -119,6 +119,28 @@ func TestINTWBK004_WorkbookRunsThroughTheCommandQueue(t *testing.T) {
 	require.Nil(t, variant.TotalCost)
 	require.Nil(t, variant.CommandID)
 
+	// Name and notes change one at a time; what the request leaves out stays.
+	rec = authed(t, router, http.MethodPatch, wbPath, `{"notes":"tried without the index"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	rec = authed(t, router, http.MethodPatch, wbPath, `{"name":"lookup by id"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var renamed workbookJSON
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &renamed))
+	require.Equal(t, "lookup by id", renamed.Name)
+	require.Equal(t, "tried without the index", renamed.Notes)
+	require.Equal(t, http.StatusNotFound, authed(t, router, http.MethodPatch, "/api/v1/workbooks/"+uuid.NewString(), `{"name":"x"}`).Code)
+
+	// A variant goes alone; its workbook and the others stay.
+	rec = authed(t, router, http.MethodPost, wbPath+"/variants", `{"name":"short lived"}`)
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &variant))
+	shortLived := wbPath + "/variants/" + variant.VariantID.String()
+	require.Equal(t, http.StatusNoContent, authed(t, router, http.MethodDelete, shortLived, "").Code)
+	require.Equal(t, http.StatusNotFound, authed(t, router, http.MethodDelete, shortLived, "").Code)
+	rec = authed(t, router, http.MethodGet, wbPath, "")
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &renamed))
+	require.Len(t, renamed.Variants, 2)
+
 	// The list leaves plans out.
 	rec = authed(t, router, http.MethodGet, "/api/v1/workbooks?instance_id="+instanceID.String()+"&queryid=-4242", "")
 	require.Equal(t, http.StatusOK, rec.Code)
