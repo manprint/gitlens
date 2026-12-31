@@ -138,17 +138,36 @@ type HostInfo struct {
 type SiblingInfo struct {
 	InstanceID      uuid.UUID
 	Role            pgtype.Role
+	PGVersion       pgtype.PGVersion
+	PermTier        pgtype.PermTier
 	Settings        map[string]string
 	SettingContexts map[string]string
+	SettingDefaults map[string]string
 	IndexHashes     map[string]string
 	// IndexScanned names the indexes this sibling has scanned within the
 	// unused-index window: by its last scan label, or by a scan in its
 	// metrics history inside the window. A standby's reads count only on the
 	// standby, so the primary needs this before it calls an index unused.
 	IndexScanned map[string]bool
+	// IndexesPartial names the databases whose last index scrape held only the
+	// top indexes: one missing from IndexHashes may still exist there.
+	IndexesPartial map[string]bool
 	// BasebackupSeenAt is the last time a base backup was seen streaming
 	// from this sibling; nil when none ever was.
 	BasebackupSeenAt *time.Time
+}
+
+// reportsAllIndexes reports whether the sibling lists every index of datname.
+func (s SiblingInfo) reportsAllIndexes(datname string) bool {
+	if s.IndexesPartial[datname] {
+		return false
+	}
+	for key := range s.IndexHashes {
+		if db, _, _ := strings.Cut(key, "\x00"); db == datname {
+			return true
+		}
+	}
+	return false
 }
 
 // ReplicationInfo describes the standbys streaming from this instance, as
@@ -209,6 +228,9 @@ type Snapshot struct {
 	Settings      map[string]string
 	// SettingContexts maps a setting to its pg_settings context.
 	SettingContexts map[string]string
+	// SettingDefaults maps a setting reported because it is not at its built-in
+	// default to that default.
+	SettingDefaults map[string]string
 	// Windows are the observation windows of this evaluation. The engine sets
 	// them from its WindowsSource; an unset window is its default.
 	Windows Windows
@@ -244,6 +266,7 @@ func LoadSnapshot(ctx context.Context, pool snapshotDB, instanceID uuid.UUID, no
 		SkippedChecks:   map[string]string{},
 		Settings:        map[string]string{},
 		SettingContexts: map[string]string{},
+		SettingDefaults: map[string]string{},
 	}
 	if pool == nil {
 		return s, nil
@@ -638,6 +661,9 @@ func loadFacts(ctx context.Context, pool snapshotDB, s *Snapshot) error {
 			if f.labels["context"] != "" {
 				s.SettingContexts[f.key] = f.labels["context"]
 			}
+			if d, ok := f.labels[DefaultValueLabel]; ok {
+				s.SettingDefaults[f.key] = d
+			}
 			// The fact is always there; pg_setting_bytes and
 			// pg_setting_seconds only for an hour after each scrape.
 			if key, value, ok := normalizedSetting(f.key, f.value, f.labels["unit"]); ok {
@@ -740,6 +766,8 @@ func databaseFactKey(datname, key string) string { return datname + "\x00" + key
 type siblingFactRow struct {
 	id                                 uuid.UUID
 	role, kind, key, value, hash, ctxt *string
+	tier, defaultValue                 *string
+	version                            *int
 	lastScan                           *string
 	datname                            *string
 	observed                           *time.Time
@@ -751,10 +779,11 @@ type siblingFactRow struct {
 func loadSiblings(ctx context.Context, pool snapshotDB, s *Snapshot, now time.Time) error {
 	rows, err := pool.Query(ctx, `SELECT i.instance_id, i.role, f.kind, f.key,
 		COALESCE(f.value_text, ''), COALESCE(f.labels->>'def_hash', ''), COALESCE(f.labels->>'context', ''),
-		COALESCE(f.labels->>'last_idx_scan', ''), f.datname, f.last_seen
+		COALESCE(f.labels->>'last_idx_scan', ''), f.datname, f.last_seen,
+		i.pg_version, i.perm_tier, f.labels->>'`+DefaultValueLabel+`'
 		FROM instances i
 		LEFT JOIN object_facts f ON f.instance_id=i.instance_id AND f.tenant_id='default'
-			AND f.kind IN ('setting', 'index_def', 'backup')
+			AND (f.kind IN ('setting', 'index_def', 'backup') OR (f.kind='check_partial' AND f.key='index_stats'))
 		WHERE i.cluster_id=$1 AND i.instance_id<>$2 AND i.last_seen >= $3
 		ORDER BY i.instance_id`, s.ClusterID, s.InstanceID, now.Add(-siblingActiveWindow))
 	if err != nil {
@@ -765,7 +794,7 @@ func loadSiblings(ctx context.Context, pool snapshotDB, s *Snapshot, now time.Ti
 	newestSetting := map[uuid.UUID]time.Time{}
 	for rows.Next() {
 		var f siblingFactRow
-		if err := rows.Scan(&f.id, &f.role, &f.kind, &f.key, &f.value, &f.hash, &f.ctxt, &f.lastScan, &f.datname, &f.observed); err != nil {
+		if err := rows.Scan(&f.id, &f.role, &f.kind, &f.key, &f.value, &f.hash, &f.ctxt, &f.lastScan, &f.datname, &f.observed, &f.version, &f.tier, &f.defaultValue); err != nil {
 			return err
 		}
 		if f.kind != nil && *f.kind == "setting" && f.observed != nil && f.observed.After(newestSetting[f.id]) {
@@ -780,7 +809,15 @@ func loadSiblings(ctx context.Context, pool snapshotDB, s *Snapshot, now time.Ti
 	for _, f := range facts {
 		sib := byID[f.id]
 		if sib == nil {
-			sib = &SiblingInfo{InstanceID: f.id, Settings: map[string]string{}, SettingContexts: map[string]string{}, IndexHashes: map[string]string{}, IndexScanned: map[string]bool{}}
+			sib = &SiblingInfo{InstanceID: f.id, Settings: map[string]string{}, SettingContexts: map[string]string{}, SettingDefaults: map[string]string{}, IndexHashes: map[string]string{}, IndexScanned: map[string]bool{}, IndexesPartial: map[string]bool{}}
+			if f.version != nil {
+				sib.PGVersion = pgtype.PGVersion(*f.version)
+			}
+			if f.tier != nil {
+				if parsed, err := pgtype.ParsePermTier(*f.tier); err == nil {
+					sib.PermTier = parsed
+				}
+			}
 			if f.role != nil {
 				sib.Role = pgtype.Role(*f.role)
 			}
@@ -798,6 +835,9 @@ func loadSiblings(ctx context.Context, pool snapshotDB, s *Snapshot, now time.Ti
 			if f.ctxt != nil && *f.ctxt != "" {
 				sib.SettingContexts[*f.key] = *f.ctxt
 			}
+			if f.defaultValue != nil {
+				sib.SettingDefaults[*f.key] = *f.defaultValue
+			}
 		case "index_def":
 			datname := ""
 			if f.datname != nil {
@@ -809,6 +849,10 @@ func loadSiblings(ctx context.Context, pool snapshotDB, s *Snapshot, now time.Ti
 			// An empty label is no scan since the reset, not an unknown one.
 			if f.lastScan != nil && *f.lastScan != "" && siblingScanCounts(*f.lastScan, now, s.windows().UnusedIndex) {
 				sib.IndexScanned[indexHashKey(datname, *f.key)] = true
+			}
+		case "check_partial":
+			if f.datname != nil {
+				sib.IndexesPartial[*f.datname] = true
 			}
 		case "backup":
 			if f.observed != nil && (sib.BasebackupSeenAt == nil || f.observed.After(*sib.BasebackupSeenAt)) {

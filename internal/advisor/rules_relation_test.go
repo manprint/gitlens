@@ -16,8 +16,8 @@ func TestPackB_FiringAndQuietMatrix(t *testing.T) {
 		fire, quiet *Snapshot
 	}{
 		{"index.unused", &Snapshot{Indexes: []IndexStat{{Name: "i", HistoryDays: 8, SizeBytes: unusedIndexBytes + 1}}}, &Snapshot{Indexes: []IndexStat{{Name: "i", HistoryDays: 8, SizeBytes: unusedIndexBytes, IdxScan: 1}}}},
-		{"index.duplicate", &Snapshot{Indexes: []IndexStat{{Name: "a", TableName: "t", DefHash: "x"}, {Name: "b", TableName: "t", DefHash: "x"}}}, &Snapshot{Indexes: []IndexStat{{Name: "a", TableName: "t", DefHash: "x"}}}},
-		{"index.redundant_prefix", &Snapshot{Indexes: []IndexStat{{Name: "a", TableName: "t", IndexDef: "CREATE INDEX ON t (a)"}, {Name: "b", TableName: "t", IndexDef: "CREATE INDEX ON t (a,b)"}}}, &Snapshot{Indexes: []IndexStat{{Name: "a", TableName: "t", IndexDef: "not parseable"}, {Name: "b", TableName: "t", IndexDef: "not parseable"}}}},
+		{"index.duplicate", &Snapshot{Indexes: []IndexStat{{Name: "a", IsValid: true, TableName: "t", DefHash: "x"}, {Name: "b", IsValid: true, TableName: "t", DefHash: "x"}}}, &Snapshot{Indexes: []IndexStat{{Name: "a", IsValid: true, TableName: "t", DefHash: "x"}}}},
+		{"index.redundant_prefix", &Snapshot{Indexes: []IndexStat{{Name: "a", IsValid: true, TableName: "t", IndexDef: "CREATE INDEX ON t (a)"}, {Name: "b", IsValid: true, TableName: "t", IndexDef: "CREATE INDEX ON t (a,b)"}}}, &Snapshot{Indexes: []IndexStat{{Name: "a", IsValid: true, TableName: "t", IndexDef: "not parseable"}, {Name: "b", IsValid: true, TableName: "t", IndexDef: "not parseable"}}}},
 		{"index.invalid", &Snapshot{Indexes: []IndexStat{{Name: "i", IsValid: false}}}, &Snapshot{Indexes: []IndexStat{{Name: "i", IsValid: true}}}},
 		{"index.bloat_high", &Snapshot{Bloat: []BloatStat{{Name: "i", Kind: "index", Ratio: .41, SizeBytes: indexBloatBytes + 1}}}, &Snapshot{Bloat: []BloatStat{{Name: "i", Kind: "index", Ratio: .4, SizeBytes: indexBloatBytes + 1}}}},
 		{"index.divergence", &Snapshot{Facts: ownIndexDefs("x"), Siblings: []SiblingInfo{{IndexHashes: map[string]string{indexHashKey("app", "public.other"): "y"}}}}, &Snapshot{Facts: ownIndexDefs("x"), Siblings: []SiblingInfo{{IndexHashes: map[string]string{indexHashKey("app", "public.i"): "x"}}}}},
@@ -68,12 +68,12 @@ func TestRule_BloatKindsDoNotCross(t *testing.T) {
 // in two databases, or under two access methods, is not a duplicate.
 func TestRule_IndexDuplicateStaysWithinDatabaseAndMethod(t *testing.T) {
 	s := &Snapshot{Indexes: []IndexStat{
-		{Datname: "app1", Name: "public.a", TableName: "public.t", DefHash: "x", IndexDef: "CREATE INDEX a ON public.t USING btree (c)"},
-		{Datname: "app2", Name: "public.a", TableName: "public.t", DefHash: "x", IndexDef: "CREATE INDEX a ON public.t USING btree (c)"},
-		{Datname: "app1", Name: "public.g", TableName: "public.t", DefHash: "x", IndexDef: "CREATE INDEX g ON public.t USING gin (c)"},
+		{Datname: "app1", Name: "public.a", IsValid: true, TableName: "public.t", DefHash: "x", IndexDef: "CREATE INDEX a ON public.t USING btree (c)"},
+		{Datname: "app2", Name: "public.a", IsValid: true, TableName: "public.t", DefHash: "x", IndexDef: "CREATE INDEX a ON public.t USING btree (c)"},
+		{Datname: "app1", Name: "public.g", IsValid: true, TableName: "public.t", DefHash: "x", IndexDef: "CREATE INDEX g ON public.t USING gin (c)"},
 	}}
 	require.Empty(t, relationRuleByID(t, "index.duplicate").Evaluate(s))
-	s.Indexes = append(s.Indexes, IndexStat{Datname: "app1", Name: "public.b", TableName: "public.t", DefHash: "x", IndexDef: "CREATE INDEX b ON public.t USING btree (c)"})
+	s.Indexes = append(s.Indexes, IndexStat{Datname: "app1", Name: "public.b", IsValid: true, TableName: "public.t", DefHash: "x", IndexDef: "CREATE INDEX b ON public.t USING btree (c)"})
 	f := relationRuleByID(t, "index.duplicate").Evaluate(s)
 	require.Len(t, f, 1)
 	require.Equal(t, "app1", f[0].Datname)
@@ -86,7 +86,7 @@ func TestRule_IndexDuplicateStaysWithinDatabaseAndMethod(t *testing.T) {
 // unique twin of a plain index still is.
 func TestRule_IndexDuplicateKeepsPartialAndInclude(t *testing.T) {
 	idx := func(name, def string) IndexStat {
-		return IndexStat{Datname: "db", Name: "public." + name, TableName: "public.t", DefHash: "x", IndexDef: def}
+		return IndexStat{Datname: "db", Name: "public." + name, IsValid: true, TableName: "public.t", DefHash: "x", IndexDef: def}
 	}
 	for _, pair := range [][2]string{
 		{"CREATE UNIQUE INDEX p ON public.t USING btree (c) WHERE is_default", "CREATE INDEX f ON public.t USING btree (c)"},
@@ -108,18 +108,18 @@ func TestRule_IndexDuplicateKeepsPartialAndInclude(t *testing.T) {
 // non-btree index is not made redundant by a longer one.
 func TestRule_RedundantPrefixNeedsBtreeAndSamePredicate(t *testing.T) {
 	partial := &Snapshot{Indexes: []IndexStat{
-		{Name: "public.a", TableName: "public.t", IndexDef: "CREATE INDEX a ON public.t USING btree (a) WHERE (b > 0)"},
-		{Name: "public.ab", TableName: "public.t", IndexDef: "CREATE INDEX ab ON public.t USING btree (a, b)"},
+		{Name: "public.a", IsValid: true, TableName: "public.t", IndexDef: "CREATE INDEX a ON public.t USING btree (a) WHERE (b > 0)"},
+		{Name: "public.ab", IsValid: true, TableName: "public.t", IndexDef: "CREATE INDEX ab ON public.t USING btree (a, b)"},
 	}}
 	require.Empty(t, relationRuleByID(t, "index.redundant_prefix").Evaluate(partial))
 	gin := &Snapshot{Indexes: []IndexStat{
-		{Name: "public.a", TableName: "public.t", IndexDef: "CREATE INDEX a ON public.t USING gin (a)"},
-		{Name: "public.ab", TableName: "public.t", IndexDef: "CREATE INDEX ab ON public.t USING gin (a, b)"},
+		{Name: "public.a", IsValid: true, TableName: "public.t", IndexDef: "CREATE INDEX a ON public.t USING gin (a)"},
+		{Name: "public.ab", IsValid: true, TableName: "public.t", IndexDef: "CREATE INDEX ab ON public.t USING gin (a, b)"},
 	}}
 	require.Empty(t, relationRuleByID(t, "index.redundant_prefix").Evaluate(gin))
 	btree := &Snapshot{Indexes: []IndexStat{
-		{Name: "public.a", TableName: "public.t", IndexDef: "CREATE INDEX a ON public.t USING btree (a)"},
-		{Name: "public.ab", TableName: "public.t", IndexDef: "CREATE INDEX ab ON public.t USING btree (a, b)"},
+		{Name: "public.a", IsValid: true, TableName: "public.t", IndexDef: "CREATE INDEX a ON public.t USING btree (a)"},
+		{Name: "public.ab", IsValid: true, TableName: "public.t", IndexDef: "CREATE INDEX ab ON public.t USING btree (a, b)"},
 	}}
 	require.NotEmpty(t, relationRuleByID(t, "index.redundant_prefix").Evaluate(btree))
 }
@@ -177,7 +177,7 @@ func TestRule_IndexDivergenceComparesThisInstance(t *testing.T) {
 func makeDeadTables(n int) []TableStat {
 	out := make([]TableStat, n)
 	for i := range out {
-		out[i] = TableStat{Name: uuid.NewString(), NLiveTup: 100, NDeadTup: 30}
+		out[i] = TableStat{Name: uuid.NewString(), NLiveTup: 1000, NDeadTup: 300}
 	}
 	return out
 }
@@ -189,15 +189,15 @@ func TestRule_index_unused_DegradesWithShortHistory(t *testing.T) {
 	assertRuleContract(t, relationRuleByID(t, "index.unused"), s)
 }
 func TestRule_index_redundant_prefix_ParsesExpressionIndex(t *testing.T) {
-	s := &Snapshot{Indexes: []IndexStat{{Name: "a", TableName: "t", IndexDef: "CREATE INDEX ON t (lower(a, 'x'))"}, {Name: "b", TableName: "t", IndexDef: "CREATE INDEX ON t (lower(a, 'x'), b)"}}}
+	s := &Snapshot{Indexes: []IndexStat{{Name: "a", IsValid: true, TableName: "t", IndexDef: "CREATE INDEX ON t (lower(a, 'x'))"}, {Name: "b", IsValid: true, TableName: "t", IndexDef: "CREATE INDEX ON t (lower(a, 'x'), b)"}}}
 	require.NotEmpty(t, relationRuleByID(t, "index.redundant_prefix").Evaluate(s))
 }
 func TestRule_index_redundant_prefix_SkipsUnparseable(t *testing.T) {
-	s := &Snapshot{Indexes: []IndexStat{{Name: "a", TableName: "t", IndexDef: "broken"}, {Name: "b", TableName: "t", IndexDef: "broken"}}}
+	s := &Snapshot{Indexes: []IndexStat{{Name: "a", IsValid: true, TableName: "t", IndexDef: "broken"}, {Name: "b", IsValid: true, TableName: "t", IndexDef: "broken"}}}
 	require.Empty(t, relationRuleByID(t, "index.redundant_prefix").Evaluate(s))
 }
 func TestRule_index_duplicate_NamesBothIndexes(t *testing.T) {
-	s := &Snapshot{Indexes: []IndexStat{{Name: "a", TableName: "t", DefHash: "x"}, {Name: "b", TableName: "t", DefHash: "x"}}}
+	s := &Snapshot{Indexes: []IndexStat{{Name: "a", IsValid: true, TableName: "t", DefHash: "x"}, {Name: "b", IsValid: true, TableName: "t", DefHash: "x"}}}
 	f := relationRuleByID(t, "index.duplicate").Evaluate(s)
 	require.Len(t, f, 1)
 	require.Contains(t, f[0].Detail, "a")
@@ -210,4 +210,54 @@ func TestPackB_AllRulesSatisfyContract(t *testing.T) {
 			assertRuleContract(t, r, s)
 		}
 	}
+}
+
+// An invalid index serves no query: no valid one is redundant or a duplicate
+// because of it. The INCLUDE columns of the short index must be in the long one.
+func TestRule_RedundantAndDuplicateNeedAUsableTwin(t *testing.T) {
+	idx := func(name, def string, valid bool) IndexStat {
+		return IndexStat{Datname: "db", Name: "public." + name, TableName: "public.t", DefHash: "x", IndexDef: def, IsValid: valid}
+	}
+	redundant := func(short, long IndexStat) []Finding {
+		return relationRuleByID(t, "index.redundant_prefix").Evaluate(&Snapshot{Indexes: []IndexStat{short, long}})
+	}
+	a := idx("a", "CREATE INDEX a ON public.t USING btree (a)", true)
+	require.Empty(t, redundant(a, idx("ab", "CREATE INDEX ab ON public.t USING btree (a, b)", false)))
+	require.Empty(t, relationRuleByID(t, "index.duplicate").Evaluate(&Snapshot{Indexes: []IndexStat{a, idx("a2", "CREATE INDEX a2 ON public.t USING btree (a)", false)}}))
+
+	covering := idx("a", "CREATE INDEX a ON public.t USING btree (a) INCLUDE (c)", true)
+	require.Empty(t, redundant(covering, idx("ab", "CREATE INDEX ab ON public.t USING btree (a, b)", true)))
+	require.Len(t, redundant(covering, idx("ab", "CREATE INDEX ab ON public.t USING btree (a, b) INCLUDE (d, c)", true)), 1)
+	require.Len(t, redundant(covering, idx("ac", "CREATE INDEX ac ON public.t USING btree (a, c)", true)), 1)
+}
+
+// An index absent from a partial list, or from a database the sibling does not
+// report, is not known to be missing there.
+func TestRule_IndexDivergenceNeedsACompleteList(t *testing.T) {
+	sib := SiblingInfo{InstanceID: uuid.New(), IndexHashes: map[string]string{indexHashKey("app", "public.other"): "y"}, IndexesPartial: map[string]bool{"app": true}}
+	s := &Snapshot{Facts: ownIndexDefs("x"), Siblings: []SiblingInfo{sib}}
+	require.Empty(t, relationRuleByID(t, "index.divergence").Evaluate(s))
+	s.Siblings[0].IndexesPartial = nil
+	require.Len(t, relationRuleByID(t, "index.divergence").Evaluate(s), 1)
+	s.Siblings[0].IndexHashes = map[string]string{indexHashKey("other_db", "public.other"): "y"}
+	require.Empty(t, relationRuleByID(t, "index.divergence").Evaluate(s))
+}
+
+// A table whose rows are all dead is the worst case, not an unknown one.
+func TestRule_DeadTuplesOfAnEmptyTable(t *testing.T) {
+	f := relationRuleByID(t, "table.dead_tuples_high").Evaluate(&Snapshot{Tables: []TableStat{{Name: "public.queue", NDeadTup: 500000}, {Name: "public.small", NDeadTup: 50}}})
+	require.Len(t, f, 1)
+	require.Equal(t, "public.queue", f[0].ObjectName)
+	require.Equal(t, "dead/live tuple ratio is 100.0%", f[0].Detail)
+}
+
+// Small tables below autovacuum's own trigger wait for no worker.
+func TestRule_VacuumStarvationCountsTablesDueForVacuum(t *testing.T) {
+	s := &Snapshot{Metrics: map[string]map[string]float64{"pg_vacuum_jobs_running": {"": 3}}, Settings: map[string]string{"autovacuum_max_workers": "3"}}
+	for i := 0; i < 20; i++ {
+		s.Tables = append(s.Tables, TableStat{Name: "public.small", NLiveTup: 10, NDeadTup: 20})
+	}
+	require.Empty(t, relationRuleByID(t, "vacuum.starvation").Evaluate(s))
+	s.Settings["autovacuum_vacuum_threshold"] = "10"
+	require.Len(t, relationRuleByID(t, "vacuum.starvation").Evaluate(s), 1)
 }

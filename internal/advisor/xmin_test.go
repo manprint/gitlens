@@ -54,6 +54,9 @@ func TestRule_txn_long_running_NamesAPreparedHolderWithoutSeconds(t *testing.T) 
 	require.Equal(t, "orders import", holder["identity"])
 	require.NotContains(t, holder, "age_seconds")
 	require.Contains(t, f[0].Detail, "prepared transaction with gid orders import")
+	require.True(t, strings.HasSuffix(f[0].Detail, "; the oldest xmin holder is the prepared transaction with gid orders import, 7 transaction IDs old"), f[0].Detail)
+	_, italian, _ := f[0].Message.Render("it")
+	require.Contains(t, italian, "la transazione preparata con gid orders import", "every language names the holder")
 }
 
 // Without a fresh holder the finding is what it was: no holder is invented.

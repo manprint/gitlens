@@ -1314,10 +1314,17 @@ How the rules read the collected data:
   a table, so no collector currently produces an index bloat row:
   `index.bloat_high` cannot fire.
 - `config.drift` opens one finding per setting that differs between cluster
-  members. It ignores the settings expected to differ (`data_directory`,
-  `hot_standby`, `listen_addresses`, `port`, `primary_conninfo`,
-  `primary_slot_name`, `synchronous_standby_names`, and internal settings) —
-  the same list the settings-drift view hides.
+  members. The agent reports a fixed list of settings and every other setting
+  that is not at its built-in default, so a member that does not report a
+  setting another member changed counts with that default (same major version,
+  and an agent with at least the same permission tier). The rule ignores the
+  settings expected to differ: where an instance lives (`data_directory`,
+  `config_file`, `hba_file`, `ident_file`, `external_pid_file`, `port`,
+  `listen_addresses`, `cluster_name`), how a standby follows and recovers
+  (`hot_standby`, `primary_conninfo`, `primary_slot_name`,
+  `synchronous_standby_names`, `restore_command`, `archive_cleanup_command`,
+  `recovery_end_command`, `recovery_min_apply_delay`, `recovery_target*`), and
+  internal settings — the same list the settings-drift view hides.
 - The archive and backup rules are cluster-wide. A standby archives only with
   `archive_mode=always`; a standby whose cluster archives is covered; and a
   cluster-wide finding is raised once, on the primary when the primary is
@@ -1343,18 +1350,18 @@ How the rules read the collected data:
 | `query.temp_bytes_high` | warning | A query writes unusually large temporary volumes per call. |
 | `query.cache_miss_high` | info | A high-volume query has an excessive shared-buffer read ratio. |
 | `index.unused` | warning | A large index, neither primary key nor unique, has no recorded scan within its observation window (`window.unused_index`, seven days by default). |
-| `index.duplicate` | warning | Multiple indexes share the same definition on one table. |
-| `index.redundant_prefix` | info | A shorter non-unique index is a prefix of another index. |
+| `index.duplicate` | warning | Multiple valid indexes share the same definition on one table. |
+| `index.redundant_prefix` | info | A shorter non-unique btree index is a prefix of another valid one that also holds its `INCLUDE` columns. |
 | `index.invalid` | critical | An invalid index is still present and maintained on writes. |
 | `index.bloat_high` | warning | An index exceeds the configured bloat ratio and size thresholds (no index bloat source exists yet; see above). |
-| `index.divergence` | warning | An index definition is absent from a sibling cluster member. |
+| `index.divergence` | warning | An index definition is absent from a sibling cluster member that lists every index of that database, or differs there. |
 | `table.dead_tuples_high` | warning | Dead tuples exceed the ratio and count thresholds. |
 | `table.never_autovacuumed` | warning | A large table has no recorded vacuum or autovacuum. |
 | `table.autoanalyze_stale` | info | Table modifications since the last analyze exceed 20% of the rows and the autovacuum trigger `autovacuum_analyze_threshold` + `autovacuum_analyze_scale_factor` × rows (50 + 10% by default; per-table storage parameters are not read). |
 | `table.wraparound_risk` | critical | A relation's frozen transaction ID age is dangerously high. |
 | `table.bloat_high` | warning | A table exceeds the configured bloat ratio and size thresholds. |
 | `table.seq_scan_heavy` | info | A large table is dominated by sequential scans and may need review. |
-| `vacuum.starvation` | critical | Too many bloated tables coincide with all autovacuum workers being busy. |
+| `vacuum.starvation` | critical | More than ten tables are past the autovacuum trigger (`autovacuum_vacuum_threshold` + `autovacuum_vacuum_scale_factor` × rows; per-table storage parameters are not read) and past 20% dead rows while all autovacuum workers are busy. |
 | `vacuum.disabled` | critical | Autovacuum is disabled. |
 | `config.work_mem_oversized` | warning | The work_mem and connection budget can exceed usable memory. |
 | `config.work_mem_low` | info | work_mem is low while queries are writing temporary data. |

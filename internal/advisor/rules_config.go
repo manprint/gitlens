@@ -2,8 +2,6 @@ package advisor
 
 import (
 	"fmt"
-	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -32,22 +30,6 @@ const (
 	// as a backup strategy.
 	basebackupMaxAge = 30 * 24 * time.Hour
 )
-
-// DriftExcludedSettings are settings expected to differ between members of
-// one cluster. The settings-drift API and the config.drift rule share the
-// list: the rule used to exclude only three of them and reported, as drift,
-// differences the drift view deliberately hides.
-var DriftExcludedSettings = []string{
-	"data_directory", "hot_standby", "listen_addresses", "port",
-	"primary_conninfo", "primary_slot_name", "synchronous_standby_names",
-}
-
-// SettingDriftExcluded reports whether a difference in a setting between
-// cluster members is expected rather than drift. Internal settings are fixed
-// at build or initdb time or report server state (in_hot_standby).
-func SettingDriftExcluded(name, context string) bool {
-	return context == "internal" || slices.Contains(DriftExcludedSettings, name)
-}
 
 // archiveMode is the archive_mode setting ("off", "on", "always"), or ""
 // before the settings have been collected.
@@ -302,21 +284,17 @@ func init() {
 		// used to stop at the first difference of a random map walk, so
 		// its subject changed from pass to pass and muting it hid every
 		// other difference too.
-		keys := make([]string, 0, len(s.Settings))
-		for k := range s.Settings {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
 		var out []Finding
-		for _, k := range keys {
-			if SettingDriftExcluded(k, s.SettingContexts[k]) {
+		for _, d := range SettingDrift(settingsMembers(s)) {
+			k := d.Name
+			v, known := d.Values[0]
+			if !known {
 				continue
 			}
-			v := s.Settings[k]
 			others := map[string]string{}
 			var names []string
-			for _, sib := range s.Siblings {
-				if other, ok := sib.Settings[k]; ok && other != v && !SettingDriftExcluded(k, sib.SettingContexts[k]) {
+			for i, sib := range s.Siblings {
+				if other, ok := d.Values[i+1]; ok && other != v {
 					others[sib.InstanceID.String()] = other
 					names = append(names, fmt.Sprintf("%q on %s", other, sib.InstanceID))
 				}

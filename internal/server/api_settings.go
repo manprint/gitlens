@@ -121,7 +121,8 @@ func (a *API) handleSettingsDrift(w http.ResponseWriter, r *http.Request) {
 			SELECT instance_id, max(last_seen) AS ts FROM object_facts
 			WHERE cluster_id=$1 AND kind='setting' GROUP BY instance_id
 		)
-		SELECT f.key, f.value_text, i.instance_id::text, i.role, COALESCE(f.labels->>'context', '')
+		SELECT f.key, f.value_text, i.instance_id::text, i.role, COALESCE(f.labels->>'context', ''),
+			i.pg_version, i.perm_tier, f.labels->>'`+advisor.DefaultValueLabel+`'
 		FROM object_facts f
 		JOIN latest l ON l.instance_id=f.instance_id
 		JOIN instances i ON i.instance_id=f.instance_id
@@ -133,47 +134,48 @@ func (a *API) handleSettingsDrift(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rows.Close()
-	grouped := map[string][]driftValue{}
+	var members []advisor.SettingsMember
+	var ids []driftValue
+	index := map[string]int{}
 	for rows.Next() {
-		var name, context string
+		var name, instance, role, tier string
+		var version int
 		var value *string
-		var instance string
-		var role string
-		if err := rows.Scan(&name, &value, &instance, &role, &context); err != nil {
+		var setting advisor.SettingValue
+		if err := rows.Scan(&name, &value, &instance, &role, &setting.Context, &version, &tier, &setting.Default); err != nil {
 			writeError(w, http.StatusInternalServerError, "settings drift scan failed", err.Error())
 			return
 		}
-		if advisor.SettingDriftExcluded(name, context) {
-			continue
+		i, seen := index[instance]
+		if !seen {
+			i = len(members)
+			index[instance] = i
+			ids = append(ids, driftValue{InstanceID: instance, Role: role})
+			m := advisor.SettingsMember{Version: pgtype.PGVersion(version), Settings: map[string]advisor.SettingValue{}}
+			if parsed, err := pgtype.ParsePermTier(tier); err == nil {
+				m.Tier = parsed
+			}
+			members = append(members, m)
 		}
-		text := ""
 		if value != nil {
-			text = *value
+			setting.Value = *value
 		}
-		grouped[name] = append(grouped[name], driftValue{InstanceID: instance, Role: role, Value: text})
+		members[i].Settings[name] = setting
 	}
 	if err := rows.Err(); err != nil {
 		writeError(w, http.StatusInternalServerError, "settings drift rows failed", err.Error())
 		return
 	}
-	for name, values := range grouped {
-		if len(values) < 2 || allDriftValuesEqual(values) {
-			continue
+	for _, d := range advisor.SettingDrift(members) {
+		entry := driftEntry{Name: d.Name}
+		for i, member := range ids {
+			if value, ok := d.Values[i]; ok {
+				member.Value = value
+				entry.Values = append(entry.Values, member)
+			}
 		}
-		response = append(response, driftEntry{Name: name, Values: values})
+		sort.Slice(entry.Values, func(i, j int) bool { return entry.Values[i].InstanceID < entry.Values[j].InstanceID })
+		response = append(response, entry)
 	}
-	sort.Slice(response, func(i, j int) bool { return response[i].Name < response[j].Name })
 	writeJSON(w, http.StatusOK, response)
-}
-
-func allDriftValuesEqual(values []driftValue) bool {
-	if len(values) == 0 {
-		return true
-	}
-	for _, value := range values[1:] {
-		if value.Value != values[0].Value {
-			return false
-		}
-	}
-	return true
 }

@@ -33,5 +33,7 @@
   "advisor.txn.wraparound_risk.remediation": "Run maintenance immediately and resolve vacuum starvation",
   "advisor.txn.multixact_wraparound_risk.title": "Multixact ID wraparound risk",
   "advisor.txn.multixact_wraparound_risk.detail": "The oldest multixact ID in a database is {observed} multixacts old ({metric}, above {threshold}). PostgreSQL stops creating multixacts near 2 billion.",
-  "advisor.txn.multixact_wraparound_risk.remediation": "Run VACUUM (FREEZE) on the tables with the oldest relminmxid, and check what blocks autovacuum (long transactions, prepared transactions, replication slots)."
+  "advisor.txn.multixact_wraparound_risk.remediation": "Run VACUUM (FREEZE) on the tables with the oldest relminmxid, and check what blocks autovacuum (long transactions, prepared transactions, replication slots).",
+  "advisor.xmin_holder.title": "Oldest xmin holder",
+  "advisor.xmin_holder.detail": "; the oldest xmin holder is the {holderKind, select, session {session with pid} slot {replication slot} standby {standby with application_name} prepared {prepared transaction with gid} other {{holderKind}}} {identity}, {ageXids} transaction IDs old"
 }

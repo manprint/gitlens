@@ -192,3 +192,19 @@ func TestRule_index_unused_ExclusionsComeBeforeTheShortHistory(t *testing.T) {
 	require.Len(t, f, 1)
 	require.Equal(t, StateDegraded, f[0].State)
 }
+
+// A primary with no sibling and no standby streaming from it runs every scan
+// there is: nothing is unknown.
+func TestRule_index_unused_StandaloneHasNoUnknownStandby(t *testing.T) {
+	s := unusedSnapshot(IndexStat{HistoryDays: 8})
+	s.Role, s.Replication = pgtype.RolePrimary, &ReplicationInfo{}
+	f := evaluateUnused(t, s)
+	require.Len(t, f, 1)
+	require.Equal(t, StateOpen, f[0].State)
+	require.Empty(t, f[0].DegradedReason)
+
+	for _, repl := range []ReplicationInfo{{Standbys: 1}, {ActivePhysicalSlots: 1}} {
+		s.Replication = &repl
+		require.Equal(t, StateDegraded, evaluateUnused(t, s)[0].State, "a standby pglens does not monitor may scan it")
+	}
+}

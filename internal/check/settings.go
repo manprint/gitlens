@@ -129,13 +129,18 @@ FROM pg_settings`)
 		if connectionSource(s.source) {
 			continue
 		}
-		valueText := redactSetting(s.name, s.setting)
+		labels := map[string]string{
+			"unit": s.unit, "source": s.source, "vartype": s.vartype,
+			"context": s.context, "pending_restart": strconv.FormatBool(s.pendingRestart),
+		}
+		// A setting outside the list is here because it is not at its default.
+		// The default tells the server what the members of the cluster that do
+		// not report the setting run with.
+		if !curated {
+			labels["boot_val"] = redactSetting(s.name, s.bootVal)
+		}
 		result.Facts = append(result.Facts, Fact{
-			Kind: "setting", Key: s.name, ValueText: valueText,
-			Labels: map[string]string{
-				"unit": s.unit, "source": s.source, "vartype": s.vartype,
-				"context": s.context, "pending_restart": strconv.FormatBool(s.pendingRestart),
-			},
+			Kind: "setting", Key: s.name, ValueText: redactSetting(s.name, s.setting), Labels: labels,
 		})
 		// -1 (and other negatives) means "disabled" or "use another
 		// setting", never a size or a duration.
@@ -235,12 +240,16 @@ func redactSetting(name, value string) string {
 		// A setting of an extension or an application. One that is not a number
 		// or a switch and says it is a secret, by its name or in its value, is
 		// one: databases keep API keys in settings such as app.jwt_secret.
-		if redact.MayHoldCredential(name+" = '"+value+"'") && !plainSetting(value) {
+		if (redact.MayHoldCredential(name+" = '"+value+"'") || secretSettingName.MatchString(name)) && !plainSetting(value) {
 			return "[redacted]"
 		}
 	}
 	return value
 }
+
+// secretSettingName matches the names of settings that hold a key or a token,
+// beyond the words redact looks for in any text.
+var secretSettingName = regexp.MustCompile(`(?i)(api|access|private|encryption|signing|master)_?key|token|passphrase|credential`)
 
 // plainSetting reports whether value is a number or a switch.
 func plainSetting(value string) bool {

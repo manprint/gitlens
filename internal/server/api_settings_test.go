@@ -43,10 +43,10 @@ func TestSettingsAPI_InvalidChangedSince(t *testing.T) {
 func TestDriftAPI_ReportsOnlyDifferences(t *testing.T) {
 	first, second := uuid.New(), uuid.New()
 	p := &mockPool{queryResults: []*mockRows{{rows: [][]any{
-		{"work_mem", "4", first.String(), "primary", "user"},
-		{"work_mem", "8", second.String(), "standby", "user"},
-		{"fsync", "on", first.String(), "primary", "user"},
-		{"fsync", "on", second.String(), "standby", "user"},
+		{"work_mem", "4", first.String(), "primary", "user", 180003, "read_only", nil},
+		{"work_mem", "8", second.String(), "standby", "user", 180003, "read_only", nil},
+		{"fsync", "on", first.String(), "primary", "user", 180003, "read_only", nil},
+		{"fsync", "on", second.String(), "standby", "user", 180003, "read_only", nil},
 	}}}}
 	rec := httptest.NewRecorder()
 	settingsRouter(&API{pool: p}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/clusters/7/settings-drift", http.NoBody))
@@ -61,9 +61,9 @@ func TestDriftAPI_ExcludesPerInstanceSettings(t *testing.T) {
 	first, second := uuid.New(), uuid.New()
 	var rows [][]any
 	for _, name := range advisor.DriftExcludedSettings {
-		rows = append(rows, []any{name, "a", first.String(), "primary", "postmaster"}, []any{name, "b", second.String(), "standby", "postmaster"})
+		rows = append(rows, []any{name, "a", first.String(), "primary", "postmaster", 180003, "read_only", nil}, []any{name, "b", second.String(), "standby", "postmaster", 180003, "read_only", nil})
 	}
-	rows = append(rows, []any{"in_hot_standby", "off", first.String(), "primary", "internal"}, []any{"in_hot_standby", "on", second.String(), "standby", "internal"})
+	rows = append(rows, []any{"in_hot_standby", "off", first.String(), "primary", "internal", 180003, "read_only", nil}, []any{"in_hot_standby", "on", second.String(), "standby", "internal", 180003, "read_only", nil})
 	p := &mockPool{queryResults: []*mockRows{{rows: rows}}}
 	rec := httptest.NewRecorder()
 	settingsRouter(&API{pool: p}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/clusters/7/settings-drift", http.NoBody))
@@ -75,7 +75,7 @@ func TestDriftAPI_ExcludesPerInstanceSettings(t *testing.T) {
 
 func TestDriftAPI_SingleInstanceClusterReturnsEmpty(t *testing.T) {
 	id := uuid.New()
-	p := &mockPool{queryResults: []*mockRows{{rows: [][]any{{"work_mem", "4", id.String(), "primary", "user"}}}}}
+	p := &mockPool{queryResults: []*mockRows{{rows: [][]any{{"work_mem", "4", id.String(), "primary", "user", 180003, "read_only", nil}}}}}
 	rec := httptest.NewRecorder()
 	settingsRouter(&API{pool: p}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/clusters/7/settings-drift", http.NoBody))
 	var response []driftEntry

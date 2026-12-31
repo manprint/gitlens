@@ -33,6 +33,15 @@ func TestSettings_EmitsNonDefaultOutsideAllowlist(t *testing.T) {
 	r := scrapeSettingsForTest(t, []any{"custom_setting", "42", "", "configuration file", "1", "1", false, "integer", "user", "custom"})
 	require.Len(t, r.Facts, 1)
 	require.Equal(t, "custom_setting", r.Facts[0].Key)
+	require.Equal(t, "1", r.Facts[0].Labels["boot_val"], "the default tells what a member that does not report the setting runs with")
+
+	r = scrapeSettingsForTest(t,
+		[]any{"app.api_key", "s3cr3t-now", "", "configuration file", "s3cr3t-before", "x", false, "string", "user", "custom"},
+		[]any{"work_mem", "8192", "kB", "configuration file", "4096", "8192", false, "integer", "user", "memory"},
+	)
+	require.Len(t, r.Facts, 2)
+	require.Equal(t, "[redacted]", r.Facts[0].Labels["boot_val"])
+	require.NotContains(t, r.Facts[1].Labels, "boot_val", "a listed setting is always reported")
 }
 
 // Values the agent's session, its client or its role set describe pglens's
@@ -124,6 +133,8 @@ func TestSettings_SecretForms(t *testing.T) {
 		redactConninfo("postgresql://rep:abc@p/db?sslpassword=x&oauth_client_secret=y&sslmode=require"))
 
 	require.Equal(t, "[redacted]", redactSetting("app.jwt_secret", "0f3c9a77"))
+	require.Equal(t, "[redacted]", redactSetting("app.openai_api_key", "sk-1234"))
+	require.Equal(t, "[redacted]", redactSetting("app.authToken", "abcd"))
 	require.Equal(t, "[redacted]", redactSetting("app.dsn", "postgres://u:p@h/db"))
 	for name, value := range map[string]string{
 		"credcheck.password_min_length": "8", "credcheck.password_contain_username": "on",

@@ -29,6 +29,8 @@ func TestSnapshot_MetricMissingReturnsFalse(t *testing.T) {
 	require.False(t, ok)
 }
 
+func snapshotIntPtr(v int) *int { return &v }
+
 func snapshotStringPtr(value string) *string { return &value }
 
 func TestLoadSnapshot_PopulatesBoundedSections(t *testing.T) {
@@ -95,14 +97,14 @@ func TestLoadSnapshot_PopulatesBoundedSections(t *testing.T) {
 		WillReturnRows(pgxmock.NewRows([]string{"queryid", "mean"}).AddRow(int64(7), 4.5))
 	siblingSeen := now.Add(-time.Minute)
 	mock.ExpectQuery(regexp.QuoteMeta("SELECT i.instance_id, i.role, f.kind, f.key")).WithArgs(int64(42), instanceID, now.Add(-time.Hour)).
-		WillReturnRows(pgxmock.NewRows([]string{"instance_id", "role", "kind", "key", "value_text", "def_hash", "context", "last_idx_scan", "datname", "last_seen"}).
-			AddRow(siblingID, snapshotStringPtr("standby"), snapshotStringPtr("setting"), snapshotStringPtr("work_mem"), snapshotStringPtr("8192"), snapshotStringPtr(""), snapshotStringPtr("user"), snapshotStringPtr(""), snapshotStringPtr(""), &siblingSeen).
-			AddRow(siblingID, snapshotStringPtr("standby"), snapshotStringPtr("setting"), snapshotStringPtr("stale_setting"), snapshotStringPtr("x"), snapshotStringPtr(""), snapshotStringPtr("user"), snapshotStringPtr(""), snapshotStringPtr(""), snapshotTimePtr(now.Add(-3*time.Hour))).
-			AddRow(siblingID, snapshotStringPtr("standby"), snapshotStringPtr("index_def"), snapshotStringPtr("public.orders_customer_idx"), snapshotStringPtr(""), snapshotStringPtr("hash-sibling"), snapshotStringPtr(""), snapshotStringPtr(""), snapshotStringPtr("app"), &siblingSeen).
-			AddRow(siblingID, snapshotStringPtr("standby"), snapshotStringPtr("index_def"), snapshotStringPtr("public.orders_label_idx"), snapshotStringPtr(""), snapshotStringPtr("hash-label"), snapshotStringPtr(""), snapshotStringPtr("2026-08-29T09:00:00Z"), snapshotStringPtr("app"), &siblingSeen).
-			AddRow(siblingID, snapshotStringPtr("standby"), snapshotStringPtr("index_def"), snapshotStringPtr("public.orders_old_label_idx"), snapshotStringPtr(""), snapshotStringPtr("hash-old-label"), snapshotStringPtr(""), snapshotStringPtr("2026-08-01T09:00:00Z"), snapshotStringPtr("app"), &siblingSeen).
-			AddRow(siblingID, snapshotStringPtr("standby"), snapshotStringPtr("backup"), snapshotStringPtr("basebackup_running"), snapshotStringPtr("1"), snapshotStringPtr(""), snapshotStringPtr(""), snapshotStringPtr(""), snapshotStringPtr(""), &siblingSeen).
-			AddRow(uuid.New(), snapshotStringPtr("standby"), nil, nil, snapshotStringPtr(""), snapshotStringPtr(""), snapshotStringPtr(""), snapshotStringPtr(""), nil, nil))
+		WillReturnRows(pgxmock.NewRows([]string{"instance_id", "role", "kind", "key", "value_text", "def_hash", "context", "last_idx_scan", "datname", "last_seen", "pg_version", "perm_tier", "boot_val"}).
+			AddRow(siblingID, snapshotStringPtr("standby"), snapshotStringPtr("setting"), snapshotStringPtr("work_mem"), snapshotStringPtr("8192"), snapshotStringPtr(""), snapshotStringPtr("user"), snapshotStringPtr(""), snapshotStringPtr(""), &siblingSeen, snapshotIntPtr(180003), snapshotStringPtr("T1"), snapshotStringPtr("4096")).
+			AddRow(siblingID, snapshotStringPtr("standby"), snapshotStringPtr("setting"), snapshotStringPtr("stale_setting"), snapshotStringPtr("x"), snapshotStringPtr(""), snapshotStringPtr("user"), snapshotStringPtr(""), snapshotStringPtr(""), snapshotTimePtr(now.Add(-3*time.Hour)), snapshotIntPtr(180003), snapshotStringPtr("T1"), (*string)(nil)).
+			AddRow(siblingID, snapshotStringPtr("standby"), snapshotStringPtr("index_def"), snapshotStringPtr("public.orders_customer_idx"), snapshotStringPtr(""), snapshotStringPtr("hash-sibling"), snapshotStringPtr(""), snapshotStringPtr(""), snapshotStringPtr("app"), &siblingSeen, snapshotIntPtr(180003), snapshotStringPtr("T1"), (*string)(nil)).
+			AddRow(siblingID, snapshotStringPtr("standby"), snapshotStringPtr("index_def"), snapshotStringPtr("public.orders_label_idx"), snapshotStringPtr(""), snapshotStringPtr("hash-label"), snapshotStringPtr(""), snapshotStringPtr("2026-08-29T09:00:00Z"), snapshotStringPtr("app"), &siblingSeen, snapshotIntPtr(180003), snapshotStringPtr("T1"), (*string)(nil)).
+			AddRow(siblingID, snapshotStringPtr("standby"), snapshotStringPtr("index_def"), snapshotStringPtr("public.orders_old_label_idx"), snapshotStringPtr(""), snapshotStringPtr("hash-old-label"), snapshotStringPtr(""), snapshotStringPtr("2026-08-01T09:00:00Z"), snapshotStringPtr("app"), &siblingSeen, snapshotIntPtr(180003), snapshotStringPtr("T1"), (*string)(nil)).
+			AddRow(siblingID, snapshotStringPtr("standby"), snapshotStringPtr("backup"), snapshotStringPtr("basebackup_running"), snapshotStringPtr("1"), snapshotStringPtr(""), snapshotStringPtr(""), snapshotStringPtr(""), snapshotStringPtr(""), &siblingSeen, snapshotIntPtr(180003), snapshotStringPtr("T1"), (*string)(nil)).
+			AddRow(uuid.New(), snapshotStringPtr("standby"), nil, nil, snapshotStringPtr(""), snapshotStringPtr(""), snapshotStringPtr(""), snapshotStringPtr(""), nil, nil, snapshotIntPtr(180003), snapshotStringPtr("T1"), (*string)(nil)))
 	// A sibling's scans count within the unused-index window only.
 	mock.ExpectQuery(regexp.QuoteMeta("FROM metrics_indexes m")).WithArgs(int64(42), instanceID, now.Add(-time.Hour), now.Add(-3*24*time.Hour)).
 		WillReturnRows(pgxmock.NewRows([]string{"instance_id", "datname", "schemaname", "indexrelname"}).
@@ -170,6 +172,9 @@ func TestLoadSnapshot_PopulatesBoundedSections(t *testing.T) {
 	require.Equal(t, "8192", sibling.Settings["work_mem"])
 	require.NotContains(t, sibling.Settings, "stale_setting")
 	require.Equal(t, "user", sibling.SettingContexts["work_mem"])
+	require.Equal(t, "4096", sibling.SettingDefaults["work_mem"])
+	require.Equal(t, 18, sibling.PGVersion.Major())
+	require.Equal(t, pgtype.TierExplain, sibling.PermTier)
 	require.Equal(t, "hash-sibling", sibling.IndexHashes[indexHashKey("app", "public.orders_customer_idx")])
 	require.Equal(t, &siblingSeen, sibling.BasebackupSeenAt)
 	// A scan in the sibling's metrics history and a last scan label both count;

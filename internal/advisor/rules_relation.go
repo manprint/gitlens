@@ -1,13 +1,13 @@
 package advisor
 
 import (
-	"fmt"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/manprint/pglens/internal/i18n"
+	"github.com/manprint/pglens/internal/indexadvice"
 	"github.com/manprint/pglens/internal/pgtype"
 )
 
@@ -22,8 +22,12 @@ const (
 	// autovacuum_analyze_threshold and autovacuum_analyze_scale_factor defaults.
 	defaultAnalyzeThreshold   = 50
 	defaultAnalyzeScaleFactor = .1
-	largeTableRows            = 100000
-	wraparoundRelationAge     = 1_000_000_000
+	// defaultVacuumThreshold and defaultVacuumScaleFactor are those of
+	// autovacuum_vacuum_threshold and autovacuum_vacuum_scale_factor.
+	defaultVacuumThreshold   = 50
+	defaultVacuumScaleFactor = .2
+	largeTableRows           = 100000
+	wraparoundRelationAge    = 1_000_000_000
 )
 
 type relationRule struct {
@@ -262,6 +266,44 @@ func standbyScans(s *Snapshot, key string) (scanned, reported bool) {
 	return scanned, reported
 }
 
+// knownStandalone reports whether the instance is a primary that no standby
+// streams from and that has no sibling in its cluster: its own scans are then
+// every scan there is.
+func knownStandalone(s *Snapshot) bool {
+	return len(s.Siblings) == 0 && s.Role == pgtype.RolePrimary &&
+		s.Replication != nil && s.Replication.Standbys == 0 && s.Replication.ActivePhysicalSlots == 0
+}
+
+// coversIncluded reports whether the extended index holds every INCLUDE column
+// of the short one: without them the short index alone serves the index-only
+// scans it was made for. A definition that does not parse covers nothing.
+func coversIncluded(short, extended string) bool {
+	a, err := indexadvice.ParseIndexDef(short)
+	if err != nil {
+		return !strings.Contains(strings.ToLower(indexSuffix(short)), "include")
+	}
+	if len(a.Include) == 0 {
+		return true
+	}
+	b, err := indexadvice.ParseIndexDef(extended)
+	if err != nil {
+		return false
+	}
+	held := map[string]bool{}
+	for _, c := range b.Columns {
+		held[c.Name] = !c.Expr
+	}
+	for _, name := range b.Include {
+		held[name] = true
+	}
+	for _, name := range a.Include {
+		if !held[name] {
+			return false
+		}
+	}
+	return true
+}
+
 func init() {
 	Register(relationRule{id: "index.unused", severity: SeverityWarning, needs: []string{"Indexes"}, eval: func(s *Snapshot) []Finding {
 		// A standby counts only the scans it serves itself, so an index the
@@ -330,7 +372,7 @@ func init() {
 			switch {
 			case scanned:
 				continue
-			case !reported:
+			case !reported && !knownStandalone(s):
 				f.State = StateDegraded
 				f.DegradedReason = "standby scans unknown: no sibling snapshot"
 			}
@@ -347,7 +389,9 @@ func init() {
 		groups := map[string][]IndexStat{}
 		var keys []string
 		for _, i := range s.Indexes {
-			if i.DefHash == "" {
+			// An invalid index is no duplicate to drop in favour of: it serves no
+			// query, and index.invalid reports it.
+			if i.DefHash == "" || !i.IsValid {
 				continue
 			}
 			key := i.Datname + "\x00" + i.TableName + "\x00" + indexMethod(i.IndexDef) + "\x00" + i.DefHash + "\x00" + indexSuffix(i.IndexDef)
@@ -376,11 +420,11 @@ func init() {
 		var out []Finding
 		for a := range s.Indexes {
 			ac, ok := indexColumns(s.Indexes[a].IndexDef)
-			if !ok {
+			if !ok || !s.Indexes[a].IsValid {
 				continue
 			}
 			for b := range s.Indexes {
-				if a == b || s.Indexes[a].Datname != s.Indexes[b].Datname || s.Indexes[a].TableName != s.Indexes[b].TableName || s.Indexes[a].IsUnique {
+				if a == b || s.Indexes[a].Datname != s.Indexes[b].Datname || s.Indexes[a].TableName != s.Indexes[b].TableName || s.Indexes[a].IsUnique || !s.Indexes[b].IsValid {
 					continue
 				}
 				// Only a btree serves the queries on a prefix of its
@@ -393,7 +437,7 @@ func init() {
 					continue
 				}
 				bc, ok := indexColumns(s.Indexes[b].IndexDef)
-				if ok && isPrefix(ac, bc) {
+				if ok && isPrefix(ac, bc) && coversIncluded(s.Indexes[a].IndexDef, s.Indexes[b].IndexDef) {
 					out = append(out, relationFinding("index.redundant_prefix", SeverityInfo, s.Indexes[a].Datname, s.Indexes[a].Name, "", "", "", map[string]any{"prefix": s.Indexes[a].Name, "extended": s.Indexes[b].Name}).say("index.redundant_prefix", i18n.Args{"prefix": s.Indexes[a].Name, "extended": s.Indexes[b].Name}))
 					break
 				}
@@ -438,6 +482,9 @@ func init() {
 				datname, name, _ := strings.Cut(key, "\x00")
 				other, ok := sib.IndexHashes[key]
 				switch {
+				case !ok && !sib.reportsAllIndexes(datname):
+					// The sibling does not monitor the database, or its last scrape
+					// held only part of its indexes: absent there is not absent.
 				case !ok:
 					out = append(out, relationFinding("index.divergence", SeverityWarning, datname, name+"@"+sib.InstanceID.String(), "", "", "", map[string]any{"missing_on": sib.InstanceID.String()}).say("index.divergence", i18n.Args{"absent": true, "name": name, "sibling": sib.InstanceID.String()}))
 				case other != own[key]:
@@ -450,8 +497,13 @@ func init() {
 	Register(relationRule{id: "table.dead_tuples_high", severity: SeverityWarning, needs: []string{"Tables"}, eval: func(s *Snapshot) []Finding {
 		var out []Finding
 		for _, t := range s.Tables {
-			r := t.NDeadTup / t.NLiveTup
-			if t.NLiveTup > 0 && r > deadTupleRatio && t.NDeadTup >= deadTupleLimit {
+			// A table whose rows are all dead has no ratio to its live ones: it
+			// counts as one row dead for each live one.
+			r := 1.0
+			if t.NLiveTup > 0 {
+				r = t.NDeadTup / t.NLiveTup
+			}
+			if r > deadTupleRatio && t.NDeadTup >= deadTupleLimit {
 				out = append(out, relationFinding("table.dead_tuples_high", SeverityWarning, t.Datname, t.Name, "", "", "", map[string]any{"ratio": r, "dead_tuples": t.NDeadTup}).say("table.dead_tuples_high", i18n.Args{"ratio": strconv.FormatFloat(r*100, 'f', 1, 64)}))
 			}
 		}
@@ -517,9 +569,21 @@ func init() {
 	Register(relationRule{id: "vacuum.starvation", severity: SeverityCritical, needs: []string{"Tables", "pg_vacuum_jobs_running", "settings"}, eval: func(s *Snapshot) []Finding {
 		busy, _ := metricValue(s, "pg_vacuum_jobs_running")
 		workers, _ := strconv.ParseFloat(s.Settings["autovacuum_max_workers"], 64)
+		// Autovacuum takes a table once its dead rows exceed
+		// autovacuum_vacuum_threshold + autovacuum_vacuum_scale_factor × rows
+		// (50 + 20% by default). A small table below that waits for no worker,
+		// whatever its ratio.
+		threshold, ok := settingFloat(s, "autovacuum_vacuum_threshold")
+		if !ok {
+			threshold = defaultVacuumThreshold
+		}
+		scale, ok := settingFloat(s, "autovacuum_vacuum_scale_factor")
+		if !ok {
+			scale = defaultVacuumScaleFactor
+		}
 		count := 0
 		for _, t := range s.Tables {
-			if t.NLiveTup > 0 && t.NDeadTup/t.NLiveTup > deadTupleRatio {
+			if t.NDeadTup > threshold+scale*t.NLiveTup && t.NDeadTup > deadTupleRatio*t.NLiveTup {
 				count++
 			}
 		}
@@ -529,11 +593,8 @@ func init() {
 			// A held xmin horizon is what stops the workers from removing the
 			// dead rows, so the finding names the holder when one is known.
 			if holder := xminHolderEvidence(s); holder != nil {
-				args["holder"] = true
-				kind, _ := holder["holder_kind"].(string)
-				args["holderKind"] = kind
-				args["identity"] = fmt.Sprint(holder["identity"])
-				args["ageXids"] = fmt.Sprint(holder["age_xids"])
+				args = xminHolderArgs(holder)
+				args["count"], args["holder"] = count, true
 				evidence["xmin_holder"] = holder
 			}
 			return []Finding{relationFinding("vacuum.starvation", SeverityCritical, "", "vacuum", "", "", "", evidence).say("vacuum.starvation", args)}

@@ -1,6 +1,10 @@
 package advisor
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/manprint/pglens/internal/i18n"
+)
 
 // xminHolderFact is the object_facts kind and key of the oldest xmin holder
 // the activity check reports (see wire.factKinds).
@@ -35,21 +39,11 @@ func xminHolderEvidence(s *Snapshot) map[string]any {
 	return evidence
 }
 
-// withHolderDetail appends the oldest xmin holder to a finding's detail, in
-// words that say what the holder is.
-func withHolderDetail(detail string, holder map[string]any) string {
-	kinds := map[string]string{
-		"session":  "session with pid",
-		"slot":     "replication slot",
-		"standby":  "standby with application_name",
-		"prepared": "prepared transaction with gid",
-	}
+// xminHolderArgs are the catalog arguments that name the holder: what it is,
+// its identity and its age.
+func xminHolderArgs(holder map[string]any) i18n.Args {
 	kind, _ := holder["holder_kind"].(string)
-	label := kinds[kind]
-	if label == "" {
-		label = kind
-	}
-	return fmt.Sprintf("%s; the oldest xmin holder is the %s %v, %v transaction IDs old", detail, label, holder["identity"], holder["age_xids"])
+	return i18n.Args{"holderKind": kind, "identity": fmt.Sprint(holder["identity"]), "ageXids": fmt.Sprint(holder["age_xids"])}
 }
 
 // withXminHolder names the oldest xmin holder in the findings of a rule that
@@ -64,7 +58,7 @@ func withXminHolder(r queryAdvisorRule) queryAdvisorRule {
 			return findings
 		}
 		for i := range findings {
-			findings[i].Detail = withHolderDetail(findings[i].Detail, holder)
+			findings[i] = findings[i].sayMore("xmin_holder", xminHolderArgs(holder))
 			if findings[i].Evidence == nil {
 				findings[i].Evidence = map[string]any{}
 			}
