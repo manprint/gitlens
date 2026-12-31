@@ -106,7 +106,7 @@ test('NOTI-E2E-002 a Google Chat URL stored from the console overrides the envir
     await expect(dialog).toContainText('Remove the stored value of Google Chat?')
     await dialog.getByRole('button', { name: 'Remove stored value' }).click()
     await expect(page.getByTestId('notification-change-result-google_chat')).toHaveText(
-      'Removed. The channel uses the server environment’s URL again.',
+      'Removed. The channel uses the value of the server environment again.',
       { timeout: 30_000 },
     )
     await expect(source).toHaveText('Environment')
