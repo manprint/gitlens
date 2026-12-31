@@ -62,7 +62,7 @@ describe('PlanView', () => {
     expect(screen.getAllByRole('row')[2]).toHaveTextContent('Rows removed by Filter')
   })
 
-  it('UI-QRY-060 scrolls to the operation every time Show in plan is asked', () => {
+  it('UI-QRY-064 scrolls to the operation every time Show in plan is asked', () => {
     vi.useRealTimers()
     const scrolled = vi.fn()
     // jsdom has no layout, so it has no scrollIntoView either.

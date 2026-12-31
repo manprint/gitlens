@@ -64,7 +64,7 @@ const PANELS: Panel[] = [
 // One failed poll used to replace the panel with an error, together with what
 // the operator was typing in it.
 describe('a failed refresh of a settings panel', () => {
-  it.each(PANELS)('UI-SET-070 keeps the $name on screen', async (panel) => {
+  it.each(PANELS)('UI-SET-063 keeps the $name on screen', async (panel) => {
     server.use(ok(panel.operation, panel.body))
     const view = renderWithProviders(panel.element, { route: panel.route })
     await flushNetwork()

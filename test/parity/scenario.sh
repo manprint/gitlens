@@ -66,6 +66,8 @@ cmd_up() {
   fi
   (umask 077 && printf 'Authorization: Bearer %s\n' "$(secret PARITY_TOKEN)" >"$P/auth.hdr" &&
     secret PARITY_TOKEN >"$P/token")
+  # The monitored PostgreSQL is a local image: no registry has it.
+  docker image inspect pglens-pgext:18 >/dev/null 2>&1 || "$ROOT/test/pgext/build.sh"
   "${COMPOSE[@]}" up -d --wait
   (cd "$ROOT" && go build -o "$P/pglens-server" ./cmd/pglens-server && go build -o "$P/pglens-agent" ./cmd/pglens-agent &&
     go build -o "$P/endpoints" ./test/parity/endpoints)

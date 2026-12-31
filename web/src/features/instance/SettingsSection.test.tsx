@@ -103,7 +103,7 @@ describe('SettingsSection', () => {
     expect(screen.getByText('recent_setting')).toBeInTheDocument()
   })
 
-  it('UI-INST-045 the picker replaces the history entry, and a date nobody can read narrows nothing', async () => {
+  it('UI-INST-070 the picker replaces the history entry, and a date nobody can read narrows nothing', async () => {
     const view = renderSettings([setting({ name: 'old_setting' })])
     await settle()
     fireEvent.change(screen.getByLabelText('Changed since'), {

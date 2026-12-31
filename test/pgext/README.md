@@ -5,7 +5,7 @@ tests need and the stock image lacks:
 
 | Extension | Version | Used by |
 |-----------|---------|---------|
-| [hypopg](https://github.com/HypoPG/hypopg) | 1.4.5 | index suggestion validation (`index_check` command) |
+| [hypopg](https://github.com/HypoPG/hypopg) | 1.4.6 | index suggestion validation (`index_check` command) |
 | [pg_hint_plan](https://github.com/ossc-db/pg_hint_plan) | REL18_1_8_1 | tuning workbook hint variants |
 
 Build it with `make pgext-image` (runs `build.sh`). The script downloads both

@@ -6,7 +6,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$here/src"
-curl -fsSL -o "$here/src/hypopg.tgz" https://github.com/HypoPG/hypopg/archive/refs/tags/1.4.5.tar.gz
+curl -fsSL -o "$here/src/hypopg.tgz" https://github.com/HypoPG/hypopg/archive/refs/tags/1.4.6.tar.gz
 curl -fsSL -o "$here/src/hint.tgz" https://github.com/ossc-db/pg_hint_plan/archive/refs/tags/REL18_1_8_1.tar.gz
 args=()
 for v in HTTP_PROXY HTTPS_PROXY http_proxy https_proxy NO_PROXY no_proxy; do

@@ -14,6 +14,9 @@ loopback only; nothing is sent outside the machine.
 | `scenario.sh` | `up`, `workload [minutes]`, `check`, `down` |
 | `../../web/e2e/parity.spec.ts` | Console steps (PARITY-E2E-001) |
 
+`up` builds `pglens-pgext:18` when it is missing (`make pgext-image`,
+`test/pgext/README.md`); the scenario also needs `go`, `jq`, `curl` and Docker.
+
 ## Run
 
 ```sh
