@@ -31,10 +31,11 @@ func withholdLogText(s string) string {
 }
 
 // logEventRow maps a log_event fact to its row; false when the fact lacks a
-// valid ts, class or severity.
+// valid ts, class or severity. A line whose time the agent could not read has
+// the zero time, which no reader would find.
 func logEventRow(f wire.Fact, tenantID string, clusterID int64, instanceID uuid.UUID) (store.LogEventRow, bool) {
 	ts, err := time.Parse(time.RFC3339Nano, f.Labels["ts"])
-	if err != nil {
+	if err != nil || ts.Unix() <= 0 {
 		return store.LogEventRow{}, false
 	}
 	class, severity := f.Labels["class"], f.Labels["severity"]

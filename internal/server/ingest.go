@@ -9,6 +9,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -84,17 +85,43 @@ func transmittedAt(r *http.Request, sentAt time.Time) time.Time {
 	return sentAt
 }
 
-// storeRefused reports whether the store refused the envelope's own values on
-// a NOT NULL or CHECK constraint. Such an envelope is refused the same way on
-// every attempt, so the answer is a 400, which the agent does not resend. Other
-// violations can come from writers racing each other (unique, foreign key), and
-// other database errors can be transient, so those stay a 500.
+// storeRefused reports whether the store refused the envelope's own values: on a
+// NOT NULL or CHECK constraint, or as data its types cannot hold (class 22, such
+// as a NUL byte in a text or a number out of range). Such an envelope is refused
+// the same way on every attempt, so the answer is a 400, which the agent does not
+// resend: a 500 would keep it at the head of the agent's queue for hours, and
+// everything behind it. Other violations can come from writers racing each other
+// (unique, foreign key), and other database errors can be transient, so those
+// stay a 500.
 func storeRefused(err error) bool {
 	var pgErr *pgconn.PgError
 	if !errors.As(err, &pgErr) {
 		return false
 	}
-	return pgErr.Code == "23502" || pgErr.Code == "23514"
+	return pgErr.Code == "23502" || pgErr.Code == "23514" || strings.HasPrefix(pgErr.Code, "22")
+}
+
+// truncatedResult reports whether a check of the envelope left something out
+// because its cardinality cap was reached.
+func truncatedResult(env wire.Envelope) bool {
+	for _, inst := range env.Instances {
+		for _, r := range inst.Results {
+			if r.Truncated {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// replayedAfter is how long after it was built an envelope counts as one of
+// the past. A live one waits for its push interval and a retry or two.
+const replayedAfter = time.Minute
+
+// replayed reports whether an envelope waited in the agent's buffer, through an
+// outage of the server or of the network. Both times are the agent's.
+func replayed(env wire.Envelope) bool {
+	return env.TransmittedAt.Sub(env.SentAt) > replayedAfter
 }
 
 // clockSkewSeconds is the agent's clock offset from the server, without a
@@ -199,6 +226,7 @@ func ingestHandler(auth *Auth, inv *Inventory, pipeline *Pipeline, slots chan st
 		}
 		// Check sent_at age
 		if time.Since(env.SentAt) > maxSampleAge {
+			IncSamplesTooOld()
 			writeError(w, http.StatusBadRequest, "samples too old", "")
 			return
 		}
@@ -276,6 +304,9 @@ func ingestHandler(auth *Auth, inv *Inventory, pipeline *Pipeline, slots chan st
 			IncIngestRejected("pipeline_error")
 			writeError(w, http.StatusInternalServerError, "pipeline error", err.Error())
 			return
+		}
+		if truncatedResult(filtered) {
+			IncCardinalityTruncated()
 		}
 		accepted := pipeRes.Accepted
 		rejected := pipeRes.Rejected + len(invRes.Errors)

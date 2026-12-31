@@ -119,7 +119,7 @@ func TestKnownChecks_CoverTheRegisteredChecks(t *testing.T) {
 	for _, c := range check.All() {
 		require.True(t, knownChecks[c.Name()], "check %q is registered by the agent but missing from knownChecks", c.Name())
 	}
-	for _, name := range []string{"agent_self", "host"} {
+	for _, name := range []string{"agent_flags", "agent_self", "ash", "host", "host_processes", "logs"} {
 		require.True(t, knownChecks[name], "the agent's own result %q is missing from knownChecks", name)
 	}
 }

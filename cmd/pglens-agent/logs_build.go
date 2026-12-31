@@ -38,7 +38,8 @@ type logScrape struct {
 }
 
 // logText cuts a text to max bytes on a rune boundary and withholds any text
-// that may hold a credential (I-4).
+// that may hold a credential (I-4). It drops NUL bytes, which a crash can leave
+// in a log file and which no text column can store.
 func logText(s string, max int) string {
 	if s == "" {
 		return ""
@@ -46,6 +47,7 @@ func logText(s string, max int) string {
 	if redact.MayHoldCredential(s) {
 		return logWithheld
 	}
+	s = strings.ReplaceAll(s, "\x00", "")
 	if len(s) <= max {
 		return s
 	}

@@ -39,7 +39,7 @@ type autovacuumRunValue struct {
 // is missing or invalid or a number is negative.
 func autovacuumRunRow(f wire.Fact, tenantID string, clusterID int64, instanceID uuid.UUID) (store.AutovacuumRunRow, bool) {
 	ts, err := time.Parse(time.RFC3339Nano, f.Labels["ts"])
-	if err != nil {
+	if err != nil || ts.Unix() <= 0 {
 		return store.AutovacuumRunRow{}, false
 	}
 	kind := f.Labels["kind"]

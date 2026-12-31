@@ -13,6 +13,9 @@ type Observation struct {
 	TS         time.Time
 	Value      float64
 	StatsReset *time.Time // from pg_stat_database.stats_reset et al; nil when source has none
+	// Interval is how often the check that reads the counter runs; zero when
+	// unknown. A check slower than MaxGap allows still yields rates.
+	Interval time.Duration
 }
 
 // Point is a derived rate.
@@ -42,11 +45,24 @@ type ResetEvent struct {
 
 // Options configures the engine.
 type Options struct {
-	MaxGap time.Duration // default 10m
+	// MaxGap is the longest gap a rate is derived over, 10m by default. A
+	// counter read less often than that has a gap of its own: gapIntervals of
+	// its Observation.Interval.
+	MaxGap time.Duration
+}
+
+// gapIntervals is how many intervals of a slow check a rate may span: one
+// missed scrape, and some slack.
+const gapIntervals = 2.5
+
+// gapFor is the longest gap of a counter read every interval.
+func gapFor(maxGap, interval time.Duration) time.Duration {
+	return max(maxGap, time.Duration(gapIntervals*float64(interval)))
 }
 
 type state struct {
 	ts         time.Time
+	interval   time.Duration
 	value      float64
 	statsReset *time.Time
 }
@@ -82,11 +98,12 @@ func (e *Engine) Observe(o Observation) (*Point, *ResetEvent) {
 // observe applies the rules to one observation, moving the baseline in
 // baselines when a rule says the observation becomes the new baseline.
 func observe(baselines map[pgtype.SeriesKey]state, maxGap time.Duration, o Observation) (*Point, *ResetEvent) {
+	maxGap = gapFor(maxGap, o.Interval)
 	prev, ok := baselines[o.Key]
 	if !ok {
 		// Rule 1: no previous observation
 		cp := copyStatsReset(o.StatsReset)
-		baselines[o.Key] = state{ts: o.TS, value: o.Value, statsReset: cp}
+		baselines[o.Key] = state{ts: o.TS, interval: o.Interval, value: o.Value, statsReset: cp}
 		return nil, nil
 	}
 
@@ -100,7 +117,7 @@ func observe(baselines map[pgtype.SeriesKey]state, maxGap time.Duration, o Obser
 		// duplicate, or a sample only slightly late, keeps the baseline as it is.
 		if prev.ts.Sub(o.TS) > maxGap {
 			cp := copyStatsReset(o.StatsReset)
-			baselines[o.Key] = state{ts: o.TS, value: o.Value, statsReset: cp}
+			baselines[o.Key] = state{ts: o.TS, interval: o.Interval, value: o.Value, statsReset: cp}
 		}
 		return nil, nil
 	}
@@ -108,21 +125,21 @@ func observe(baselines map[pgtype.SeriesKey]state, maxGap time.Duration, o Obser
 	// Rule 3: stats_reset changed
 	if o.StatsReset != nil && prev.statsReset != nil && !o.StatsReset.Equal(*prev.statsReset) {
 		cp := copyStatsReset(o.StatsReset)
-		baselines[o.Key] = state{ts: o.TS, value: o.Value, statsReset: cp}
+		baselines[o.Key] = state{ts: o.TS, interval: o.Interval, value: o.Value, statsReset: cp}
 		return nil, &ResetEvent{Key: o.Key, TS: o.TS, Reason: ResetStatsChanged}
 	}
 
 	// Rule 4: counter went backwards
 	if o.Value < prev.value {
 		cp := copyStatsReset(o.StatsReset)
-		baselines[o.Key] = state{ts: o.TS, value: o.Value, statsReset: cp}
+		baselines[o.Key] = state{ts: o.TS, interval: o.Interval, value: o.Value, statsReset: cp}
 		return nil, &ResetEvent{Key: o.Key, TS: o.TS, Reason: ResetCounterWentBackwards}
 	}
 
 	// Rule 5: gap exceeds MaxGap
 	if o.TS.Sub(prev.ts) > maxGap {
 		cp := copyStatsReset(o.StatsReset)
-		baselines[o.Key] = state{ts: o.TS, value: o.Value, statsReset: cp}
+		baselines[o.Key] = state{ts: o.TS, interval: o.Interval, value: o.Value, statsReset: cp}
 		return nil, nil
 	}
 
@@ -130,7 +147,7 @@ func observe(baselines map[pgtype.SeriesKey]state, maxGap time.Duration, o Obser
 	dt := o.TS.Sub(prev.ts).Seconds()
 	rate := (o.Value - prev.value) / dt
 	cp := copyStatsReset(o.StatsReset)
-	baselines[o.Key] = state{ts: o.TS, value: o.Value, statsReset: cp}
+	baselines[o.Key] = state{ts: o.TS, interval: o.Interval, value: o.Value, statsReset: cp}
 	return &Point{Key: o.Key, TS: o.TS, Rate: rate, Seconds: dt}, nil
 }
 
@@ -200,13 +217,15 @@ func (b *Batch) Commit() {
 }
 
 // Evict drops series whose last observation is older than the cutoff and
-// returns how many were removed. Bounds memory when instances disappear.
+// returns how many were removed. Bounds memory when instances disappear. A
+// series read less often than the engine's own gap is kept until its next
+// observation could no longer yield a rate.
 func (e *Engine) Evict(before time.Time) int {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	n := 0
 	for k, s := range e.prev {
-		if s.ts.Before(before) {
+		if s.ts.Add(gapFor(e.maxGap, s.interval) - e.maxGap).Before(before) {
 			delete(e.prev, k)
 			n++
 		}

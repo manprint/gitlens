@@ -27,6 +27,10 @@ type Observation struct {
 	PriorRole pgtype.Role
 	Timestamp time.Time
 	Edges     []Edge
+	// Replayed marks an observation of the past, read back from the agent's
+	// buffer after an outage. It brings the role changes the server missed, in
+	// their order, but it does not say what the instance is now.
+	Replayed bool
 }
 
 // knownRole reports whether a stored role says anything about the instance.
@@ -67,6 +71,7 @@ type instanceState struct {
 	role           pgtype.Role
 	clusterID      pgtype.ClusterID
 	timestamp      time.Time
+	liveAt         time.Time            // last observation that was not replayed
 	lastObs        Observation          // the observation applied last; a repeat of it is ignored
 	quietCycles    int                  // observations without orphan evidence since the last of it
 	orphanAt       time.Time            // when the standby's upstream became unresolvable
@@ -88,7 +93,6 @@ type Engine struct {
 	failoverWindow   time.Duration
 	orphanWindow     time.Duration
 	splitBrainWindow time.Duration
-	edgeTTL          time.Duration
 }
 
 // lastPrimaryInfo tracks the most recent primary in a cluster for failover detection.
@@ -112,7 +116,6 @@ func NewEngine(clk clock.Clock) *Engine {
 		failoverWindow:   120 * time.Second,
 		orphanWindow:     60 * time.Second,
 		splitBrainWindow: 60 * time.Second,
-		edgeTTL:          3 * time.Second, // placeholder: 3x sampling interval (assumed 1s)
 	}
 }
 
@@ -227,7 +230,7 @@ func cloneInstanceState(s instanceState) instanceState {
 
 func sameInstanceState(a, b instanceState) bool {
 	return a.role == b.role && a.clusterID == b.clusterID &&
-		a.timestamp.Equal(b.timestamp) && a.orphanAt.Equal(b.orphanAt) && a.orphanedAt.Equal(b.orphanedAt) &&
+		a.timestamp.Equal(b.timestamp) && a.liveAt.Equal(b.liveAt) && a.orphanAt.Equal(b.orphanAt) && a.orphanedAt.Equal(b.orphanedAt) &&
 		a.quietCycles == b.quietCycles && a.orphanSeenAt.Equal(b.orphanSeenAt) && a.orphanSeenSent.Equal(b.orphanSeenSent) &&
 		sameObservation(a.lastObs, b.lastObs) &&
 		maps.EqualFunc(a.edgeSeenAt, b.edgeSeenAt, func(x, y time.Time) bool { return x.Equal(y) })
@@ -346,6 +349,9 @@ func (e *Engine) apply(obs Observation) []Event {
 	inst.role = obs.Role
 	inst.clusterID = obs.ClusterID
 	inst.timestamp = now
+	if !obs.Replayed {
+		inst.liveAt = now
+	}
 	if e.clusterInstances[obs.ClusterID] == nil {
 		e.clusterInstances[obs.ClusterID] = make(map[pgtype.InstanceID]struct{})
 	}
@@ -476,11 +482,15 @@ func (e *Engine) detectSplitBrain(clusterID pgtype.ClusterID, now time.Time) []E
 	// it would page a healthy single-primary cluster after every failover. A
 	// zero lastFailover admits every primary, and the promoted standby is
 	// observed at the failover instant, so it always counts.
+	//
+	// Nor does a replayed observation count: an old primary that comes back after
+	// a failover first drains the envelopes of when it was still primary, and
+	// they would put it next to the new one.
 	lastFailover := e.lastFailoverTime[clusterID]
 	for instID := range e.clusterInstances[clusterID] {
 		if inst := e.instances[instID]; inst.role == pgtype.RolePrimary {
 			// Only count primaries seen recently (within failover window)
-			if now.Sub(inst.timestamp) < e.failoverWindow && !inst.timestamp.Before(lastFailover) {
+			if now.Sub(inst.liveAt) < e.failoverWindow && !inst.liveAt.Before(lastFailover) {
 				primaries = append(primaries, instID)
 			}
 		}

@@ -1,10 +1,12 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"hash/fnv"
+	"slices"
 	"strings"
 	"time"
 
@@ -876,14 +878,21 @@ func WriteReplication(ctx context.Context, tx pgx.Tx, rows []ReplicationRow) err
 }
 
 // WriteQueryTexts upserts query texts with ON CONFLICT DO UPDATE SET last_seen.
+// The agents of one cluster share these rows, so the rows are updated in key
+// order: two envelopes that touch them in different orders would deadlock.
 func WriteQueryTexts(ctx context.Context, tx pgx.Tx, rows []QueryTextRow) error {
 	if len(rows) == 0 {
 		return nil
 	}
+	rows = slices.Clone(rows)
+	slices.SortFunc(rows, func(a, b QueryTextRow) int {
+		return cmp.Or(cmp.Compare(a.TenantID, b.TenantID), cmp.Compare(a.ClusterID, b.ClusterID), cmp.Compare(a.Datname, b.Datname),
+			cmp.Compare(a.QueryID, b.QueryID), cmp.Compare(a.PGMajor, b.PGMajor))
+	})
 	batch := &pgx.Batch{}
 	for _, r := range rows {
 		batch.Queue(
-			`INSERT INTO query_texts (tenant_id, cluster_id, datname, queryid, pg_major, query_text, first_seen, last_seen) VALUES ($1,$2,$3,$4,$5,$6,$7,$7) ON CONFLICT (tenant_id, cluster_id, datname, queryid, pg_major) DO UPDATE SET last_seen = EXCLUDED.last_seen`,
+			`INSERT INTO query_texts (tenant_id, cluster_id, datname, queryid, pg_major, query_text, first_seen, last_seen) VALUES ($1,$2,$3,$4,$5,$6,$7,$7) ON CONFLICT (tenant_id, cluster_id, datname, queryid, pg_major) DO UPDATE SET last_seen = GREATEST(query_texts.last_seen, EXCLUDED.last_seen)`,
 			r.TenantID, r.ClusterID, r.Datname, r.QueryID, r.PGMajor, r.QueryText, r.LastSeen,
 		)
 	}

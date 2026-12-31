@@ -441,6 +441,7 @@ func (p *Pipeline) Process(ctx context.Context, env wire.Envelope) (*PipelineRes
 			PriorRole:  pgtype.Role(priorRole),
 			Timestamp:  env.SentAt,
 			Edges:      topoEdges,
+			Replayed:   replayed(env),
 		})
 		undos = append(undos, undoTopo)
 		for _, ev := range topoEvents {
@@ -685,6 +686,7 @@ func (p *Pipeline) Process(ctx context.Context, env wire.Envelope) (*PipelineRes
 						TS:         r.TS,
 						Value:      m.Value,
 						StatsReset: seriesStatsReset(r, m),
+						Interval:   checkInterval(inst, r.Check),
 					}
 					pt, ev := instDelta.Observe(obs)
 					if ev != nil {
@@ -1057,6 +1059,19 @@ func (p *Pipeline) Process(ctx context.Context, env wire.Envelope) (*PipelineRes
 	return res, nil
 }
 
+// maxCheckInterval bounds the interval an agent can claim for a check, and with
+// it how long the counters of a silent instance are remembered.
+const maxCheckInterval = 24 * time.Hour
+
+// checkInterval is how often the agent runs a check, zero when it did not say.
+func checkInterval(inst wire.Instance, check string) time.Duration {
+	seconds := inst.CheckIntervals[check]
+	if seconds <= 0 {
+		return 0
+	}
+	return time.Duration(min(seconds, int(maxCheckInterval/time.Second))) * time.Second
+}
+
 // observeCheckResult folds r into the row of its check and database: the
 // first and the newest result of the envelope, and whether the newest failed.
 // A database-scoped check has a row per database, so a success in one does not
@@ -1226,6 +1241,7 @@ func (p *Pipeline) processInstanceNoDB(_ context.Context, inst wire.Instance) er
 					TS:         r.TS,
 					Value:      m.Value,
 					StatsReset: seriesStatsReset(r, m),
+					Interval:   checkInterval(inst, r.Check),
 				}
 				_, _ = p.delta.Observe(obs)
 			default:

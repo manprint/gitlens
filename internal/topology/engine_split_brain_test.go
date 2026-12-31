@@ -140,3 +140,36 @@ func eventTypes(events []Event) []EventType {
 	}
 	return types
 }
+
+// An old primary back from a partition first drains the envelopes of when it
+// was still primary. They bring no second primary; its own live ones do.
+func TestEngine_ReplayedPrimaryIsNotSplitBrain(t *testing.T) {
+	clk := clock.NewFake(time.Unix(0, 0))
+	e := NewEngine(clk)
+	cID := pgtype.ManualClusterID("cluster1")
+	oldPrimary, newPrimary := uuid.New(), uuid.New()
+	count := func(id uuid.UUID, role pgtype.Role, sent time.Time, replayed bool, want EventType) int {
+		n := 0
+		for _, evt := range e.Apply(Observation{InstanceID: id, ClusterID: cID, Role: role, Timestamp: sent, Replayed: replayed}) {
+			if evt.Type == want {
+				n++
+			}
+		}
+		return n
+	}
+	clk.Advance(time.Hour)
+	for i := 0; i < 20; i++ {
+		clk.Advance(5 * time.Second)
+		count(newPrimary, pgtype.RolePrimary, clk.Now(), false, "")
+		past := clk.Now().Add(-time.Hour).Add(time.Duration(i) * time.Second)
+		if count(oldPrimary, pgtype.RolePrimary, past, true, EventSplitBrainDetected) != 0 {
+			t.Fatal("a replayed primary raised split_brain_detected")
+		}
+	}
+	if count(oldPrimary, pgtype.RoleStandby, clk.Now().Add(-time.Minute), true, EventRoleChange) != 1 {
+		t.Fatal("a role change the server missed must still be reported")
+	}
+	if count(oldPrimary, pgtype.RolePrimary, clk.Now(), false, EventSplitBrainDetected) != 1 {
+		t.Fatal("a second primary seen live is a split brain")
+	}
+}

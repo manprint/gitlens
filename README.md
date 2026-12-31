@@ -2305,16 +2305,19 @@ Prometheus-format metrics exposition (port 8080). Exposes server-side monitoring
 - `pglens_agent_last_seen_seconds` — gauge, unix timestamp of the last accepted push (by `instance_id`)
 - `pglens_series_total` — gauge, distinct metric series tracked per instance (used to monitor cardinality budget compliance)
 - `pglens_ingest_envelopes_total` — counter, envelopes accepted by `/api/v1/push` (by `result`)
-- `pglens_ingest_rejected_total` — counter, envelopes rejected by `/api/v1/push` (by `reason`)
-- `pglens_check_error_total` — counter, check scrapes that reported an error (by `check` name)
-- `pglens_check_ok_total` — counter, check scrapes that completed without an error (by `check` name). The pair is what makes a broken check distinguishable from a briefly unreachable target: a check that has errored *and never once succeeded* produced no data at all, while a check that errored during a failover and succeeded on either side of it is behaving correctly.
-- `pglens_samples_too_old_total` — counter, samples rejected for exceeding max age (12 hours)
-- `pglens_cardinality_truncated_total` — counter, envelopes where cardinality budgets caused truncation
+- `pglens_ingest_rejected_total` — counter, envelopes, facts and topology edges rejected by `/api/v1/push` (by `reason`)
+- `pglens_check_error_total` — counter, check scrapes that reported an error (by `instance_id` and `check` name)
+- `pglens_check_ok_total` — counter, check scrapes that completed without an error (by `instance_id` and `check` name). The pair is what makes a broken check distinguishable from a briefly unreachable target: a check that has errored *and never once succeeded* produced no data at all, while a check that errored during a failover and succeeded on either side of it is behaving correctly.
+- `pglens_samples_too_old_total` — counter, envelopes refused because they were built more than 12 hours ago
+- `pglens_cardinality_truncated_total` — counter, stored envelopes in which a check left something out because its cardinality cap was reached
 - `pglens_agent_clock_skew_seconds` — gauge, most recently observed agent/server clock skew (useful for diagnosing timestamp misalignment)
 
-`pglens_ingest_rejected_total` currently emits four reasons:
+`pglens_ingest_rejected_total` emits these reasons for a whole envelope:
 `decompressed_too_large` (a gzipped push that expands past 256 MiB),
-`inventory_error`, `pipeline_error`, and `invalid_fact`.
+`inventory_error` and `pipeline_error` (the database failed; the agent sends the
+envelope again), and `store_refused` (a value no table can hold; the agent drops
+it). `invalid_fact` and `invalid_edge` count one refused fact or topology edge:
+the rest of the envelope is stored.
 
 ```sh
 curl -s localhost:8080/metrics | head -20

@@ -266,6 +266,19 @@ func TestWriteQueryTexts_Branches(t *testing.T) {
 	rows := []QueryTextRow{{TenantID: "default", ClusterID: 1, Datname: "db", QueryID: 123, PGMajor: 16, QueryText: "SELECT 1", LastSeen: time.Now()}}
 	require.NoError(t, WriteQueryTexts(ctx, m, rows))
 	require.Equal(t, 1, m.batchCalls)
+
+	// Two agents of one cluster update the same rows: one order for both.
+	row := func(datname string, queryID int64) QueryTextRow {
+		return QueryTextRow{TenantID: "default", ClusterID: 1, Datname: datname, QueryID: queryID, PGMajor: 18}
+	}
+	unsorted := []QueryTextRow{row("b", 1), row("a", 9), row("a", -3)}
+	require.NoError(t, WriteQueryTexts(ctx, m, unsorted))
+	var keys []any
+	for _, q := range m.lastBatch.QueuedQueries {
+		keys = append(keys, []any{q.Arguments[2], q.Arguments[3]})
+	}
+	require.Equal(t, []any{[]any{"a", int64(-3)}, []any{"a", int64(9)}, []any{"b", int64(1)}}, keys)
+	require.Equal(t, "b", unsorted[0].Datname, "the caller's rows keep their order")
 }
 
 func TestWriteQueryTexts_Errors(t *testing.T) {
@@ -360,6 +373,7 @@ type mockTx struct {
 	execCalls  int
 	copyCalls  int
 	execSQL    []string
+	lastBatch  *pgx.Batch
 	// error injection
 	batchExecErr  error
 	batchCloseErr error
@@ -379,6 +393,7 @@ func (m *mockTx) CopyFrom(_ context.Context, _ pgx.Identifier, _ []string, _ pgx
 }
 func (m *mockTx) SendBatch(_ context.Context, b *pgx.Batch) pgx.BatchResults {
 	m.batchCalls++
+	m.lastBatch = b
 	return &mockBatchResults{batch: b, execErr: m.batchExecErr, closeErr: m.batchCloseErr}
 }
 func (m *mockTx) LargeObjects() pgx.LargeObjects { return pgx.LargeObjects{} }

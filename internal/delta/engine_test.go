@@ -156,6 +156,28 @@ func TestEngine_Rule5_GapExceedsMaxGap(t *testing.T) {
 	require.InDelta(t, 1.0, pt.Rate, 1e-9)
 }
 
+// A check that runs less often than MaxGap never yielded a rate: every
+// observation came after the gap and only moved the baseline.
+func TestEngine_Rule5_SlowCheckYieldsRates(t *testing.T) {
+	t.Parallel()
+	e := delta.New(delta.Options{})
+	key := mkKey("m")
+	t0 := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	at := func(after time.Duration, value float64) *delta.Point {
+		pt, ev := e.Observe(delta.Observation{Key: key, TS: t0.Add(after), Value: value, Interval: 30 * time.Minute})
+		require.Nil(t, ev)
+		return pt
+	}
+	require.Nil(t, at(0, 0))
+	pt := at(30*time.Minute, 1800)
+	require.NotNil(t, pt)
+	require.InDelta(t, 1.0, pt.Rate, 1e-9)
+	require.NotNil(t, at(90*time.Minute, 5400), "one missed scrape")
+	require.Zero(t, e.Evict(t0.Add(150*time.Minute)), "the next observation can still yield a rate")
+	require.Nil(t, at(3*time.Hour, 9000), "two missed scrapes")
+	require.Equal(t, 1, e.Evict(t0.Add(5*time.Hour)))
+}
+
 func TestEngine_Rule5_GapAtBoundary(t *testing.T) {
 	t.Parallel()
 	e := delta.New(delta.Options{MaxGap: 10 * time.Minute})

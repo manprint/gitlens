@@ -177,7 +177,7 @@ func (c *checkCounterVec) Snapshot() map[checkKey]float64 {
 }
 
 // knownChecks are the check names an agent reports: the checks it registers and
-// the two results it builds itself. The agent supplies the name, under a token
+// the results its own loops build. The agent supplies the name, under a token
 // every agent shares, so an unknown name is bucketed rather than kept: otherwise
 // each distinct name would hold a series in memory and in /metrics for the life
 // of the process, and a name that is not valid text would break the scrape.
@@ -196,10 +196,12 @@ var knownChecks = map[string]bool{
 	"function_security":     true,
 	"function_stats":        true,
 	"host":                  true,
+	"host_processes":        true,
 	"index_stats":           true,
 	"instance_info":         true,
 	"io":                    true,
 	"locks":                 true,
+	"logs":                  true,
 	"logical_replication":   true,
 	"monitoring_role":       true,
 	"partitions":            true,

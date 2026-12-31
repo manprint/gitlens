@@ -25,8 +25,8 @@ func MetricsHandler() http.HandlerFunc {
 		writeCounterVec(w, "pglens_ingest_rejected_total", "envelopes rejected by /api/v1/push, by reason", "reason", pglensIngestRejectedTotal.Snapshot())
 		writeCheckCounterVec(w, "pglens_check_error_total", "check scrapes that reported an error, by instance and check name", pglensCheckErrorTotal.Snapshot())
 		writeCheckCounterVec(w, "pglens_check_ok_total", "check scrapes that completed without an error, by instance and check name", pglensCheckOKTotal.Snapshot())
-		writeCounter(w, "pglens_samples_too_old_total", "samples rejected for exceeding maxSampleAge", pglensSamplesTooOldTotal.Get())
-		writeCounter(w, "pglens_cardinality_truncated_total", "envelopes where a cardinality budget truncated results", pglensCardinalityTruncatedTotal.Get())
+		writeCounter(w, "pglens_samples_too_old_total", "envelopes refused because they were built too long ago", pglensSamplesTooOldTotal.Get())
+		writeCounter(w, "pglens_cardinality_truncated_total", "envelopes in which a check left something out because its cardinality cap was reached", pglensCardinalityTruncatedTotal.Get())
 		writeGauge(w, "pglens_agent_clock_skew_seconds", "most recently observed agent/server clock skew", pglensAgentClockSkewSeconds.Get())
 	}
 }

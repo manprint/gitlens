@@ -444,8 +444,8 @@ func TestIngest_LegacyEnvelopeWithoutAgentIDIsOwnerChecked(t *testing.T) {
 	require.Zero(t, pool.execCalls, "the refused instance writes no cluster, agent or instance row")
 }
 
-// TestStoreRefused_OnlyTheEnvelopesOwnValues: a NOT NULL or CHECK violation is
-// the envelope's own fault and is answered 400. A unique or foreign key
+// TestStoreRefused_OnlyTheEnvelopesOwnValues: a NOT NULL or CHECK violation, or a
+// value a type cannot hold, is the envelope's own fault and is answered 400. A unique or foreign key
 // violation can come from a writer racing this one, and the retry succeeds.
 func TestStoreRefused_OnlyTheEnvelopesOwnValues(t *testing.T) {
 	t.Parallel()
@@ -454,6 +454,9 @@ func TestStoreRefused_OnlyTheEnvelopesOwnValues(t *testing.T) {
 	}
 	require.True(t, storeRefused(wrapped("23514")))
 	require.True(t, storeRefused(wrapped("23502")))
+	require.True(t, storeRefused(wrapped("22021")), "a NUL byte in a text")
+	require.True(t, storeRefused(wrapped("22P05")), "a NUL escape in a jsonb")
+	require.True(t, storeRefused(wrapped("22003")), "a number out of range")
 	require.False(t, storeRefused(wrapped("23505")))
 	require.False(t, storeRefused(wrapped("23503")))
 	require.False(t, storeRefused(wrapped("40001")))

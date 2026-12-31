@@ -58,8 +58,8 @@ type AgentFlags struct {
 	// ByApplication is checks.activity.by_application: the activity check
 	// counts connections per application.
 	ByApplication *bool `json:"by_application,omitempty"`
-	// SessionQueryText says whether the raw text of every active session is
-	// collected. No agent setting controls it yet, so the agent leaves it nil.
+	// SessionQueryText is checks.locks.session_query_text: the raw text of every
+	// active session is collected.
 	SessionQueryText *bool `json:"session_query_text,omitempty"`
 	// HostLocal says the agent collects host metrics for the target: host
 	// collection is enabled and the target runs on the agent's host
