@@ -141,7 +141,7 @@ function ChannelRow({
   return (
     <li
       aria-labelledby={ids.chanHead}
-      className="grid gap-2 border-b py-3 first:pt-0 last:border-b-0 last:pb-0 min-[1600px]:grid-cols-[19rem_14rem_minmax(0,1fr)_minmax(0,22rem)] min-[1600px]:items-center min-[1600px]:gap-x-4"
+      className="grid gap-2 border-b py-3 first:pt-0 last:border-b-0 last:pb-0 min-[1600px]:grid-cols-[25rem_12rem_minmax(0,1fr)_minmax(0,16rem)] min-[1600px]:items-center min-[1600px]:gap-x-4"
       data-testid={`notification-channel-${channel.kind}`}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -159,22 +159,21 @@ function ChannelRow({
           </Badge>
         ) : null}
       </div>
-      <div className="min-w-0 text-sm">
-        <span className="text-muted-foreground">
-          {info.address === 'recipients'
-            ? t('settings.notifications.recipients')
-            : t('settings.notifications.host')}{' '}
-        </span>
-        {channel.host === null ? (
-          <span className="text-muted-foreground">{t('settings.notifications.none')}</span>
-        ) : (
-          // The server sends the size of a recipient list ("2 recipients"): the label says what.
+      {channel.host === null ? null : (
+        <div className="min-w-0 text-sm">
+          <span className="text-muted-foreground">
+            {info.address === 'recipients'
+              ? t('settings.notifications.recipients')
+              : t('settings.notifications.host')}{' '}
+          </span>
+          {/* The server sends the size of a recipient list ("2 recipients"): the label says what. */}
           <span className="font-mono break-all">
             {info.address === 'recipients' ? channel.host.replace(/\D+$/, '') : channel.host}
           </span>
-        )}
-      </div>
-      <div className="min-w-0 text-sm">
+        </div>
+      )}
+      {/* Without a host the instructions take its place, so they stay on one line. */}
+      <div className={cn('min-w-0 text-sm', channel.host === null && 'min-[1600px]:col-span-2')}>
         {stored && info.variable === null ? (
           <span className="text-muted-foreground">{t('settings.notifications.storedOnly')}</span>
         ) : stored ? (

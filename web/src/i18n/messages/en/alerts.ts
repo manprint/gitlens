@@ -28,7 +28,7 @@ export const alerts = {
     'If no delivery channel is configured, alerts are persisted but not delivered. Silencing an alert suppresses notification only; the alert remains visible and continues to be evaluated.',
   'alerts.delivery.settingsLink': 'Settings, Notifications',
   'alerts.delivery.slackLead': 'Configure the Slack webhook with one of these server variables:',
-  'alerts.delivery.webhookLead': 'Configure the generic webhook with this server variable:',
+  'alerts.delivery.webhookLead': 'Configure the generic webhook with one of these server variables:',
   'alerts.delivery.teamsLead':
     'Configure the Microsoft Teams workflow URL with one of these server variables:',
   'alerts.delivery.pagerDutyLead':
@@ -265,9 +265,9 @@ export const alerts = {
   'alerts.channel.hint.email':
     'Enter the recipients below, separated by commas. The mail server is configured on the server with the PGLENS_SMTP_* variables.',
   'alerts.channel.instructions':
-    'Set {variable} in the server environment, then restart the server. Or store a URL from the console below: it applies at once.',
+    'Set {variable} and restart the server, or save a value below: it applies at once.',
   'alerts.channel.instructionsFile':
-    'Set {variable} (or _FILE) in the server environment, then restart the server. Or store a URL from the console below: it applies at once.',
+    'Set {variable} (or _FILE) and restart the server, or save a value below: it applies at once.',
   'alerts.channel.url.empty': 'Enter the webhook URL.',
   'alerts.channel.url.tooLong': 'The URL may not be longer than {max} characters.',
   'alerts.channel.url.spaces': 'The URL may not contain spaces, tabs or line breaks.',
@@ -290,7 +290,7 @@ export const alerts = {
   'alerts.channel.change.notFound':
     '{verb}: the server does not know this channel. Reload the page.',
   'alerts.channel.change.unauthorized':
-    'Your session has expired. Sign in again, then enter the URL again.',
+    'Your session has expired. Sign in again, then enter the value again.',
   'alerts.channel.change.forbidden': '{verb}: the server refused the request.',
   'alerts.channel.change.smtpNotConfigured':
     'Email needs the SMTP settings on the server (PGLENS_SMTP_HOST, PGLENS_SMTP_FROM).',

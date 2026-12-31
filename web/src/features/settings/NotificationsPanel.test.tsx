@@ -110,7 +110,7 @@ describe('NotificationsPanel', () => {
     for (const name of ['Slack', 'Generic webhook']) {
       const row = channelRow(name)
       expect(within(row).getByText('not configured')).toBeInTheDocument()
-      expect(within(row).getByText('none')).toBeInTheDocument()
+      expect(within(row).queryByText('Host')).toBeNull()
       expect(within(row).getByRole('button', { name: `Send test to ${name}` })).toBeDisabled()
     }
     expect(screen.getByTestId('notification-channels-summary')).toHaveTextContent(
@@ -225,13 +225,13 @@ describe('NotificationsPanel', () => {
 
     const chat = channelRow('Google Chat')
     expect(chat).toHaveTextContent(
-      'Set PGLENS_GOOGLE_CHAT_WEBHOOK_URL (or _FILE) in the server environment, then restart the server.',
+      'Set PGLENS_GOOGLE_CHAT_WEBHOOK_URL (or _FILE) and restart the server, or save a value below: it applies at once.',
     )
     expect(channelRow('Slack')).toHaveTextContent(
-      'Set PGLENS_ALERT_SLACK_WEBHOOK_URL (or _FILE) in the server environment, then restart the server.',
+      'Set PGLENS_ALERT_SLACK_WEBHOOK_URL (or _FILE) and restart the server, or save a value below: it applies at once.',
     )
     expect(channelRow('Generic webhook')).toHaveTextContent(
-      'Set PGLENS_WEBHOOK_URL (or _FILE) in the server environment, then restart the server.',
+      'Set PGLENS_WEBHOOK_URL (or _FILE) and restart the server, or save a value below: it applies at once.',
     )
     const button = within(chat).getByRole('button', { name: 'Send test to Google Chat' })
     expect(button).toBeDisabled()

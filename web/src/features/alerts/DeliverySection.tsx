@@ -38,7 +38,10 @@ export function DeliverySection() {
         {t('alerts.delivery.introAfter')}
       </p>
 
-      <ul aria-label={t('alerts.delivery.channelsLabel')} className="grid gap-4 sm:grid-cols-2">
+      <ul
+        aria-label={t('alerts.delivery.channelsLabel')}
+        className="grid gap-4 min-[1600px]:grid-cols-3 sm:grid-cols-2"
+      >
         {NOTIFICATION_CHANNELS.map((channel) => (
           <li className="border-border rounded-md border p-3" key={channel.kind}>
             <h3 className="font-medium">{channelLabel(channel)}</h3>

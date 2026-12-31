@@ -67,3 +67,15 @@ export const ADVISOR_VIEWS = [
 ] as const satisfies readonly { id: string; label: string; labelKey: MessageKey }[]
 
 export type AdvisorViewId = (typeof ADVISOR_VIEWS)[number]['id']
+
+/**
+ * The views of the Data retention tab (D26): the raw families and the hourly
+ * rollups do not fit one Full HD screen together. Raw data is the default and
+ * is never written to the URL.
+ */
+export const RETENTION_VIEWS = [
+  { id: 'raw', label: 'Raw data', labelKey: 'settings.retention.groupRaw' },
+  { id: 'rollups', label: 'Hourly rollups', labelKey: 'settings.retention.groupRollup' },
+] as const satisfies readonly { id: string; label: string; labelKey: MessageKey }[]
+
+export type RetentionViewId = (typeof RETENTION_VIEWS)[number]['id']

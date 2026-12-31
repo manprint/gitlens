@@ -311,7 +311,7 @@ export const settingsTopic: HelpTopic = {
         },
         {
           kind: 'text',
-          text: 'Le righe sono in due gruppi. {{ui:settings.retention.groupRaw}} contiene ogni campione inviato dagli agent, 30 giorni per impostazione predefinita (90 per le stime di bloat), al massimo 365. {{ui:settings.retention.groupRollup}} contiene gli stessi statement, wait event e metriche condensati in una riga per ora: 730 giorni per impostazione predefinita, almeno 31, al massimo 1825 (cinque anni). Grafici e tabelle leggono i rollup per un intervallo che inizia più di un’ora oltre la conservazione dei dati grezzi, e lo segnalano con {{ui:shell.rollup.note}}. I rollup non conservano utente, indirizzo client, applicazione né stato della sessione, quindi questi raggruppamenti sono disattivati su un intervallo simile.',
+          text: 'La scheda ha due viste. {{ui:settings.retention.groupRaw}} contiene ogni campione inviato dagli agent, 30 giorni per impostazione predefinita (90 per le stime di bloat), al massimo 365. {{ui:settings.retention.groupRollup}} contiene gli stessi statement, wait event e metriche condensati in una riga per ora: 730 giorni per impostazione predefinita, almeno 31, al massimo 1825 (cinque anni). Grafici e tabelle leggono i rollup per un intervallo che inizia più di un’ora oltre la conservazione dei dati grezzi, e lo segnalano con {{ui:shell.rollup.note}}. I rollup non conservano utente, indirizzo client, applicazione né stato della sessione, quindi questi raggruppamenti sono disattivati su un intervallo simile.',
         },
         {
           kind: 'note',

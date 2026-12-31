@@ -18,6 +18,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
+import { InstanceViewTabs } from '@/features/instance/InstancePanel'
+import { useInstanceView } from '@/features/instance/instanceViews'
 import type { MessageKey } from '@/i18n/messages/en'
 import { useT, type Translate } from '@/i18n/react'
 import {
@@ -32,6 +35,8 @@ import {
   type RetentionFamilyName,
   type RetentionPreview,
 } from '@/lib/retention'
+
+import { RETENTION_VIEWS } from './settingsTabs'
 
 /** What each control of a row changes (I-16), referenced by its `aria-describedby`. */
 const RETENTION_HELP = {
@@ -332,6 +337,9 @@ export function RetentionPanel() {
     () => splitRetentionGroups(retentionQuery.data ?? []),
     [retentionQuery.data],
   )
+  // A server without rollups has one table and no view to choose.
+  const views = rollupFamilies.length > 0 ? RETENTION_VIEWS : RETENTION_VIEWS.slice(0, 1)
+  const [view = 'raw', showView] = useInstanceView(views)
 
   const stateOf = (row: RetentionFamily) => rows[row.family] ?? initialState(row)
   const update = (row: RetentionFamily, patch: Partial<RowState>) =>
@@ -416,7 +424,7 @@ export function RetentionPanel() {
       title={t('settings.retention.title')}
     >
       <div className="space-y-4 min-[1600px]:space-y-3">
-        <ul className="text-muted-foreground grid gap-1 text-sm leading-relaxed min-[1600px]:grid-cols-3 min-[1600px]:gap-4">
+        <ul className="text-muted-foreground grid gap-1 text-sm leading-relaxed min-[1600px]:grid-cols-[1fr_1fr_2fr] min-[1600px]:gap-4 min-[1600px]:leading-snug">
           <li id={helpIds.days}>{t(RETENTION_HELP.days)}</li>
           <li id={helpIds.preview}>{t(RETENTION_HELP.preview)}</li>
           <li id={helpIds.apply}>{t(RETENTION_HELP.apply)}</li>
@@ -433,21 +441,25 @@ export function RetentionPanel() {
           </p>
         ) : (
           <RetentionContext.Provider value={actions}>
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold">{t('settings.retention.groupRaw')}</h3>
-              <DataTable
-                ariaLabel={t('settings.retention.tableLabel')}
-                captionId="settings.retention-table"
-                columns={columns}
-                data={rawFamilies}
-                emptyState={<p>{t('settings.retention.empty')}</p>}
-                getRowId={(row) => row.family}
-                scope={t('shell.table.scope.families')}
-              />
-            </div>
-            {rollupFamilies.length > 0 ? (
-              <div className="space-y-2">
-                <h3 className="text-sm font-semibold">{t('settings.retention.groupRollup')}</h3>
+            <Tabs className="gap-3" onValueChange={showView} value={view}>
+              {views.length > 1 ? (
+                <InstanceViewTabs
+                  label={t('settings.page.retentionViews')}
+                  views={views.map((entry) => ({ id: entry.id, label: t(entry.labelKey) }))}
+                />
+              ) : null}
+              <TabsContent value="raw">
+                <DataTable
+                  ariaLabel={t('settings.retention.tableLabel')}
+                  captionId="settings.retention-table"
+                  columns={columns}
+                  data={rawFamilies}
+                  emptyState={<p>{t('settings.retention.empty')}</p>}
+                  getRowId={(row) => row.family}
+                  scope={t('shell.table.scope.families')}
+                />
+              </TabsContent>
+              <TabsContent value="rollups">
                 <DataTable
                   ariaLabel={t('settings.retention.rollupTableLabel')}
                   captionId="settings.retention-rollup-table"
@@ -457,8 +469,8 @@ export function RetentionPanel() {
                   getRowId={(row) => row.family}
                   scope={t('shell.table.scope.families')}
                 />
-              </div>
-            ) : null}
+              </TabsContent>
+            </Tabs>
           </RetentionContext.Provider>
         )}
       </div>

@@ -31,6 +31,10 @@ function rollupRowOf(family: string) {
   return tr
 }
 
+function showRollups() {
+  fireEvent.mouseDown(screen.getByRole('tab', { name: 'Hourly rollups' }))
+}
+
 async function renderPanel() {
   const view = renderWithProviders(<RetentionPanel />, { route: '/settings?tab=retention' })
   await flushNetwork()
@@ -261,23 +265,41 @@ describe('RetentionPanel', () => {
     server.use(ok('getRetention', withRollups))
     await renderPanel()
 
-    expect(screen.getByRole('heading', { name: 'Raw data' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Hourly rollups' })).toBeInTheDocument()
     const raw = screen.getByRole('table', { name: TABLE })
-    const rollups = screen.getByRole('table', { name: ROLLUP_TABLE })
     expect(
       within(raw).queryByRole('textbox', { name: 'New retention of metrics_1h in days' }),
     ).toBeNull()
     expect(within(raw).getAllByText('3–365 days')).toHaveLength(6)
     expect(within(raw).queryByText('31–1825 days')).toBeNull()
+
+    // One group at a time: both together are taller than a Full HD screen (I-13).
+    showRollups()
+    expect(screen.queryByRole('table', { name: TABLE })).toBeNull()
+    const rollups = screen.getByRole('table', { name: ROLLUP_TABLE })
     const rollupRow = rollupRowOf('metrics_statements_1h')
     expect(within(rollupRow).getByText('31–1825 days')).toBeInTheDocument()
     expect(within(rollups).getAllByRole('textbox')).toHaveLength(3)
   })
 
+  it('UI-RLP-007 the rollups have a link of their own, and a server without them has no views', async () => {
+    server.use(ok('getRetention', withRollups))
+    const view = renderWithProviders(<RetentionPanel />, {
+      route: '/settings?tab=retention&view=rollups',
+    })
+    await flushNetwork()
+    expect(screen.getByRole('table', { name: ROLLUP_TABLE })).toBeInTheDocument()
+    view.unmount()
+
+    server.use(ok('getRetention', families))
+    await renderPanel()
+    expect(screen.getByRole('table', { name: TABLE })).toBeInTheDocument()
+    expect(screen.queryByRole('tab')).toBeNull()
+  })
+
   it('UI-RLP-002 a rollup refuses 1826 days before any request', async () => {
     server.use(ok('getRetention', withRollups))
     await renderPanel()
+    showRollups()
     const input = within(rollupRowOf('metrics_ash_1h')).getByRole('textbox')
     fireEvent.change(input, { target: { value: '1826' } })
     expect(input).toHaveAttribute('aria-invalid', 'true')

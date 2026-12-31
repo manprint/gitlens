@@ -28,6 +28,7 @@ import {
   AUDIT_VIEWS,
   DEFAULT_SETTINGS_TAB,
   INVENTORY_VIEWS,
+  RETENTION_VIEWS,
   SETTINGS_TABS,
 } from '../src/features/settings/settingsTabs'
 import { deadlockRate } from '../src/lib/activity'
@@ -1017,8 +1018,8 @@ test('SET-E2E-001 every Settings tab opens with its content and fits a Full HD s
       await page.screenshot({ path: `${ARTIFACT_DIR}/set-e2e-001-${id}.png` })
     })
   }
-  // Every Settings entry of the Full HD inventory: the seven tabs and the Inventory,
-  // Advisor rules and Audit views.
+  // Every Settings entry of the Full HD inventory: the tabs and the other views of
+  // Inventory, Advisor rules, Audit and Data retention.
   const routes = FULLHD_ROUTES.filter((route) => routePathname(route.path) === '/settings')
   expect(routes.length).toBe(
     SETTINGS_TABS.length +
@@ -1027,6 +1028,8 @@ test('SET-E2E-001 every Settings tab opens with its content and fits a Full HD s
       ADVISOR_VIEWS.length -
       1 +
       AUDIT_VIEWS.length -
+      1 +
+      RETENTION_VIEWS.length -
       1,
   )
   for (const route of routes) {
@@ -2688,19 +2691,17 @@ test('SRCH-E2E-004 Findings search narrows the list to a live rule and All state
   // By default the open and degraded matches only.
   await expect(shown(activeCount)).toBeVisible({ timeout: 30_000 })
   const table = page.getByRole('table', { name: 'Advisor findings' })
-  // The Rule cell of every row on the open page.
-  const ruleCells = () =>
-    table.evaluate((element) => {
-      const heads = [...element.querySelectorAll('thead tr:first-child > *')]
-      const column = heads.findIndex((cell) => (cell.textContent ?? '').trim() === 'Rule')
-      return [...element.querySelectorAll('[data-testid="simple-table-rows"] > tr')].map((row) =>
-        column < 0 ? null : (row.children[column]?.textContent ?? '').trim(),
-      )
-    })
+  // The finding of every row on the open page: the rule has no column of its own.
+  const matching = new Set(matches.map((finding) => finding.finding_id))
   const assertRules = async (where: string) => {
-    for (const rule of await ruleCells()) {
-      expect(rule, `${where}: a row whose Rule cell lacks ${fragment}`).toContain(fragment)
-    }
+    const shownIds = await table
+      .locator('[data-finding-row]')
+      .evaluateAll((cells) => cells.map((cell) => cell.getAttribute('data-finding-row') ?? ''))
+    expect(shownIds.length, `${where}: rows`).toBeGreaterThan(0)
+    expect(
+      shownIds.filter((id) => !matching.has(id)),
+      `${where}: rows that do not match ${fragment}`,
+    ).toEqual([])
   }
   if (activeCount > 0) {
     await expect(table.getByTestId('simple-table-rows').locator(':scope > tr')).toHaveCount(
@@ -2717,7 +2718,10 @@ test('SRCH-E2E-004 Findings search narrows the list to a live rule and All state
   await assertRules('all states, page 1')
   // A muted or resolved match is on screen: on the first page, or further on
   // when the fragment is the fallback with more than one page of matches.
-  const inactiveCell = table.getByRole('cell', { name: /^(?:muted|resolved)$/ }).first()
+  const inactiveCell = table
+    .getByTestId('simple-table-rows')
+    .getByText(/^(?:muted|resolved)$/)
+    .first()
   const pages = Math.ceil(total / 20)
   const maxPages = Math.min(pages, 10)
   let inactiveOn: number | null = (await inactiveCell.isVisible()) ? 1 : null

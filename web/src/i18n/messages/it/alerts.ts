@@ -31,7 +31,7 @@ export const alerts: Translation<typeof english> = {
   'alerts.delivery.settingsLink': 'Impostazioni, Notifiche',
   'alerts.delivery.slackLead':
     'Configura il webhook di Slack con una di queste variabili del server:',
-  'alerts.delivery.webhookLead': 'Configura il webhook generico con questa variabile del server:',
+  'alerts.delivery.webhookLead': 'Configura il webhook generico con una di queste variabili del server:',
   'alerts.delivery.teamsLead':
     'Configura l’URL del flusso di lavoro Microsoft Teams con una di queste variabili del server:',
   'alerts.delivery.pagerDutyLead':
@@ -273,9 +273,9 @@ export const alerts: Translation<typeof english> = {
   'alerts.channel.hint.email':
     'Inserisci i destinatari qui sotto, separati da virgole. Il server di posta si configura sul server con le variabili PGLENS_SMTP_*.',
   'alerts.channel.instructions':
-    'Imposta {variable} nell’ambiente del server, poi riavvia il server. Oppure salva un URL dalla console qui sotto: vale subito.',
+    'Imposta {variable} e riavvia il server, oppure salva un valore qui sotto: vale subito.',
   'alerts.channel.instructionsFile':
-    'Imposta {variable} (o _FILE) nell’ambiente del server, poi riavvia il server. Oppure salva un URL dalla console qui sotto: vale subito.',
+    'Imposta {variable} (o _FILE) e riavvia il server, oppure salva un valore qui sotto: vale subito.',
   'alerts.channel.url.empty': 'Inserisci l’URL del webhook.',
   'alerts.channel.url.tooLong': 'L’URL non può superare {max} caratteri.',
   'alerts.channel.url.spaces': 'L’URL non può contenere spazi, tabulazioni o a capo.',

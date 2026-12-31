@@ -4,7 +4,7 @@
  *
  * - `fit`: toolbar, the default 20-row table and the pager without a page
  *   scrollbar at 1920×1080 and 1920×950, and never a horizontal scrollbar.
- * - `charts`: chart pages; exempt from the vertical rule only.
+ * - `charts`: chart and detail pages; exempt from the vertical rule only.
  * - `exempt`: no data page (only `/login` and `*`).
  *
  * `path` is a router pattern plus an optional query string; `:instanceId`,
@@ -23,6 +23,7 @@ import {
   ADVISOR_VIEWS,
   AUDIT_VIEWS,
   INVENTORY_VIEWS,
+  RETENTION_VIEWS,
   SETTINGS_TABS,
 } from '../src/features/settings/settingsTabs'
 import {
@@ -108,7 +109,8 @@ export const FULLHD_ROUTES: readonly FullHdRoute[] = [
   {
     path: '/instances/:instanceId/queries/:queryid',
     name: 'Query detail and plan history',
-    kind: 'fit',
+    kind: 'charts',
+    reason: 'one statement: its text, plan, plan statistics and captures, one under the other',
   },
   {
     path: '/instances/:instanceId/queries/:queryid/workbooks/:workbookId',
@@ -152,6 +154,12 @@ export const FULLHD_ROUTES: readonly FullHdRoute[] = [
   ...INVENTORY_VIEWS.slice(1).map(({ id, label }): FullHdRoute => ({
     path: `/settings?view=${id}`,
     name: `Settings: Inventory, ${label}`,
+    kind: 'fit',
+  })),
+  // The other view of the Data retention tab; Raw data is the default.
+  ...RETENTION_VIEWS.slice(1).map(({ id, label }): FullHdRoute => ({
+    path: `/settings?tab=retention&view=${id}`,
+    name: `Settings: Data retention, ${label}`,
     kind: 'fit',
   })),
   // The other view of the Advisor rules tab; Rules is the default.

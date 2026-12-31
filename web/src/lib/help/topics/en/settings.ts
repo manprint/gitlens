@@ -309,7 +309,7 @@ export const settingsTopic: HelpTopic = {
         },
         {
           kind: 'text',
-          text: 'The rows come in two groups. {{ui:settings.retention.groupRaw}} holds every sample the agents send, 30 days by default (90 for bloat estimates), at most 365. {{ui:settings.retention.groupRollup}} holds the same statements, wait events and metrics condensed to one row per hour: 730 days by default, at least 31, at most 1825 (five years). Charts and tables read the rollups for a range that starts more than an hour past the raw retention, and say {{ui:shell.rollup.note}}. The rollups keep no user, client address, application or session state, so those groupings are disabled on such a range.',
+          text: 'The tab has two views. {{ui:settings.retention.groupRaw}} holds every sample the agents send, 30 days by default (90 for bloat estimates), at most 365. {{ui:settings.retention.groupRollup}} holds the same statements, wait events and metrics condensed to one row per hour: 730 days by default, at least 31, at most 1825 (five years). Charts and tables read the rollups for a range that starts more than an hour past the raw retention, and say {{ui:shell.rollup.note}}. The rollups keep no user, client address, application or session state, so those groupings are disabled on such a range.',
         },
         {
           kind: 'note',

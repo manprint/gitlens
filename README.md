@@ -649,7 +649,7 @@ silences) and resolved findings are fixed and are not part of this tab; see
 
 #### Retention and rollups
 
-The tab shows two groups. **Raw data** is every sample the agents send, kept
+The tab has two views. **Raw data** is every sample the agents send, kept
 30 days by default (90 for bloat estimates and autovacuum runs, 14 for log
 lines, 7 for per-process metrics), at most 365. **Hourly rollups**
 are three TimescaleDB continuous aggregates that condense raw data to one row

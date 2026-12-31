@@ -203,11 +203,12 @@ function settingColumns(t: Translate): readonly SimpleColumn<Setting>[] {
       help: 'instance.setting-state',
       width: '9rem',
       cell: (setting) => {
-        const pending = isPendingRestart(setting)
-        return (
-          <Badge variant={pending ? 'destructive' : 'secondary'}>
-            {pending ? t('instance.settings.state.pending') : t('instance.settings.state.inForce')}
-          </Badge>
+        // A badge marks what needs a restart only; on every row it says nothing and makes
+        // the row taller than the text.
+        return isPendingRestart(setting) ? (
+          <Badge variant="destructive">{t('instance.settings.state.pending')}</Badge>
+        ) : (
+          <span className="text-muted-foreground">{t('instance.settings.state.inForce')}</span>
         )
       },
     },

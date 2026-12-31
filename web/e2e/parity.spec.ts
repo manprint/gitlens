@@ -106,6 +106,6 @@ test('PARITY-E2E-001 the console shows every step of the reference scenario', as
         timeout: 30_000,
       })
     }
-    await card(page, '/settings?tab=retention', 'settings.retention-rollup-table')
+    await card(page, '/settings?tab=retention&view=rollups', 'settings.retention-rollup-table')
   })
 })

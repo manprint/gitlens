@@ -28,6 +28,7 @@ import {
   DEFAULT_SETTINGS_TAB,
   INVENTORY_VIEWS,
   readSettingsTab,
+  RETENTION_VIEWS,
   SETTINGS_TAB_PARAM,
   SETTINGS_TABS,
   type SettingsTabId,
@@ -36,6 +37,7 @@ import {
 /** The tabs with their own `?view=` views; the other tabs have none. */
 const TAB_VIEWS: Partial<Record<SettingsTabId, readonly { id: string }[]>> = {
   inventory: INVENTORY_VIEWS,
+  retention: RETENTION_VIEWS,
   advisor: ADVISOR_VIEWS,
   audit: AUDIT_VIEWS,
 }
