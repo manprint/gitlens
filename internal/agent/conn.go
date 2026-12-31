@@ -152,7 +152,12 @@ func NewManager(ctx context.Context, targetName string, dsn string, opts ConnOpt
 		return nil, fmt.Errorf("parse DSN: %w", err)
 	}
 	cfg.MaxConns = int32(opts.MaxConnsPerInstance)
-	cfg.MinConns = 1
+	// No minimum: pgxpool opens its minimum in the background, for up to a
+	// minute, on a context that closing the pool does not cancel, and Close waits
+	// for it. A target that accepts connections and never answers would then hold
+	// up the agent's shutdown. The checks open the first connection themselves and
+	// run far too often for it to go idle.
+	cfg.MinConns = 0
 	cfg.AfterConnect = ReadOnlySession
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {

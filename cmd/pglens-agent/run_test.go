@@ -210,6 +210,27 @@ func TestFlushEnvelopeBoundsAnUnreachableTarget(t *testing.T) {
 	require.Less(t, time.Since(began), 10*time.Second, "a flush waited longer than the stop grace for one unreachable target")
 }
 
+// TestCloseTargetsDoesNotWaitForAHungTarget: a target that accepts connections
+// and never answers must not hold up the shutdown, whether nothing has used it
+// yet or a check gave up on it while it was connecting. pgxpool.Close waits for
+// a connection it opens on its own, up to a minute for each target.
+func TestCloseTargetsDoesNotWaitForAHungTarget(t *testing.T) {
+	var managers []*agent.Manager
+	for _, name := range []string{"unused", "given-up"} {
+		mgr, err := agent.NewManager(context.Background(), name, newHungTarget(t).dsn, agent.DefaultConnOptions(), clock.System())
+		require.NoError(t, err)
+		managers = append(managers, mgr)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	_, err := managers[1].Shared(ctx)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+
+	began := time.Now()
+	closeTargets(nil, managers)
+	require.Less(t, time.Since(began), 3*time.Second)
+}
+
 // TestFlushEnvelopeKeepsTheSkipsOfAnUnreachableTarget: a skip is queued once,
 // when the schedule is built, so a flush that cannot reach its target must put
 // it back rather than drop it. Otherwise the server never learns that the check
