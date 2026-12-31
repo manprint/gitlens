@@ -399,7 +399,7 @@ export const instance: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     what: 'Byte usati e quota libera del filesystem che contiene la directory dei dati di PostgreSQL.',
     source:
       'host_disk_total_bytes meno host_disk_free_bytes per Usato, e host_disk_free_ratio per Libero, mostrato in percentuale sul secondo asse.',
-    unit: 'byte; quota libera in% sul secondo asse',
+    unit: 'byte; quota libera in % sul secondo asse',
     window: 'Intervallo di tempo selezionato; campionato ogni 30 s.',
     howToRead: 'Il grafico è sostituito da una nota quando l’agent non vede la directory dei dati.',
   },
@@ -425,22 +425,22 @@ export const instance: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     what: 'Sequenze di ogni database con la colonna che ciascuna alimenta, l’ultimo valore assegnato e quanta parte del loro intervallo di valori è usata.',
     source:
       'Cataloghi pg_sequence e pg_class con l’ultimo valore di ogni sequenza e il tipo intero della colonna che alimenta (controllo sequences); fino a 500 per database, prima quelle più vicine al limite.',
-    unit: 'valori; quota usata in%',
+    unit: 'valori; quota usata in %',
     window: 'Ultimo risultato del controllo; gira ogni 10 minuti.',
     howToRead:
-      'Usata diventa un badge quando una sequenza che può esaurirsi raggiunge la quota di avviso. Una sequenza ciclica è a rischio solo se la sua colonna la limita.',
+      'Utilizzo diventa un badge quando una sequenza che può esaurirsi raggiunge la quota di avviso. Una sequenza ciclica è a rischio solo se la sua colonna la limita.',
     thresholds: 'Avviso da 75% usato e critico da 90% usato, come nell’advisor.',
   },
   'catalog.partitions': {
-    what: 'Tabelle partizionate di ogni database con l’intero albero di partizioni riassunto: partizioni, dimensione e righe stimate, partizione predefinita e copertura.',
+    what: 'Tabelle partizionate di ogni database con l’intero albero di partizioni riassunto: partizioni, dimensione e righe stimate, partizione predefinita e fin dove arrivano.',
     source:
       'Alberi di partizioni esplorati tramite pg_inherits; dimensioni e righe stimate da relpages e reltuples all’ultimo vacuum o analyze (controllo partitions); fino a 200 alberi, prima i più grandi.',
     unit: 'partizioni; byte e righe sono stimati',
     window: 'Ultimo risultato del controllo; gira ogni 10 minuti.',
     howToRead:
-      'Copertura è la fine dell’ultimo intervallo di date coperto da una partizione: segnata come in scadenza entro 7 giorni e come terminata una volta passata.',
+      'Partizioni fino a è la fine dell’ultimo intervallo di date coperto da una partizione: segnata come in scadenza entro 7 giorni e come terminata una volta passata.',
     thresholds:
-      'Da controllare: la partizione predefinita contiene righe, un indice partizionato non è valido, o la copertura finisce entro 7 giorni (o è terminata negli ultimi 30 giorni).',
+      'Da controllare: la partizione predefinita contiene righe, un indice partizionato non è valido, o le partizioni finiscono entro 7 giorni (o sono terminate negli ultimi 30 giorni).',
   },
   'catalog.functions': {
     what: 'Funzioni che track_functions conta: chiamate al secondo, tempo nel proprio corpo, tempo totale e tempo medio per chiamata.',
@@ -483,7 +483,7 @@ export const instance: Readonly<Record<keyof typeof english, CaptionEntry>> = {
   'catalog.spatial-columns': {
     what: 'Colonne geometry e geography di ogni database, con tipo, sistema di coordinate e indice che serve le ricerche spaziali.',
     source:
-      'Colonne di pg_attribute di tipo definito nello schema postgis con il metodo di accesso di un indice GiST, GiST partizionato nello spazio o BRIN valido, non parziale, che inizi con loro (controllo postgis_columns); fino a 500 per database, prima quelle senza indice.',
+      'Colonne di pg_attribute di tipo definito nello schema postgis con il metodo di accesso di un indice GiST, SP-GiST o BRIN valido, non parziale, che inizi con loro (controllo postgis_columns); fino a 500 per database, prima quelle senza indice.',
     unit: 'colonne; le righe sono stimate',
     window: 'Ultimo risultato del controllo; gira ogni ora.',
     howToRead:
@@ -547,20 +547,20 @@ export const instance: Readonly<Record<keyof typeof english, CaptionEntry>> = {
   },
 
   'logical.section': {
-    what: 'Replica logica su questa istanza: le subscription che applica e gli slot logici per cui decodifica.',
+    what: 'Replica logica su questa istanza: le sottoscrizioni che applica e gli slot logici per cui decodifica.',
     source:
       'Controllo logical_replication: pg_subscription, pg_stat_subscription, pg_stat_subscription_stats e pg_stat_replication_slots; le stringhe di connessione non vengono mai lette.',
-    window: 'Subscription: ultimo risultato del controllo; slot: tassi mediati sull’ultima ora.',
+    window: 'Sottoscrizioni: ultimo risultato del controllo; slot: tassi mediati sull’ultima ora.',
   },
   'logical.subscriptions': {
-    what: 'Subscription di replica logica applicate da questa istanza: stato, publication, slot, ultimo messaggio dal publisher, conteggi di errori e conflitti.',
+    what: 'Sottoscrizioni di replica logica applicate da questa istanza: stato, pubblicazioni, slot, ultimo messaggio dal publisher, conteggi di errori e conflitti.',
     source:
-      'pg_subscription (mai la stringa di connessione), pg_stat_subscription e pg_stat_subscription_stats (controllo logical_replication), memorizzati come fatti di subscription.',
-    unit: 'subscription; errori e conflitti contati dall’azzeramento delle statistiche',
+      'pg_subscription (mai la stringa di connessione), pg_stat_subscription e pg_stat_subscription_stats (controllo logical_replication), memorizzati come fatti di sottoscrizione.',
+    unit: 'sottoscrizioni; errori e conflitti contati dall’azzeramento delle statistiche',
     window: 'Ultimo risultato del controllo; gira ogni minuto.',
     howToRead:
-      'Lo stato è disabilitato, non in esecuzione (nessun apply worker), silenzioso (nessun messaggio dal publisher da 5 minuti o più) o in esecuzione. I conflitti sono disponibili da PostgreSQL 18.',
-    thresholds: 'Silenzioso significa che l’ultimo messaggio ha 5 minuti o più, come nell’advisor.',
+      'Lo stato è disattivata, non in esecuzione (nessun apply worker), silenziosa (nessun messaggio dal publisher da 5 minuti o più) o in esecuzione. I conflitti sono disponibili da PostgreSQL 18.',
+    thresholds: 'Silenziosa significa che l’ultimo messaggio ha 5 minuti o più, come nell’advisor.',
   },
   'logical.slots': {
     what: 'Decodifica di ogni slot logico su questa istanza: byte decodificati, transazioni, byte riversati su disco e byte trasmessi al secondo.',
@@ -586,9 +586,9 @@ export const instance: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     source:
       'Fatti pg_settings dell’istanza (controllo settings): name, value, unit, source, context, pending_restart e l’ora dell’ultima modifica del valore.',
     window:
-      'Modifiche dalla data nel campo Modificati dal; il valore mostrato è l’ultima raccolta. Usa intervallo selezionato riporta la data all’inizio dell’intervallo.',
+      'Modifiche dalla data nel campo Modificate dal; il valore mostrato è l’ultima raccolta. Usa l’intervallo selezionato riporta la data all’inizio dell’intervallo.',
     howToRead:
-      'Riavvio in attesa significa che la configurazione contiene un nuovo valore che solo un riavvio rende attivo. Cerca e filtri non modificano alcuna impostazione.',
+      'In attesa di riavvio significa che la configurazione contiene un nuovo valore che solo un riavvio rende attivo. Cerca e filtri non modificano alcuna impostazione.',
   },
 
   'relations.section': {
@@ -608,10 +608,10 @@ export const instance: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     unit: 'righe; scansioni al secondo; byte',
     window: 'Report degli ultimi 15 minuti; il controllo gira ogni 5 minuti.',
     howToRead:
-      'Il rapporto dead è dead tuple diviso righe vive. Le colonne di scansione sono tassi sull’ultimo intervallo di raccolta, non totali. L’agent riporta solo le tabelle principali di ogni database (checks.table_stats.top_n, 50 per impostazione predefinita).',
+      'Quota morte è il rapporto tra dead tuple e righe vive. Le colonne di scansione sono tassi sull’ultimo intervallo di raccolta, non totali. L’agent riporta solo le tabelle principali di ogni database (checks.table_stats.top_n, 50 per impostazione predefinita).',
   },
   'relations.indexes': {
-    what: 'Ogni indice dei database monitorati: quante volte viene usato, quando è stato usato l’ultima volta, dimensione, e se è unico, di chiave primaria e valido.',
+    what: 'Ogni indice dei database monitorati: quante volte viene usato, quando è stato usato l’ultima volta, dimensione, e se è univoco, di chiave primaria e valido.',
     source:
       'pg_stat_user_indexes e pg_index (controllo index_stats): idx_scan come tasso, last_idx_scan (PostgreSQL 16 e successivi), pg_relation_size, indisunique, indisprimary e indisvalid.',
     unit: 'scansioni al secondo; byte',
@@ -623,7 +623,7 @@ export const instance: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     what: 'Spazio sprecato stimato in ogni tabella, occupato da versioni di riga eliminate o vecchie, che una ricostruzione restituirebbe.',
     source:
       'Controllo bloat_estimate: dimensione reale da pg_relation_size confrontata con una dimensione attesa calcolata da conteggi di righe e statistiche di colonna (pg_stats); le righe di pgstattuple sono esatte.',
-    unit: 'byte; rapporto di bloat in%',
+    unit: 'byte; rapporto di bloat in %',
     window:
       'Stima più recente delle ultime 13 ore, aggiornata ogni 6 ore; una misura esatta viene conservata per 7 giorni.',
     howToRead:
@@ -650,7 +650,7 @@ export const instance: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     what: 'Spazio sprecato stimato in ogni indice btree, occupato da voci eliminate o vecchie, che ricostruire l’indice restituirebbe.',
     source:
       'Controllo bloat_estimate: dimensione reale da pg_relation_size confrontata con una dimensione attesa calcolata da conteggi di righe e statistiche di colonna (pg_stats).',
-    unit: 'byte; rapporto di bloat in%',
+    unit: 'byte; rapporto di bloat in %',
     window: 'Stima più recente delle ultime 13 ore, aggiornata ogni 6 ore.',
     howToRead:
       'Stimato, non misurato. Vengono stimati solo gli indici btree validi, non parziali, senza espressione e posti su colonne con statistiche.',

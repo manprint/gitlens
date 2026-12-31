@@ -14,7 +14,7 @@ export const indexesCaptions = {
   'indexes.inventory': {
     what: 'Every index the agent reported for the server, one row per index, with its columns, access method, size, scan rate and last scan time.',
     source:
-      'getInstanceIndexes: the newest metrics_indexes sample of each index (pg_stat_user_indexes, pg_stat_statio_user_indexes, pg_relation_size) joined with its index_def fact (pg_get_indexdef).',
+      'getInstanceIndexes: the newest metrics_indexes sample of each index (pg_stat_user_indexes, pg_statio_user_indexes, pg_relation_size) joined with its index_def fact (pg_get_indexdef).',
     unit: 'bytes, scans per second, percent',
     window:
       'Latest collection (a sample from the last 15 minutes); scan figures are rates over the last collection interval.',

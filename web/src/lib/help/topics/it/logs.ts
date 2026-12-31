@@ -30,12 +30,12 @@ export const logsTopic: HelpTopic = {
             {
               term: '{{ui:logs.events.title}}',
               meaning:
-                'Ora, severità, classe, database, utente e messaggio di ogni riga. Espandi una riga per vedere applicazione, PID, SQLSTATE, query ID e i campi detail, hint, context e statement inviati dall’agent. {{ui:logs.row.query}} apre lo statement nell’ispettore delle query quando la riga ha un query ID.',
+                'Ora, gravità, classe, database, utente e messaggio di ogni riga. Espandi una riga per vedere applicazione, PID, SQLSTATE, queryid e i campi detail, hint, context e statement inviati dall’agent. {{ui:logs.row.query}} apre lo statement nell’ispettore delle query quando la riga ha un queryid.',
             },
             {
               term: '{{ui:logs.filter.label}}',
               meaning:
-                'Classe, severità, database e un testo che il messaggio deve contenere. I filtri stanno nell’indirizzo, quindi una vista filtrata si può condividere. {{ui:logs.events.older}} va indietro di 100 righe alla volta.',
+                'Classe, gravità, database e un testo che il messaggio deve contenere. I filtri stanno nell’indirizzo, quindi una vista filtrata si può condividere. {{ui:logs.events.older}} va indietro di 100 righe alla volta.',
             },
           ],
         },

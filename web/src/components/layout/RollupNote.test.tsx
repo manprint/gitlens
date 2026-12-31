@@ -21,7 +21,7 @@ describe('RollupNote', () => {
     await setServerLanguage('it')
     view.rerender(<RollupNote resolution="1h" />)
     expect(
-      await screen.findByText('Medie orarie (oltre la retention dei dati grezzi)'),
+      await screen.findByText('Medie orarie (oltre la conservazione dei dati grezzi)'),
     ).toBeInTheDocument()
   })
 

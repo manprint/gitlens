@@ -41,7 +41,7 @@ export const glossary: Readonly<Record<Term, GlossaryEntry>> = {
   },
   SLRU: {
     short:
-      'Cache semplici a meno uso recente che PostgreSQL tiene per lo stato delle transazioni e altri piccoli dati simili.',
+      'Cache semplici (LRU: esce la pagina usata meno di recente) che PostgreSQL tiene per lo stato delle transazioni e altri piccoli dati simili.',
   },
   GIN: {
     short: 'Generalized inverted index: un tipo di indice per array, JSON e ricerca full-text.',

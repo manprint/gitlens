@@ -14,12 +14,12 @@ export const indexes: Readonly<Record<keyof typeof english, CaptionEntry>> = {
   'indexes.inventory': {
     what: 'Ogni indice segnalato dall’agent per il server, una riga per indice, con colonne, metodo di accesso, dimensione, frequenza di scansione e ultima scansione.',
     source:
-      'getInstanceIndexes: il campione più recente di metrics_indexes per indice (pg_stat_user_indexes, pg_stat_statio_user_indexes, pg_relation_size) unito al fatto index_def (pg_get_indexdef).',
+      'getInstanceIndexes: il campione più recente di metrics_indexes per indice (pg_stat_user_indexes, pg_statio_user_indexes, pg_relation_size) unito al fatto index_def (pg_get_indexdef).',
     unit: 'byte, scansioni al secondo, %',
     window:
       'Ultima raccolta (campione degli ultimi 15 minuti); le scansioni sono tassi sull’ultimo intervallo di raccolta.',
     howToRead:
-      'Da verificare conta gli indici con una segnalazione aperta dell’advisor o marcati non validi. L’agent riporta solo gli indici più usati e più grandi per database: un indice mancante può esistere comunque.',
+      'Richiede attenzione conta gli indici con una segnalazione aperta dell’advisor o marcati non validi. L’agent riporta solo gli indici più usati e più grandi per database: un indice mancante può esistere comunque.',
   },
   'indexes.summary': {
     what: 'Indici considerati per tipo, metodo di accesso, database e tabella, con i conteggi di duplicati, ridondanti, non validi e chiavi esterne senza indice.',
@@ -29,7 +29,7 @@ export const indexes: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     window:
       'Ultima raccolta e ultima valutazione dell’advisor, per il database scelto nella pagina.',
     howToRead:
-      'I conteggi riguardano solo gli indici segnalati dall’agent. I conteggi per tipo si sovrappongono: un indice unico parziale è sia unico sia parziale.',
+      'I conteggi riguardano solo gli indici segnalati dall’agent. I conteggi per tipo si sovrappongono: un indice univoco parziale è sia univoco sia parziale.',
   },
   'indexes.findings': {
     what: 'Segnalazioni aperte su indici: inutilizzati, duplicati, prefisso ridondante, non validi, divergenti e chiavi esterne senza indice; una riga per segnalazione.',
@@ -38,7 +38,7 @@ export const indexes: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     unit: 'segnalazioni',
     window: 'Ultima valutazione dell’advisor; compaiono solo le segnalazioni aperte.',
     howToRead:
-      'Espandi una riga per il dettaglio e il correttivo scritto dall’advisor. Una segnalazione è un candidato da rivedere, non un’istruzione.',
+      'Espandi una riga per il dettaglio e la correzione scritta dall’advisor. Una segnalazione è un candidato da rivedere, non un’istruzione.',
   },
   'indexes.foreign-keys': {
     what: 'Chiavi esterne senza un indice in testa alle colonne della tabella figlia: eliminare o modificare una riga della tabella padre scansiona la tabella figlia.',
@@ -57,7 +57,7 @@ export const indexes: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     window: 'Ultima raccolta.',
   },
   'indexes.summary-unique': {
-    what: 'Indici unici che non sono una chiave primaria.',
+    what: 'Indici univoci che non sono una chiave primaria.',
     source:
       'getInstanceIndexes is_unique senza is_primary, da pg_index.indisunique e indisprimary.',
     unit: 'indici',
@@ -113,7 +113,7 @@ export const indexes: Readonly<Record<keyof typeof english, CaptionEntry>> = {
       'Ogni indice aggiunge lavoro a ogni inserimento e aggiornamento non HOT della tabella: una tabella in alto merita uno sguardo alla scheda Costo degli indici.',
   },
   'indexes.flags': {
-    what: 'Etichette di un indice: il tipo, come chiave primaria, unico o parziale, e le segnalazioni dell’advisor per l’indice, come inutilizzato, duplicato o non valido.',
+    what: 'Etichette di un indice: il tipo, come chiave primaria, univoco o parziale, e le segnalazioni dell’advisor per l’indice, come inutilizzato, duplicato o non valido.',
     source:
       'rowFlags (IndexesPanel): il tipo dalla definizione dell’indice e dai flag di pg_index, le segnalazioni delle regole dell’advisor index.* per questo indice.',
     window: 'Ultima raccolta e ultima valutazione dell’advisor.',
@@ -139,7 +139,7 @@ export const indexes: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     unit: 'indici, byte, voci di indice al secondo',
     window: 'Ultima raccolta e ultima valutazione dell’advisor.',
     howToRead:
-      'I candidati confermati si basano su una segnalazione dell’advisor. I candidati da contatore grezzo non hanno avuto scansioni solo dall’ultimo azzeramento delle statistiche: non sono un verdetto e restano fuori dai totali confermati. Chiavi primarie e indici unici non compaiono mai. pglens non elimina nulla: copia lo script, rivedilo ed eseguilo tu.',
+      'I candidati confermati si basano su una segnalazione dell’advisor. I candidati da contatore grezzo non hanno avuto scansioni solo dall’ultimo azzeramento delle statistiche: non sono un verdetto e restano fuori dai totali confermati. Chiavi primarie e indici univoci non compaiono mai. pglens non elimina nulla: copia lo script, rivedilo ed eseguilo tu.',
   },
   'indexes.cleanup-reason': {
     what: 'Perché un indice compare: non valido, duplicato, prefisso ridondante o inutilizzato (segnalazioni dell’advisor), oppure mai scansionato (solo contatori grezzi).',
@@ -150,14 +150,14 @@ export const indexes: Readonly<Record<keyof typeof english, CaptionEntry>> = {
       'Una riga duplicata è una copia da eliminare; si tiene quella con un vincolo, poi la più scansionata, poi la più grande.',
   },
   'indexes.dead-rows': {
-    what: 'Tabelle per righe morte, cioè le vecchie versioni non ancora rimosse dal vacuum, con quota di righe vive, rapporto di vacuum previsto e ultimo vacuum.',
+    what: 'Tabelle per righe morte, cioè le vecchie versioni non ancora rimosse dal vacuum, con quota di righe vive, vacuum dovuto e ultimo vacuum.',
     source:
       'getInstanceTables: il campione più recente di metrics_tables per tabella (pg_stat_user_tables n_dead_tup, n_live_tup); andamento dallo storico della tabella; impostazioni di autovacuum dalle impostazioni dell’istanza.',
     unit: 'righe, %, byte (stimati)',
     window:
       'Ultima raccolta; l’andamento segue le 10 tabelle peggiori nell’intervallo di tempo selezionato.',
     howToRead:
-      'Lo spazio morto è stimato come dimensione dell’heap per la quota di dead tuple. Il vacuum previsto è il numero di righe morte a cui autovacuum dovrebbe partire; è approssimato se le impostazioni del server non sono riportate.',
+      'Lo spazio morto è stimato come dimensione dell’heap per la quota di dead tuple. Vacuum dovuto confronta le righe morte con il numero a cui autovacuum parte; è approssimato se le impostazioni del server non sono riportate.',
   },
   'indexes.inventory-table': {
     what: 'Una riga per indice: tabella, colonne chiave, tipo e flag, dimensione, frequenza di scansione, rapporto di cache hit, ultima scansione; espandi per i grafici.',
@@ -167,14 +167,14 @@ export const indexes: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     window: 'Ultima raccolta; le scansioni sono tassi sull’ultimo intervallo di raccolta.',
   },
   'indexes.findings-table': {
-    what: 'Una riga per segnalazione aperta dell’advisor su un indice, con regola, database, oggetto e titolo; espandi una riga per dettaglio e correttivo.',
+    what: 'Una riga per segnalazione aperta dell’advisor su un indice, con regola, database, oggetto e titolo; espandi una riga per dettaglio e correzione.',
     source:
       'Righe di getFindings delle regole dell’advisor index.* (internal/advisor), solo segnalazioni aperte.',
     unit: 'segnalazioni',
     window: 'Ultima valutazione dell’advisor.',
   },
   'indexes.foreign-keys-table': {
-    what: 'Una riga per chiave esterna senza indice in testa alle colonne: tabella, colonne, tabella padre e correttivo dell’advisor.',
+    what: 'Una riga per chiave esterna senza indice in testa alle colonne: tabella, colonne, tabella padre e correzione dell’advisor.',
     source:
       'Righe di getFindings della regola dell’advisor index.fk_unindexed, dal controllo fk_indexes.',
     unit: 'segnalazioni',
@@ -188,7 +188,7 @@ export const indexes: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     window: 'Ultima raccolta e ultima valutazione dell’advisor.',
   },
   'indexes.dead-rows-table': {
-    what: 'Una riga per tabella, prima quelle con più righe morte: righe morte, quota, rapporto di vacuum previsto, ultimo vacuum, quota HOT, scritture e andamento.',
+    what: 'Una riga per tabella, prima quelle con più righe morte: righe morte, quota, vacuum dovuto, ultimo vacuum, quota HOT, scritture e andamento.',
     source:
       'getInstanceTables (pg_stat_user_tables) con le impostazioni di autovacuum dell’istanza e lo storico della tabella per l’andamento.',
     unit: 'righe, %, byte (stimati), al secondo',
@@ -209,12 +209,12 @@ export const indexes: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     window: 'Ultima raccolta; ogni valore è una stima.',
   },
   'indexes.verdict': {
-    what: 'Come un indice suggerito pesa le letture che serve rispetto alle scritture che costa: forte, moderato o ad alta scrittura. Ogni verdetto è una stima.',
+    what: 'Come un indice suggerito pesa le letture che serve rispetto alle scritture che costa: Forte, Moderato o Più scritture. Ogni verdetto è una stima.',
     source:
       'verdictFor (internal/indexadvice/verdict.go): la frequenza di chiamata degli statement che usano la chiave divisa per le scritture di indice al secondo della tabella.',
     window: 'L’intervallo scelto nella scheda.',
     howToRead:
-      'Una tabella senza scritture di indice non è mai ad alta scrittura. Una prima colonna chiave con 20 valori distinti o meno (NULL esclusi) abbassa il verdetto di un gradino.',
-    thresholds: 'Rapporto di 10 o più è forte, 1 o più moderato, sotto 1 ad alta scrittura.',
+      'Una tabella senza scritture di indice non è mai Più scritture. Una prima colonna chiave con 20 valori distinti o meno (NULL esclusi) abbassa il verdetto di un gradino.',
+    thresholds: 'Rapporto di 10 o più è Forte, 1 o più Moderato, sotto 1 Più scritture.',
   },
 }

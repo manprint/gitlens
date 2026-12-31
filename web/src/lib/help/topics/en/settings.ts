@@ -720,7 +720,8 @@ export const settingsTopic: HelpTopic = {
                 },
                 {
                   term: '{{ui:settings.limits.replication.label}}',
-                  meaning: 'Streaming replication is supported; other replication modes are not.',
+                  meaning:
+                    'The topology shows streaming replication. Subscriptions and logical slots are listed for each instance, in the {{ui:instance.section.internals}} tab; Patroni and Aurora are not recognised.',
                 },
                 {
                   term: '{{ui:settings.limits.databasesPerInstance.label}}',

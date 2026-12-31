@@ -33,7 +33,7 @@ export const alerts: Translation<typeof english> = {
     'Configura il webhook di Slack con una di queste variabili del server:',
   'alerts.delivery.webhookLead': 'Configura il webhook generico con questa variabile del server:',
   'alerts.delivery.teamsLead':
-    "Configura l'URL del flusso di lavoro Microsoft Teams con una di queste variabili del server:",
+    'Configura l’URL del flusso di lavoro Microsoft Teams con una di queste variabili del server:',
   'alerts.delivery.pagerDutyLead':
     'Configura la routing key di PagerDuty con una di queste variabili del server:',
   'alerts.delivery.emailLead':
@@ -60,7 +60,7 @@ export const alerts: Translation<typeof english> = {
   'alerts.endpoint.silences': 'silenziamenti',
   'alerts.events.alertStatusLabel': 'Stato di silenziamento degli alert',
   'alerts.events.allClusters': 'Tutti i cluster',
-  'alerts.events.allTypes': 'Tutti i tipi',
+  'alerts.events.allTypes': 'Tutti i tipi di evento',
   'alerts.events.capped':
     'La lista degli eventi è limitata a {limit} risultati; eventi più vecchi possono esistere fuori da questa vista.',
   'alerts.events.cardinality':
@@ -89,8 +89,8 @@ export const alerts: Translation<typeof english> = {
   'alerts.events.tableLabel': 'Eventi della flotta',
   'alerts.events.timelineTitle': 'Cronologia degli eventi',
   'alerts.events.title': 'Cronologia degli eventi della flotta',
-  'alerts.events.typeHint': 'Filtro del tipo evento',
-  'alerts.events.typeLabel': 'Tipo evento',
+  'alerts.events.typeHint': 'Filtro del tipo di evento',
+  'alerts.events.typeLabel': 'Tipo di evento',
   'alerts.filter.allAlerts': 'Tutti gli alert',
   'alerts.filter.allSeverities': 'Tutte le gravità',
   'alerts.filter.allStates': 'Tutti gli stati',
@@ -149,7 +149,7 @@ export const alerts: Translation<typeof english> = {
   'alerts.rules.editTitle': 'Modifica regola',
   'alerts.rules.emptyDescription': 'Al momento non sono disponibili regole di alert.',
   'alerts.rules.emptyTitle': 'Nessuna regola di alert',
-  'alerts.rules.enabled': 'Abilitata',
+  'alerts.rules.enabled': 'Attiva',
   'alerts.rules.helpLabel': 'Pagina delle regole di alert',
   'alerts.rules.loading': 'Caricamento delle regole di alert…',
   'alerts.rules.loadingLabel': 'Caricamento delle regole di alert',
@@ -297,10 +297,10 @@ export const alerts: Translation<typeof english> = {
   'alerts.channel.change.notFound':
     '{verb}: il server non conosce questo canale. Ricarica la pagina.',
   'alerts.channel.change.unauthorized':
-    'La sessione è scaduta. Accedi di nuovo, poi reinserisci l’URL.',
+    'La sessione è scaduta. Accedi di nuovo, poi reinserisci il valore.',
   'alerts.channel.change.forbidden': '{verb}: il server ha rifiutato la richiesta.',
   'alerts.channel.change.smtpNotConfigured':
-    "L'email richiede le impostazioni SMTP sul server (PGLENS_SMTP_HOST, PGLENS_SMTP_FROM).",
+    'L’email richiede le impostazioni SMTP sul server (PGLENS_SMTP_HOST, PGLENS_SMTP_FROM).',
   'alerts.channel.result.delivered': 'Consegnato',
   'alerts.channel.result.timeout': 'Nessuna risposta entro 10 s',
   'alerts.channel.result.timeoutError': 'Nessuna risposta entro 10 s: {error}',

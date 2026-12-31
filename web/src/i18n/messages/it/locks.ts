@@ -55,19 +55,18 @@ export const locks: Translation<typeof english> = {
   'locks.detail.blockedBy': 'Bloccata da',
   'locks.detail.blocking': 'Sessioni bloccate',
   'locks.detail.queryText': 'Testo della query',
-  'locks.detail.queryTextRaw': 'Testo della query (raw)',
+  'locks.detail.queryTextRaw': 'Testo della query (originale)',
   'locks.detail.queryTextNormalised': 'Testo della query (normalizzato)',
   'locks.detail.noQueryText':
-    'Per questa sessione non è noto alcun testo: l’agent invia il testo raw solo quando checks.locks.session_query_text è attivo, e il testo normalizzato richiede un query ID registrato da pg_stat_statements.',
+    'Per questa sessione non è noto alcun testo: l’agent invia il testo originale solo quando checks.locks.session_query_text è attivo, e il testo normalizzato richiede un queryid registrato da pg_stat_statements.',
   'locks.signal.cancelQuery': 'Annulla query',
   'locks.signal.terminateBackend': 'Termina backend',
   'locks.signal.viewAudit': 'Apri l’audit dei comandi',
-  'locks.signal.unavailable':
-    'Azioni sul segnale non disponibili: il PID {pid} non è un backend client.',
-  'locks.signal.groupLabel': 'Azioni sul segnale per il PID {pid}',
-  'locks.signal.allowSignal': 'I segnali restano soggetti ad allow_signal sul bersaglio.',
+  'locks.signal.unavailable': 'Azioni non disponibili: il PID {pid} non è un backend client.',
+  'locks.signal.groupLabel': 'Azioni per il PID {pid}',
+  'locks.signal.allowSignal': 'I segnali restano soggetti ad allow_signal sul target.',
   'locks.signal.staleDisabled':
-    'Le azioni sul segnale restano disattivate finché non arriva un campione dei lock aggiornato.',
+    'Le azioni restano disattivate finché non arriva un campione dei lock aggiornato.',
   'locks.signal.tierNeeded':
     'Annullare o terminare le sessioni richiede il livello di permessi T2. Concedilo con',
   'locks.signal.tierCommandEnd': '.',

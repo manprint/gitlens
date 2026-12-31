@@ -37,7 +37,7 @@ describe('ServerInfo', () => {
     await renderServerInfo()
 
     expect(screen.getByRole('heading', { name: 'Product limits' })).toBeInTheDocument()
-    expect(screen.getByText(/retained for 30 days/i)).toBeInTheDocument()
+    expect(screen.getByText(/kept 30 days by default/i)).toBeInTheDocument()
     expect(screen.getByText(/PostgreSQL 13 through 19/i)).toBeInTheDocument()
   })
 

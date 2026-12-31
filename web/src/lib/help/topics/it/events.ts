@@ -5,7 +5,7 @@ export const eventsTopic: HelpTopic = {
   group: 'alerting',
   title: 'Eventi',
   summary:
-    'La cronologia degli eventi della flotta registrati dal server: failover, agent che hanno smesso o ripreso a inviare dati, conflitti di identità, azzeramenti dei contatori. Ogni evento ha una severità e cosa controllare.',
+    'La cronologia degli eventi della flotta registrati dal server: failover, agent che hanno smesso o ripreso a inviare dati, conflitti di identità, azzeramenti dei contatori. Ogni evento ha una gravità e cosa controllare.',
   page: {
     path: '/events',
     label: 'Apri {{ui:alerts.section.events}}',
@@ -203,7 +203,7 @@ export const eventsTopic: HelpTopic = {
                   meaning:
                     'Alcune metriche sono state scartate perché l’istanza ha inviato più serie distinte del suo limite.',
                   action:
-                    'I dettagli indicano il check e il database. Riduci gli oggetti che riporta, oppure rivedi il suo budget.',
+                    'I dettagli indicano il controllo e il database. Riduci gli oggetti che riporta, oppure rivedi il suo budget.',
                 },
                 {
                   term: 'Conflitto di identità del cluster',
@@ -289,7 +289,7 @@ export const eventsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'La tab {{ui:alerts.section.alertStatus}} elenca gli alert caricati per la pagina, ciascuno con severità, stato e soppressione. Usala per vedere subito quali alert sono in corso e se sono silenziati. Usa la stessa lista di alert della pagina {{ui:alerts.section.alerts}}, quindi vale anche qui il limite di 500 alert.',
+          text: 'La tab {{ui:alerts.section.alertStatus}} elenca gli alert caricati per la pagina, ciascuno con gravità, stato e soppressione. Usala per vedere subito quali alert sono in corso e se sono silenziati. Usa la stessa lista di alert della pagina {{ui:alerts.section.alerts}}, quindi vale anche qui il limite di 500 alert.',
         },
         {
           kind: 'terms',

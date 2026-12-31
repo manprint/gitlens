@@ -4,7 +4,7 @@ import type { Translation } from '../../types'
 export const auth: Translation<typeof english> = {
   'auth.highlight.queries.title': 'Query più lente',
   'auth.highlight.queries.text':
-    'Le 20 query con il tempo di esecuzione più alto, con piani e storico.',
+    'Le 20 query con il tempo di esecuzione più alto, con piani e cronologia.',
   'auth.highlight.waits.title': 'Wait event e lock',
   'auth.highlight.waits.text':
     'Cosa stanno aspettando le sessioni e chi blocca chi, mentre accade.',
@@ -44,12 +44,12 @@ export const auth: Translation<typeof english> = {
   'auth.route.loading': 'Caricamento: {surface}',
   'auth.route.loadingDots': 'Caricamento: {surface}…',
   'auth.route.notImplemented': '{surface} non è disponibile in questa build.',
-  'auth.route.queryDetail': 'Dettaglio query e storico dei piani',
+  'auth.route.queryDetail': 'Dettaglio della query e cronologia dei piani',
   'auth.route.loadingInstance': 'Caricamento dell’istanza',
   'auth.route.loadingInstanceDots': 'Caricamento dell’istanza…',
   'auth.route.dbNotMonitored': 'Database non monitorato.',
   'auth.route.dbNotMonitoredBody':
-    '{database} non è monitorato su questa istanza, quindi questo statement non viene spiegato né pianificato qui.',
+    '{database} non è monitorato su questa istanza, quindi qui non si può vedere il piano di questo statement.',
   'auth.surface.fleet': 'Panoramica della flotta',
   'auth.surface.slowQueries': 'Query più lente',
   'auth.surface.indexes': 'Analisi degli indici',
@@ -57,7 +57,7 @@ export const auth: Translation<typeof english> = {
   'auth.surface.instance': 'Dettaglio dell’istanza',
   'auth.surface.ash': 'Analisi ASH e wait event',
   'auth.surface.queryInspector': 'Ispettore delle query',
-  'auth.surface.queryDetail': 'Dettaglio query e storico dei piani',
+  'auth.surface.queryDetail': 'Dettaglio della query e cronologia dei piani',
   'auth.surface.workbook': 'Quaderno di tuning',
   'auth.surface.locks': 'Lock e attività',
   'auth.surface.logs': 'Log PostgreSQL',

@@ -261,7 +261,7 @@ export const activity: Readonly<Record<keyof typeof english, CaptionEntry>> = {
       'pg_stat_activity: backend client raggruppati per application_name (pg_connections_by_application); vengono elencati i dieci più grandi, il resto è sommato come altro.',
     unit: 'connessioni',
     window: 'Ultimo campione; riportato solo finché checks.activity.by_application è attivo.',
-    howToRead: 'Attiva finché la configurazione dell’agent non la imposta a false.',
+    howToRead: 'Attivo finché la configurazione dell’agent non lo imposta a false.',
   },
   'activity.sessions-active': {
     what: 'Sessioni client dell’ultimo campione dei lock, con stato, database, utente e la prima riga della query quando è nota.',
@@ -292,13 +292,13 @@ export const activity: Readonly<Record<keyof typeof english, CaptionEntry>> = {
       'Seleziona una classe per elencare solo le sue righe. Una classe senza righe nell’intervallo non compare.',
   },
   'logs.events': {
-    what: 'Le righe del log PostgreSQL di questo server, dalla più recente, con classe e severità.',
+    what: 'Le righe del log PostgreSQL di questo server, dalla più recente, con classe e gravità.',
     source:
       'getLogs: log_events. Un testo che può contenere una credenziale viene nascosto dall’agent e di nuovo dal server.',
     unit: 'righe di log',
     window: 'L’intervallo di tempo della pagina, al massimo 100 righe per pagina.',
     howToRead:
-      'Espandi una riga per leggere detail, hint, context e statement (lo statement solo con checks.logs.statement_text). Una riga con un query ID porta alla query.',
+      'Espandi una riga per leggere detail, hint, context e statement (lo statement solo con checks.logs.statement_text). Una riga con un queryid porta alla query.',
   },
   'locks.captured-incidents': {
     what: 'Deadlock, attese di lock, transazioni lunghe o idle e query lunghe catturate dall’agent su questo server, con ogni sessione coinvolta.',
@@ -317,7 +317,7 @@ export const activity: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     window: 'Ultimi valori; ricalcolati al massimo ogni 30 s.',
   },
   'readiness.requires-restart': {
-    what: 'La correzione modifica un setting letto solo all’avvio, quindi l’agent o il server devono essere riavviati dopo.',
+    what: 'La correzione modifica un’impostazione letta solo all’avvio, quindi l’agent o il server devono essere riavviati dopo.',
     source: 'getReadiness: il flag requires_restart che la regola imposta su ogni correzione.',
     window: 'Ultimi valori; ricalcolati al massimo ogni 30 s.',
     howToRead: 'Senza il riavvio la modifica non ha effetto.',

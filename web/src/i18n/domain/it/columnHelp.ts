@@ -68,7 +68,7 @@ export const columnHelp: Readonly<Record<ColumnHelpId, string>> = {
   'instance.setting-changed':
     'Quando pglens ha visto per l’ultima volta cambiare il valore di questa impostazione.',
   'instance.setting-state':
-    'Riavvio in attesa: la configurazione contiene un nuovo valore che entra in vigore solo con un riavvio, da pg_settings.pending_restart.',
+    'In attesa di riavvio: la configurazione contiene un nuovo valore che entra in vigore solo con un riavvio, da pg_settings.pending_restart.',
   'instance.durability-fsync':
     'off: PostgreSQL non forza le proprie scritture su disco, quindi un crash o una perdita di alimentazione può corrompere i dati.',
   'instance.durability-full-page-writes':
@@ -94,7 +94,7 @@ export const columnHelp: Readonly<Record<ColumnHelpId, string>> = {
   'indexes.scans':
     'Scansioni dell’indice al secondo nell’ultimo intervallo di raccolta, da pg_stat_user_indexes.idx_scan.',
   'indexes.flags-column':
-    'Etichette dell’indice: il suo tipo, come primary, unique o partial, e le segnalazioni dell’advisor su di esso.',
+    'Etichette dell’indice: il suo tipo, come primario, univoco o parziale, e le segnalazioni dell’advisor su di esso.',
   'indexes.cache-hit':
     'Quota delle letture di blocchi dell’indice servite dalla cache di memoria propria di PostgreSQL, da pg_statio_user_indexes.',
   'indexes.last-scan':
@@ -102,13 +102,13 @@ export const columnHelp: Readonly<Record<ColumnHelpId, string>> = {
   'indexes.fk-columns':
     'Le colonne che referenziano della chiave esterna; nessun indice le ha come prime.',
   'indexes.fk-references':
-    'La tabella a cui punta la chiave esterna; eliminare o rigenerare le sue righe scansiona la tabella che contiene la chiave.',
+    'La tabella a cui punta la chiave esterna; cancellare le sue righe o cambiarne la chiave scansiona la tabella che contiene la chiave.',
   'indexes.fk-severity-column':
     'Avviso quando la tabella che referenzia è di 10 MiB o più, info sotto questa dimensione.',
   'indexes.cleanup-reason-column':
     'Perché l’indice è elencato: segnalazioni dell’advisor per indici non validi, duplicati, con prefisso ridondante o inutilizzati; contatori grezzi solo per quelli mai scansionati.',
   'indexes.cleanup-writes':
-    'Voci al secondo che inserimenti e aggiornamenti non HOT aggiungono a questo indice; un calo le risparmia.',
+    'Voci al secondo che inserimenti e aggiornamenti non HOT aggiungono a questo indice; eliminarlo le risparmia.',
   'indexes.dead-rows-column':
     'Versioni di riga lasciate da aggiornamenti ed eliminazioni che il vacuum non ha ancora rimosso, con lo spazio stimato che occupano.',
   'indexes.dead-live':
@@ -124,7 +124,7 @@ export const columnHelp: Readonly<Record<ColumnHelpId, string>> = {
   'indexes.dead-trend':
     'Righe morte della tabella nell’intervallo di tempo selezionato; solo le 10 tabelle peggiori hanno un andamento.',
   'indexes.missing-recommendation':
-    'Cosa fare: Crea, Prova prima, Verifica il carico (esegui il controllo, poi decidi) o Non vale la pena (le scritture superano le letture).',
+    'Cosa fare: Crea, Prova prima, Verifica il carico (esegui il controllo, poi decidi) o Non conviene (le scritture superano le letture).',
   'indexes.missing-source':
     'Dove è stata trovata la lacuna: statement lenti, una chiave esterna, una colonna spaziale o scansioni complete di tabella.',
   'indexes.missing-columns':
@@ -158,9 +158,9 @@ export const columnHelp: Readonly<Record<ColumnHelpId, string>> = {
   'settings.permission-tier':
     'T0 legge solo le statistiche, T1 esegue anche EXPLAIN per i piani delle query, T2 annulla o termina anche altre sessioni.',
   'settings.instance-state':
-    'Up: l’istanza ha inviato dati negli ultimi 60 secondi. Down: non ha inviato dati entro quel tempo.',
+    'Raggiungibile: l’istanza ha inviato dati negli ultimi 60 secondi. Non raggiungibile: non ha inviato dati entro quel tempo.',
   'settings.agent-state':
-    'Down quando l’istanza non ha inviato dati entro 60 secondi o un alert agent-down è aperto per essa; altrimenti In invio.',
+    'Non raggiungibile quando l’istanza non ha inviato dati entro 60 secondi o ha un alert agent_down aperto; altrimenti Attivo.',
   'settings.skip-reason':
     'Perché l’agent non monitora questo database; db_budget significa che monitora già tanti database quanti ne consente il budget. Un trattino: monitorato.',
   'settings.audit-requested-by':
@@ -180,7 +180,7 @@ export const columnHelp: Readonly<Record<ColumnHelpId, string>> = {
   'findings.scope':
     'A cosa si riferisce la segnalazione: un’istanza, un cluster, un database o un singolo oggetto del database, come una tabella o un indice.',
   'findings.state':
-    'open: il problema è presente ora. muted: lo hai silenziato per un certo tempo. degraded: la regola non ha potuto essere valutata. resolved: il problema è risolto.',
+    'aperta: il problema è presente ora. silenziata: lo hai silenziato per un certo tempo. degradata: la regola non ha potuto essere valutata. risolta: il problema è risolto.',
   'events.details':
     'Cosa controllare per quell’evento; un failover mostra il primario vecchio e quello nuovo, un azzeramento dei contatori mostra quanti contatori sono stati azzerati.',
   'alerts.notes':
@@ -188,5 +188,5 @@ export const columnHelp: Readonly<Record<ColumnHelpId, string>> = {
   'alerts.suppression':
     'Soppresso: un silenziamento ferma le sue notifiche. Sconosciuto: i silenziamenti non sono stati caricati.',
   'silences.matchers':
-    'Un’etichetta dell’alert confrontata con un valore: = è esatto, ~ è un’espressione regolare, not ne inverte il risultato. Un alert deve corrispondere a tutti.',
+    'Un’etichetta dell’alert confrontata con un valore: = è esatto, ~ è un’espressione regolare, non ne inverte il risultato. Un alert deve corrispondere a tutti.',
 }

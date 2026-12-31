@@ -3,7 +3,7 @@ import type { DomainTexts } from '../../domainTypes'
 export const checkSteps: DomainTexts['checkSteps'] = {
   'query.regression': [
     'Leggi lo statement in pg_stat_statements: mean_ms è la sua media dall’ultimo azzeramento; la segnalazione confronta la media recente con quella dei sette giorni precedenti.',
-    'Confronta il piano attuale (EXPLAIN qui sotto) con quelli conservati in Prestazioni delle query › Storico dei piani: di solito una regressione si spiega con un ordine di join diverso, una scansione sequenziale al posto di una su indice o un indice perso.',
+    'Confronta il piano attuale (EXPLAIN qui sotto) con quelli conservati in Prestazioni delle query › Cronologia dei piani: di solito una regressione si spiega con un ordine di join diverso, una scansione sequenziale al posto di una su indice o un indice perso.',
     'Controlla se le tabelle lette sono cambiate molto dall’ultimo analyze: statistiche vecchie portano il planner a un piano peggiore.',
     'EXPLAIN ANALYZE esegue lo statement: usalo solo per una SELECT, meglio su uno standby, e solo dentro la transazione in sola lettura.',
   ],
@@ -61,7 +61,7 @@ export const checkSteps: DomainTexts['checkSteps'] = {
   'index.unused': [
     'idx_scan sono le scansioni dall’azzeramento delle statistiche: controlla stats_reset, un azzeramento recente fa sembrare inutilizzato ogni indice.',
     'Le scansioni su uno standby sono contate solo lì: esegui la stessa query su ogni standby prima di eliminarlo.',
-    'Un indice che garantisce un vincolo unique o di chiave primaria (indisunique, indisprimary) serve anche senza scansioni.',
+    'Un indice che garantisce un vincolo di unicità o di chiave primaria (indisunique, indisprimary) serve anche senza scansioni.',
   ],
   'index.invalid': [
     'indisvalid false: un CREATE INDEX CONCURRENTLY o un REINDEX CONCURRENTLY è fallito o è ancora in corso; il planner ignora l’indice ma le scritture lo aggiornano comunque.',
@@ -159,7 +159,7 @@ export const checkSteps: DomainTexts['checkSteps'] = {
   ],
   'lock.long_wait': [
     'blocked_by elenca le sessioni che tengono il lock; la prima della catena è quella da guardare.',
-    'Lock › Incidenti catturati conserva le sessioni com’erano quando l’agent ha visto l’attesa.',
+    'Lock e attività › Incidenti catturati conserva le sessioni com’erano quando l’agent ha visto l’attesa.',
   ],
   'vacuum.disabled': [
     'autovacuum e track_counts devono essere entrambi attivi; le tabelle con autovacuum_enabled=false sono escluse una per una.',

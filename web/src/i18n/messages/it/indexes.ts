@@ -30,7 +30,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.cleanup.dropStatementOf': 'statement di eliminazione di {name}',
   'indexes.cleanup.duplicateIndexes': 'Indici duplicati o ridondanti',
   'indexes.cleanup.foreignKeyCheck':
-    'Verifica che non supporti una chiave esterna: senza di esso, le cancellazioni sulla tabella referenziata scansionano questo indice. La pagina non può vederlo.',
+    'Verifica che non supporti una chiave esterna: senza di esso, le cancellazioni sulla tabella referenziata scansionano tutta questa tabella. La pagina non può vederlo.',
   'indexes.cleanup.hideDrop': 'Nascondi l’eliminazione di {name}',
   'indexes.cleanup.index': 'Indice',
   'indexes.cleanup.indexWrites': 'Scritture sugli indici',
@@ -55,7 +55,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.cleanup.rebuildLabel': 'Ricostruzione, per annullare l’eliminazione',
   'indexes.cleanup.rebuildStatementOf': 'statement di ricostruzione di {name}',
   'indexes.cleanup.reportCheck':
-    'Un report che gira una volta al mese o all’anno non lascia scansioni nella cronologia breve. Chiedi chi è il proprietario della tabella.',
+    'Un report che gira una volta al mese o all’anno non lascia scansioni in una cronologia breve. Chiedi chi è il proprietario della tabella.',
   'indexes.cleanup.runDrop':
     'Esegui l’eliminazione in un momento tranquillo e tieni a portata di mano lo statement di ricostruzione.',
   'indexes.cleanup.scriptSubject': 'script di pulizia',
@@ -158,13 +158,13 @@ export const indexes: Translation<typeof english> = {
   'indexes.deadRows.writes': 'Scritture',
   'indexes.indexDetail.chartDataTitle': 'Dati di {title} di {name}',
   'indexes.indexDetail.chartTitle': '{title} di {name}',
-  'indexes.indexDetail.indexScans': 'Scansioni indice',
+  'indexes.indexDetail.indexScans': 'Scansioni su indice',
   'indexes.indexDetail.indexSize': 'Dimensione indice',
   'indexes.indexDetail.invalid': 'Non valido',
   'indexes.indexDetail.lastScan': 'Ultima scansione {when}.',
   'indexes.indexDetail.lastScanUnavailable':
     'L’ora dell’ultima scansione non è disponibile (la riporta PostgreSQL 16 o successivo).',
-  'indexes.indexDetail.noHistory': 'Nessuno storico ancora (raccolto ogni 5 min).',
+  'indexes.indexDetail.noHistory': 'Ancora nessuno storico (raccolto ogni 5 min).',
   'indexes.indexDetail.noScanSinceReset':
     'Nessuna scansione dall’ultimo azzeramento delle statistiche.',
   'indexes.indexDetail.primaryKey': 'Chiave primaria',
@@ -187,7 +187,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.missing.findingDetail': ': {detail}',
   'indexes.missing.foreignKeyLimit': 'Chiavi esterne di {datname}: elencate {listed} di {total}',
   'indexes.missing.foreignKeyLimitHint':
-    'Chiavi esterne di {datname}: elencate {listed} delle {total} senza indice. L’agente ne riporta al massimo 200 per database: prima quelle con cancellazioni sulla tabella padre, poi le tabelle più grandi.',
+    'Chiavi esterne di {datname}: elencate {listed} delle {total} senza indice. L’agent ne riporta al massimo 200 per database: prima quelle con cancellazioni sulla tabella padre, poi le tabelle più grandi.',
   'indexes.missing.foundBy': 'Trovato da',
   'indexes.missing.hideDetails': 'Nascondi dettagli di {table} ({columns})',
   'indexes.missing.hotUpdates': 'Aggiornamenti HOT',
@@ -203,7 +203,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.missing.nDistinct': ', n_distinct {value}',
   'indexes.missing.nDistinctUnknown': ', n_distinct sconosciuto',
   'indexes.missing.neverRuns':
-    'pglens non esegue mai questi statement. Verificane ciascuno rispetto al carico di lavoro prima.',
+    'pglens non esegue mai questi statement. Prima verifica ciascuno rispetto al carico di lavoro.',
   'indexes.missing.noMissingDesc':
     'Gli statement analizzati, le chiavi esterne, le colonne spaziali e le tabelle scansionate sono già indicizzati, oppure le tabelle sono troppo piccole per trarne beneficio.',
   'indexes.missing.noMissingTitle': 'Nessun indice mancante trovato',
@@ -224,10 +224,10 @@ export const indexes: Translation<typeof english> = {
   'indexes.missing.searchMissing': 'Cerca indici mancanti',
   'indexes.missing.seeSteps': 'Vedi passaggi',
   'indexes.missing.selectivity': 'Selettività',
-  'indexes.missing.sharedWith': 'Stesse query di:',
+  'indexes.missing.sharedWith': 'Stessi statement di:',
   'indexes.missing.shareOfKeyCost': '% del costo di lettura di questa chiave',
   'indexes.missing.showDetails': 'Mostra dettagli di {table} ({columns})',
-  'indexes.missing.statCheckWorkload': 'Verifica carico di lavoro',
+  'indexes.missing.statCheckWorkload': 'Verifica il carico',
   'indexes.missing.statCreate': 'Crea',
   'indexes.missing.statTestFirst': 'Prova prima',
   'indexes.missing.statementAnalysis': 'Analisi dello statement',
@@ -261,11 +261,11 @@ export const indexes: Translation<typeof english> = {
   'indexes.page.helpLabel': 'Pagina analisi degli indici',
   'indexes.page.loadingIndexes': 'Caricamento indici',
   'indexes.page.loadingIndexesEllipsis': 'Caricamento indici…',
-  'indexes.page.loadingServers': 'Caricamento server',
-  'indexes.page.loadingServersEllipsis': 'Caricamento server…',
+  'indexes.page.loadingServers': 'Caricamento dei server',
+  'indexes.page.loadingServersEllipsis': 'Caricamento dei server…',
   'indexes.page.missingIndex': 'L’indice',
   'indexes.page.missingTable': 'La tabella',
-  'indexes.page.noServers': 'Nessun server monitorato ancora',
+  'indexes.page.noServers': 'Nessun server monitorato',
   'indexes.page.notInList':
     'non è nell’elenco attuale: Analisi degli indici mostra solo ciò che l’agent ha riportato nell’ultima raccolta.',
   'indexes.page.sectionsAria': 'Sezioni di gestione degli indici',
@@ -288,7 +288,7 @@ export const indexes: Translation<typeof english> = {
     'Controllo degli indici inutilizzati non conclusivo per {count, plural, one {{shown} indice} other {{shown} indici}}.',
   'indexes.panel.blockedNoReason': 'L’advisor non ha indicato alcun motivo.',
   'indexes.panel.blockedStandby':
-    'Scansioni sulle standby sconosciute: nessuna standby del cluster ha inviato uno snapshot, quindi una scansione lì non si può escludere. Il controllo si chiude quando le standby riportano.',
+    'Scansioni sugli standby sconosciute: nessuno standby del cluster ha inviato uno snapshot, quindi una scansione lì non si può escludere. Il controllo si chiude quando gli standby inviano i dati.',
   'indexes.panel.blockedWindow':
     '{reason}: la cronologia di pglens non copre mai la finestra, quindi aspettare non chiude il controllo, anche se su PostgreSQL 16 e successivi le statistiche possono farlo. Accorcia la finestra o conserva più a lungo le metriche degli indici.',
   'indexes.panel.breakdownDatabase': 'Per database',
@@ -304,7 +304,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.panel.colMethod': 'Metodo',
   'indexes.panel.colObject': 'Oggetto',
   'indexes.panel.colReferences': 'Riferimenti',
-  'indexes.panel.colRemediation': 'Rimedio',
+  'indexes.panel.colRemediation': 'Correzione',
   'indexes.panel.colScans': 'Scan',
   'indexes.panel.colSize': 'Dimensione',
   'indexes.panel.colTable': 'Tabella',
@@ -329,7 +329,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.panel.flagPartial': 'parziale',
   'indexes.panel.flagPrimary': 'primario',
   'indexes.panel.flagRedundantPrefix': 'prefisso ridondante',
-  'indexes.panel.flagUnique': 'unico',
+  'indexes.panel.flagUnique': 'univoco',
   'indexes.panel.flagUnused': 'inutilizzato',
   'indexes.panel.flagsSection': 'Flag e cosa fare',
   'indexes.panel.flagsTitle':
@@ -339,7 +339,7 @@ export const indexes: Translation<typeof english> = {
     '{unused} inutilizzati · {duplicate} duplicati · {redundant} ridondanti · {invalid} non validi · {diverging} divergenti · {foreignKeys} chiavi esterne',
   'indexes.panel.headFk': 'Chiavi esterne senza indice',
   'indexes.panel.headFkDesc':
-    'Eliminare o cambiare la chiave di una riga referenziata scansiona la tabella che la referenzia.',
+    'Cancellare una riga referenziata, o cambiarne la chiave, scansiona la tabella che la referenzia.',
   'indexes.panel.headInventory': 'Inventario degli indici',
   'indexes.panel.headInventoryDesc':
     '{count, plural, one {{shown} indice} other {{shown} indici}}. I valori di scansione sono tassi al secondo.',
@@ -364,7 +364,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.panel.kindPartial': 'Parziale',
   'indexes.panel.kindPlain': 'Semplice',
   'indexes.panel.kindPrimary': 'Primario',
-  'indexes.panel.kindUnique': 'Unico',
+  'indexes.panel.kindUnique': 'Univoco',
   'indexes.panel.labelComposite': 'Indici composti',
   'indexes.panel.labelDuplicate': 'Indici duplicati esatti',
   'indexes.panel.labelExpression': 'Indici su espressione',
@@ -373,7 +373,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.panel.labelPartial': 'Indici parziali',
   'indexes.panel.labelPrimary': 'Indici di chiave primaria',
   'indexes.panel.labelRedundant': 'Indici con prefisso ridondante',
-  'indexes.panel.labelUnique': 'Indici unici',
+  'indexes.panel.labelUnique': 'Indici univoci',
   'indexes.panel.lastScanNever': 'Mai dall’azzeramento',
   'indexes.panel.loading': 'Le segnalazioni dell’advisor sono in caricamento.',
   'indexes.panel.loadingLower': 'le segnalazioni dell’advisor sono in caricamento',
@@ -418,7 +418,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.panel.stateInvalid': 'Non valido',
   'indexes.panel.stateValid': 'Valido',
   'indexes.panel.statusCheckLonger': 'Controlla prima l’indice più lungo',
-  'indexes.panel.statusDeletes': 'Le eliminazioni scansionano la tabella che referenzia',
+  'indexes.panel.statusDeletes': 'Le cancellazioni scansionano la tabella che referenzia',
   'indexes.panel.statusRebuild': 'Ricrea o elimina',
   'indexes.panel.statusReview': 'Verifica prima di eliminare',
   'indexes.panel.storageOptions': 'Opzioni di storage',
@@ -439,7 +439,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.panel.whatPrimary': 'indici che supportano una chiave primaria',
   'indexes.panel.whatRedundant': 'indici le cui colonne sono prefisso di un indice più lungo',
   'indexes.panel.whatToDo': 'Cosa fare:',
-  'indexes.panel.whatUnique': 'indici unici che non sono una chiave primaria',
+  'indexes.panel.whatUnique': 'indici univoci che non sono una chiave primaria',
   'indexes.search.box': 'Cerca in tutto',
   'indexes.search.clear': 'Cancella la ricerca',
   'indexes.search.groupColumns': 'Colonne',
@@ -515,17 +515,17 @@ export const indexes: Translation<typeof english> = {
   'indexes.lib.suggestions.note.typeNotBtree':
     'Il tipo di una colonna non può essere indicizzato con un btree ed è stato escluso dalla chiave.',
   'indexes.lib.suggestions.note.selectivityUnknown':
-    'Le statistiche delle colonne non sono disponibili: la selettività è sconosciuta e la confidenza è abbassata.',
+    'Le statistiche delle colonne non sono disponibili: la selettività è sconosciuta e l’affidabilità è abbassata.',
   'indexes.lib.suggestions.note.writesUnknown':
     'Per la tabella non sono riportati i tassi di scrittura: il rapporto lettura/scrittura non è noto e il verdetto è limitato.',
   'indexes.lib.suggestions.note.dominantValue':
-    'Una colonna in uguaglianza dove un valore copre il 90% delle righe o più è esclusa dalla chiave: per quel valore non restringe nulla. Se la query cerca un valore raro, valuta un indice parziale (WHERE colonna = valore).',
+    'Una colonna in uguaglianza dove un valore copre il 90% delle righe o più è esclusa dalla chiave: per quel valore non restringe nulla. Se lo statement cerca un valore raro, valuta un indice parziale (WHERE colonna = valore).',
   'indexes.lib.suggestions.note.valueDependent':
-    'La prima colonna della chiave ha pochi valori distribuiti in modo sbilanciato: l’indice aiuta quando la query cerca un valore raro, non quello comune.',
+    'La prima colonna della chiave ha pochi valori distribuiti in modo sbilanciato: l’indice aiuta quando lo statement cerca un valore raro, non quello comune.',
   'indexes.lib.suggestions.note.lowImpact':
-    'Le query pesano meno dell’1% del tempo del database o di 0,01 ms/s: l’indice farebbe risparmiare poco, quindi il verdetto è al massimo moderato.',
+    'Gli statement pesano meno dell’1% del tempo del database o di 0,01 ms/s: l’indice farebbe risparmiare poco, quindi il verdetto è al massimo moderato.',
   'indexes.lib.suggestions.note.sharedStatements':
-    'Alcune query sostengono anche altri suggerimenti (una subquery su un’altra tabella, un’altra chiave sulla stessa tabella). Ogni peso conta il loro tempo intero: i pesi si sovrappongono e non si sommano, e indicizzare una tabella non fa risparmiare il tempo speso sull’altra.',
+    'Alcuni statement sostengono anche altri suggerimenti (una subquery su un’altra tabella, un’altra chiave sulla stessa tabella). Ogni peso conta il loro tempo intero: i pesi si sovrappongono e non si sommano, e indicizzare una tabella non fa risparmiare il tempo speso sull’altra.',
   'indexes.lib.suggestions.verdict.strong': 'Forte',
   'indexes.lib.suggestions.verdict.moderate': 'Moderato',
   'indexes.lib.suggestions.verdict.writeHeavy': 'Più scritture',
@@ -538,17 +538,17 @@ export const indexes: Translation<typeof english> = {
   'indexes.lib.validation.costs': '{before} → {after}',
   'indexes.lib.validation.ratio': '(×{ratio})',
   'indexes.lib.validation.hypopgMissing':
-    "Installa l'estensione hypopg nel database {database} per validare i suggerimenti (CREATE EXTENSION hypopg).",
+    'Installa l’estensione hypopg nel database {database} per validare i suggerimenti (CREATE EXTENSION hypopg).',
   'indexes.missing.validate.title': 'Validazione con hypopg',
   'indexes.missing.validate.button': 'Valida con hypopg',
   'indexes.missing.validate.intro':
-    "L'agente calcola il costo dello statement più pesante ({queryid}) con un indice ipotetico che esiste solo nella sua sessione. Sul database non viene creato nulla.",
+    'L’agent calcola il costo dello statement più pesante ({queryid}) con un indice ipotetico che esiste solo nella sua sessione. Sul database non viene creato nulla.',
   'indexes.missing.validate.noStatement':
     'Nessuno statement da valutare: il suggerimento non ne elenca.',
   'indexes.missing.validate.pending': 'Invio del comando…',
   'indexes.missing.validate.verdict': 'Planner',
   'indexes.missing.validate.cost': 'Costo del planner',
-  'indexes.missing.validate.size': "Dimensione dell'indice ipotetico",
+  'indexes.missing.validate.size': 'Dimensione dell’indice ipotetico',
   'indexes.missing.validate.at': 'Validato',
   'indexes.missing.validate.statement': 'Statement',
   'indexes.missing.validate.approximate':
@@ -573,7 +573,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.lib.cleanup.why.invalid':
     'L’indice non è valido: le query non possono usarlo, e una costruzione fallita lo lascia lì.',
   'indexes.lib.cleanup.why.duplicateConstraint':
-    'Ha la stessa definizione di {keeper}, che resta e mantiene le colonne univoche. Se DROP INDEX fallisce con "constraint requires it", questo indice sostiene un constraint: elimina invece il constraint (ALTER TABLE … DROP CONSTRAINT).',
+    'Ha la stessa definizione di {keeper}, che resta e mantiene le colonne univoche. Se DROP INDEX fallisce con "constraint requires it", questo indice sostiene un vincolo: elimina invece il vincolo (ALTER TABLE … DROP CONSTRAINT).',
   'indexes.lib.cleanup.why.duplicate': 'Ha la stessa definizione di {keeper}, che resta.',
   'indexes.lib.cleanup.why.redundant':
     'Le sue colonne sono le colonne iniziali di un indice più lungo.',
@@ -657,7 +657,7 @@ export const indexes: Translation<typeof english> = {
   'indexes.lib.missing.step.createScan':
     'Crea un indice btree su quelle colonne, fuori dal picco, da solo in psql.',
   'indexes.lib.missing.step.verifyScan':
-    'Lo stesso EXPLAIN mostra un Index Scan; in questo tab la tabella esce dalla lista quando calano le sue letture sequenziali.',
+    'Lo stesso EXPLAIN mostra un Index Scan; in questa scheda la tabella esce dalla lista quando calano le sue letture sequenziali.',
   'indexes.lib.missing.why.statements':
     '{count, plural, one {{n} statement} other {{n} statement}}',
   'indexes.lib.missing.why.gain':

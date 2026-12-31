@@ -65,7 +65,7 @@ export const events: DomainTexts['events'] = {
   cardinality_truncated: {
     title: 'Serie troncate dal budget di cardinalità',
     whatToCheck:
-      'Il payload indica il check e il database. Riduci gli oggetti che riporta o rivedi il suo budget.',
+      'Il payload indica il controllo e il database. Riduci gli oggetti che riporta o rivedi il suo budget.',
   },
   cluster_identity_conflict: {
     title: 'Conflitto di identità del cluster',

@@ -338,7 +338,7 @@ func TestAlerts_ListingSaysWhenRowsAreLeftOut(t *testing.T) {
 // With a language the summary reads as the rule's title in it; a rule of the
 // operator's own has no catalog text and keeps its summary.
 func TestRenderAlert_SummaryLanguage(t *testing.T) {
-	require.Equal(t, "L'agent non invia dati", renderAlert(alert.Alert{RuleID: "agent_down", Summary: "No payload received from the agent"}, "it").Summary)
+	require.Equal(t, "L’agent non invia dati", renderAlert(alert.Alert{RuleID: "agent_down", Summary: "No payload received from the agent"}, "it").Summary)
 	require.Equal(t, "No payload received from the agent", renderAlert(alert.Alert{RuleID: "agent_down", Summary: "No payload received from the agent"}, "").Summary)
 	require.Equal(t, "mine", renderAlert(alert.Alert{RuleID: "custom", Summary: "mine"}, "it").Summary)
 }

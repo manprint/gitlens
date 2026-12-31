@@ -117,7 +117,7 @@ export const workbookTopic: HelpTopic = {
           kind: 'steps',
           items: [
             'Premi {{ui:workbook.run}} su una variante, oppure {{ui:workbook.runAll}} per accodare tutte le varianti una dopo l’altra.',
-            'Lo stato diventa {{ui:workbook.status.pending}} finché l’agente risponde, poi {{ui:workbook.status.done}} o {{ui:workbook.status.failed}}.',
+            'Lo stato diventa {{ui:workbook.status.pending}} finché l’agent risponde, poi {{ui:workbook.status.done}} o {{ui:workbook.status.failed}}.',
             'Spunta la casella {{ui:workbook.col.compare}} di due varianti eseguite: il confronto dei piani si apre sotto la tabella.',
           ],
         },

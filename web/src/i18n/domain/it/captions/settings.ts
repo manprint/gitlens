@@ -12,11 +12,11 @@ export const settings: Readonly<Record<keyof typeof english, CaptionEntry>> = {
   'settings.product-limits': {
     what: 'Scala supportata e limiti noti: conservazione, versioni di PostgreSQL, replica e campionamento.',
     source:
-      'Testo fisso di questa pagina; la maggior parte delle righe segue il documento dei limiti del repository, mentre le righe su replica e database per istanza non vi compaiono. La retention attiva di ogni famiglia di metriche si legge nella scheda Retention dei dati.',
+      'Testo fisso di questa pagina; la maggior parte delle righe segue il documento dei limiti del repository, mentre le righe su replica e database per istanza non vi compaiono. La conservazione attuale di ogni famiglia di metriche si legge nella scheda Conservazione dati.',
     window:
-      'Questa versione; i predefiniti di retention sono impostati sul server, il budget dei database nella configurazione dell’agent.',
+      'Questa versione; i predefiniti di conservazione sono impostati sul server, il budget dei database nella configurazione dell’agent.',
     howToRead:
-      'La riga Retention grezza rimanda alla scheda Retention dei dati; le altre rimandano al documento dei limiti. I valori di bloat sono stime e la cronologia delle sessioni attive è un campione, non una traccia completa. I limiti riguardano anche i database per istanza.',
+      'La riga Conservazione dei dati grezzi rimanda alla scheda Conservazione dati; le altre rimandano al documento dei limiti. I valori di bloat sono stime e Active Session History è un campione, non una traccia completa. I limiti riguardano anche i database per istanza.',
   },
   'settings.authentication': {
     what: 'Come si autenticano la console e l’agent: una sola password condivisa, nessun account o ruolo utente e un token dell’agent separato.',
@@ -65,7 +65,7 @@ export const settings: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     unit: 'istanze',
     window: 'Ultimo invio di ogni istanza.',
     howToRead:
-      'Attivo significa che l’istanza ha inviato dati negli ultimi 60 secondi. Non assegnata: nessun cluster la possiede.',
+      'Raggiungibile significa che l’istanza ha inviato dati negli ultimi 60 secondi. Non assegnata: nessun cluster la possiede.',
   },
   'settings.inventory-instances-table': {
     what: 'Una riga per istanza monitorata; la ricerca e i filtri Ruolo e Stato la restringono, e la ricerca restringe anche la vista Database.',
@@ -74,7 +74,7 @@ export const settings: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     unit: 'istanze',
     window: 'Ultimo invio di ogni istanza.',
     howToRead:
-      'Il livello di permessi è T0 (legge solo le statistiche), T1 (esegue anche EXPLAIN) o T2 (annulla o termina anche le sessioni). Ultimo contatto è nel fuso orario della console. Metriche dell’host indica se l’agent sullo stesso host invia i dati del sistema operativo: Disponibile; Disponibile (dati non aggiornati) se l’ultimo campione ha più di 90 secondi; Non disponibile, con il motivo al passaggio del mouse.',
+      'Il livello di permessi è T0 (legge solo le statistiche), T1 (esegue anche EXPLAIN) o T2 (annulla o termina anche le sessioni). Ultimo contatto è nel fuso orario della console. Metriche dell’host indica se l’agent sullo stesso host invia i dati del sistema operativo: Disponibili; Disponibili (dati non aggiornati) se l’ultimo campione ha più di 90 secondi; Non disponibili, con il motivo al passaggio del mouse.',
   },
   'settings.permission-tiers': {
     what: 'Ogni istanza ha un livello di permessi: T0 legge solo statistiche, T1 esegue anche EXPLAIN per i piani, T2 annulla o termina anche altre sessioni.',
@@ -92,7 +92,7 @@ export const settings: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     unit: 'agent',
     window: 'Ultimo invio di ogni istanza; alert in corso adesso.',
     howToRead:
-      'Non raggiungibile significa che l’istanza non ha inviato dati negli ultimi 60 secondi, o che per essa è aperto un alert agent_down o instance_unreachable. Un’istanza può risultare Attivo nella vista Istanze mentre quell’alert è ancora aperto: l’alert si chiude alla prossima esecuzione delle regole di alert. Motivo indica quale caso si applica.',
+      'Non raggiungibile significa che l’istanza non ha inviato dati negli ultimi 60 secondi, o che per essa è aperto un alert agent_down o instance_unreachable. Un’istanza può risultare Raggiungibile nella vista Istanze mentre quell’alert è ancora aperto: l’alert si chiude alla prossima esecuzione delle regole di alert. Motivo indica quale caso si applica.',
   },
   'settings.inventory-agents-table': {
     what: 'Una riga per istanza: un nome agent derivato, l’indirizzo dell’istanza, ultimo invio e se l’agent sta inviando dati.',
@@ -101,7 +101,7 @@ export const settings: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     unit: 'agent',
     window: 'Ultimo invio di ogni istanza; orari nel fuso orario della console.',
     howToRead:
-      'Lo stato è In invio o Non raggiungibile. La ricerca confronta agent, indirizzo e motivo.',
+      'Lo stato è Attivo o Non raggiungibile. La ricerca confronta agent, indirizzo e motivo.',
   },
   'settings.inventory-databases': {
     what: 'I database di ogni istanza monitorata, prima quelli non monitorati, con il motivo per cui l’agent li ha esclusi.',

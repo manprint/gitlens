@@ -17,13 +17,13 @@ export const indexesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: "Un indice velocizza le letture che filtrano, uniscono (join) o ordinano sulle sue colonne, e rallenta ogni insert, update e delete della sua tabella, che deve aggiornare anche l'indice. Gestire gli indici significa fare due cicli: creare gli indici che mancano al carico di lavoro ed eliminare quelli che non usa.",
+          text: 'Un indice velocizza le letture che filtrano, uniscono (join) o ordinano sulle sue colonne, e rallenta ogni insert, update e delete della sua tabella, che deve aggiornare anche l’indice. Gestire gli indici significa fare due cicli: creare gli indici che mancano al carico di lavoro ed eliminare quelli che non usa.',
         },
         {
           kind: 'steps',
           items: [
             '[{{ui:indexes.page.tabMissing}}](/help/indexes#missing): crea ciò che è marcato {{ui:indexes.lib.missing.label.create}}, prova ciò che è marcato {{ui:indexes.lib.missing.label.test}}.',
-            "[{{ui:indexes.page.tabCleanup}}](/help/indexes#cleanup): elimina gli indici invalid, duplicate e redundant, poi quelli unused confermati dall'advisor.",
+            '[{{ui:indexes.page.tabCleanup}}](/help/indexes#cleanup): elimina gli indici invalid, duplicate e redundant, poi quelli unused confermati dall’advisor.',
             '[{{ui:indexes.page.tabDeadRows}}](/help/indexes#dead-rows): verifica che il vacuum stia al passo sulle tabelle più attive, altrimenti tabelle e indici si gonfiano (bloat).',
             '[{{ui:indexes.page.tabTax}}](/help/indexes#tax): sulle tabelle con molte scritture tieni solo gli indici che ripagano il loro costo in scrittura.',
           ],
@@ -55,7 +55,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.page.server}}',
                   meaning:
-                    "L'istanza PostgreSQL analizzata. Le statistiche sono per server: uno standby ha i propri contatori di scansione.",
+                    'L’istanza PostgreSQL analizzata. Le statistiche sono per server: uno standby ha i propri contatori di scansione.',
                 },
                 {
                   term: '{{ui:indexes.page.database}}',
@@ -76,7 +76,7 @@ export const indexesTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: "L'agent legge `pg_stat_user_indexes`, `pg_statio_user_indexes`, `pg_stat_user_tables`, `pg_stat_statements` e il catalogo ogni pochi minuti. Un tasso (al secondo) è calcolato sull'ultimo intervallo di raccolta. I contatori di PostgreSQL ripartono da zero dopo un azzeramento delle statistiche o un crash.",
+              text: 'L’agent legge `pg_stat_user_indexes`, `pg_statio_user_indexes`, `pg_stat_user_tables`, `pg_stat_statements` e il catalogo ogni pochi minuti. Un tasso (al secondo) è calcolato sull’ultimo intervallo di raccolta. I contatori di PostgreSQL ripartono da zero dopo un azzeramento delle statistiche o un crash.',
             },
             {
               kind: 'terms',
@@ -90,13 +90,13 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: 'Contatore grezzo',
                   meaning:
-                    "Ciò che PostgreSQL ha contato dall'ultimo azzeramento (per esempio never scanned). È un indizio, non un verdetto.",
+                    'Ciò che PostgreSQL ha contato dall’ultimo azzeramento (per esempio never scanned). È un indizio, non un verdetto.',
                   action: 'Tienilo d’occhio; non eliminare basandoti solo su questo.',
                 },
                 {
                   term: 'Indici riportati',
                   meaning:
-                    "L'agent riporta solo gli indici più usati e più grandi di ogni database (`checks.index_stats.top_n`, 50 di default) e la pagina ne mostra al massimo 500. Quando la lista è incompleta la tab {{ui:indexes.page.tabIndexes}} lo dice: un indice che non vedi può comunque esistere. Aumenta top_n nella configurazione dell'agent per vederne di più.",
+                    'L’agent riporta solo gli indici più usati e più grandi di ogni database (`checks.index_stats.top_n`, 50 di default) e la pagina ne mostra al massimo 500. Quando la lista è incompleta la tab {{ui:indexes.page.tabIndexes}} lo dice: un indice che non vedi può comunque esistere. Aumenta top_n nella configurazione dell’agent per vederne di più.',
                 },
               ],
             },
@@ -124,7 +124,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.panel.colIndex}}, {{ui:indexes.panel.colTable}}, {{ui:indexes.panel.colColumns}}',
                   meaning:
-                    "Nome, tabella (database · schema.tabella) e colonne chiave dell'indice. Le colonne INCLUDE e il predicato WHERE sono nel dettaglio della riga.",
+                    'Nome, tabella (database · schema.tabella) e colonne chiave dell’indice. Le colonne INCLUDE e il predicato WHERE sono nel dettaglio della riga.',
                 },
                 {
                   term: '{{ui:indexes.panel.colMethod}}',
@@ -134,31 +134,31 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.panel.colFlags}}',
                   meaning:
-                    "Etichette sull'indice. Quelle grigie e bordate lo descrivono (primary, unique, partial…); quelle arancioni e rosse sono problemi. I problemi vengono mostrati per primi. Passa il mouse su un flag per significato e rimedio; sono tutti spiegati in [{{ui:indexes.panel.colFlags}}](/help/indexes#flags).",
+                    'Etichette sull’indice. Quelle grigie e bordate lo descrivono (primary, unique, partial…); quelle arancioni e rosse sono problemi. I problemi vengono mostrati per primi. Passa il mouse su un flag per significato e correzione; sono tutti spiegati in [{{ui:indexes.panel.colFlags}}](/help/indexes#flags).',
                 },
                 {
                   term: '{{ui:indexes.panel.colSize}}',
                   meaning:
-                    "Dimensione su disco dell'indice (`pg_relation_size`). Ogni byte finisce anche in WAL, backup e repliche.",
+                    'Dimensione su disco dell’indice (`pg_relation_size`). Ogni byte finisce anche in WAL, backup e repliche.',
                 },
                 {
                   term: '{{ui:indexes.panel.colScans}}',
                   meaning:
-                    "Scansioni dell'indice al secondo nell'ultimo intervallo. {{ui:indexes.panel.scansNoneSinceReset}} significa che il contatore è ancora 0.",
+                    'Scansioni dell’indice al secondo nell’ultimo intervallo. {{ui:indexes.panel.scansNoneSinceReset}} significa che il contatore è ancora 0.',
                   action:
                     'Un indice grande fermo a 0 per giorni è candidato all’eliminazione: vedi [{{ui:indexes.page.tabCleanup}}](/help/indexes#cleanup).',
                 },
                 {
                   term: '{{ui:indexes.panel.colCacheHit}}',
                   meaning:
-                    "Quota delle letture di blocchi dell'indice servite dalla memoria di PostgreSQL (shared_buffers). Sotto il 90% su un indice molto usato significa che non sta in memoria.",
+                    'Quota delle letture di blocchi dell’indice servite dalla memoria di PostgreSQL (shared_buffers). Sotto il 90% su un indice molto usato significa che non sta in memoria.',
                   action:
-                    "Aumenta shared_buffers, oppure rendi l'indice più piccolo (indice parziale, meno colonne).",
+                    'Aumenta shared_buffers, oppure rendi l’indice più piccolo (indice parziale, meno colonne).',
                 },
                 {
                   term: '{{ui:indexes.panel.colLastScan}}',
                   meaning:
-                    "Quando una query ha usato l'indice l'ultima volta. {{ui:indexes.panel.lastScanNever}}: nessuna scansione dall’azzeramento dei contatori. Solo PostgreSQL 16 e successivi; i server più vecchi mostrano {{ui:indexes.panel.notAvailable}}.",
+                    'Quando una query ha usato l’indice l’ultima volta. {{ui:indexes.panel.lastScanNever}}: nessuna scansione dall’azzeramento dei contatori. Solo PostgreSQL 16 e successivi; i server più vecchi mostrano {{ui:indexes.panel.notAvailable}}.',
                 },
               ],
             },
@@ -183,7 +183,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.view.findings}}',
                   meaning:
-                    "Tutte le segnalazioni aperte dell'advisor sugli indici, con il dettaglio e la correzione scritti dall'advisor.",
+                    'Tutte le segnalazioni aperte dell’advisor sugli indici, con il dettaglio e la correzione scritti dall’advisor.',
                 },
                 {
                   term: '{{ui:indexes.view.foreignKeys}}',
@@ -344,7 +344,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.lib.missing.label.skip}}',
                   meaning:
-                    "Le scritture che l'indice rallenterebbe superano le letture che velocizzerebbe.",
+                    'Le scritture che l’indice rallenterebbe superano le letture che velocizzerebbe.',
                   action: 'Non crearlo.',
                 },
               ],
@@ -357,7 +357,7 @@ export const indexesTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: "pglens analizza gli statement di `pg_stat_statements` e trova le colonne su cui filtrano (=, <, >, BETWEEN, LIKE 'abc%') o ordinano e che non sono all'inizio di nessun indice. Nella chiave suggerita vengono prima le colonne di uguaglianza, poi quella di intervallo o di ordinamento.",
+              text: "pglens analizza gli statement di `pg_stat_statements` e trova le colonne su cui filtrano (=, <, >, BETWEEN, LIKE 'abc%') o ordinano e che non sono all’inizio di nessun indice. Nella chiave suggerita vengono prima le colonne di uguaglianza, poi quella di intervallo o di ordinamento.",
             },
             {
               kind: 'terms',
@@ -397,7 +397,7 @@ export const indexesTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: "{{ui:indexes.missing.validate.button}} chiede all'agente di calcolare due volte il costo dello statement più pesante del suggerimento: così com'è, e con un indice ipotetico sulla chiave suggerita creato dall'estensione `hypopg`. L'indice ipotetico vive solo nella sessione dell'agente, dentro una transazione in sola lettura annullata con rollback; sul database non viene creato nulla e sulla tabella non viene preso alcun lock.",
+              text: '{{ui:indexes.missing.validate.button}} chiede all’agent di calcolare due volte il costo dello statement più pesante del suggerimento: così com’è, e con un indice ipotetico sulla chiave suggerita creato dall’estensione `hypopg`. L’indice ipotetico vive solo nella sessione dell’agent, dentro una transazione in sola lettura annullata con rollback; sul database non viene creato nulla e sulla tabella non viene preso alcun lock.',
             },
             {
               kind: 'terms',
@@ -405,7 +405,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.lib.validation.wouldUse}}',
                   meaning:
-                    "Il piano con l'indice ipotetico lo scandisce. {{ui:indexes.lib.validation.wouldNotUse}} significa che il planner preferisce ancora un altro percorso: l'indice costerebbe scritture senza aiutare questo statement.",
+                    'Il piano con l’indice ipotetico lo scandisce. {{ui:indexes.lib.validation.wouldNotUse}} significa che il planner preferisce ancora un altro percorso: l’indice costerebbe scritture senza aiutare questo statement.',
                 },
                 {
                   term: '{{ui:indexes.missing.validate.cost}}',
@@ -414,13 +414,13 @@ export const indexesTopic: HelpTopic = {
                 },
                 {
                   term: '{{ui:indexes.missing.validate.size}}',
-                  meaning: "La dimensione che hypopg stima per l'indice.",
+                  meaning: 'La dimensione che hypopg stima per l’indice.',
                 },
               ],
             },
             {
               kind: 'text',
-              text: "Serve il tier T1 e l'estensione nel database: `CREATE EXTENSION hypopg;` (pglens non la installa mai). Una chiave con una colonna decrescente viene valutata in ordine crescente, quindi il risultato è segnato come approssimato. L'ultimo risultato viene conservato e mostrato di nuovo sul suggerimento.",
+              text: 'Serve il tier T1 e l’estensione nel database: `CREATE EXTENSION hypopg;` (pglens non la installa mai). Una chiave con una colonna decrescente viene valutata in ordine crescente, quindi il risultato è segnato come approssimato. L’ultimo risultato viene conservato e mostrato di nuovo sul suggerimento.',
             },
           ],
         },
@@ -438,7 +438,7 @@ export const indexesTopic: HelpTopic = {
             },
             {
               kind: 'text',
-              text: 'L’agente riporta al massimo 200 chiavi esterne per database: prima quelle la cui tabella padre ha avuto cancellazioni dall’ultimo azzeramento delle statistiche, poi le tabelle figlie più grandi. Quando un database ne ha di più, una nota sopra la tabella dice quante ne sono elencate (un database Odoo ne ha migliaia, quasi tutte create_uid e write_uid).',
+              text: 'L’agent riporta al massimo 200 chiavi esterne per database: prima quelle la cui tabella padre ha avuto cancellazioni dall’ultimo azzeramento delle statistiche, poi le tabelle figlie più grandi. Quando un database ne ha di più, una nota sopra la tabella dice quante ne sono elencate (un database Odoo ne ha migliaia, quasi tutte create_uid e write_uid).',
             },
           ],
         },
@@ -474,10 +474,10 @@ export const indexesTopic: HelpTopic = {
             {
               kind: 'steps',
               items: [
-                "{{ui:indexes.lib.missing.step.title.check}}: esegui la query di controllo e conservane l'output.",
+                '{{ui:indexes.lib.missing.step.title.check}}: esegui la query di controllo e conservane l’output.',
                 '{{ui:indexes.lib.missing.step.title.create}}: esegui il comando CREATE INDEX CONCURRENTLY in psql, fuori dalle ore di punta, da solo (non dentro BEGIN … COMMIT). Non blocca letture né scritture ma dura di più, e richiede spazio libero su disco circa pari alla dimensione dell’indice.',
                 '{{ui:indexes.lib.missing.step.title.verify}}: esegui la query di verifica. Il piano deve mostrare un Index Scan o Bitmap Index Scan sul nuovo indice; dopo un giorno l’indice deve avere delle scansioni.',
-                "{{ui:indexes.lib.missing.step.title.undo}}: se il piano non cambia, o le scritture rallentano, elimina l'indice con il comando {{ui:indexes.lib.missing.step.title.undo}}.",
+                '{{ui:indexes.lib.missing.step.title.undo}}: se il piano non cambia, o le scritture rallentano, elimina l’indice con il comando {{ui:indexes.lib.missing.step.title.undo}}.',
               ],
             },
             {
@@ -515,7 +515,7 @@ export const indexesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: "Indici che sembrano eliminabili, con lo spazio che un drop restituisce e le scritture che risparmia. Le chiavi primarie non compaiono mai; un indice unique compare solo come duplicato di un altro indice unique o primary, che mantiene l'unicità della colonna.",
+          text: 'Indici che sembrano eliminabili, con lo spazio che un drop restituisce e le scritture che risparmia. Le chiavi primarie non compaiono mai; un indice unique compare solo come duplicato di un altro indice unique o primary, che mantiene l’unicità della colonna.',
         },
       ],
       subsections: [
@@ -574,12 +574,12 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: '{{ui:indexes.cleanup.spaceBack}}',
                   meaning:
-                    "Dimensione totale dei candidati confermati dall'advisor (invalid, duplicate, redundant, unused). I candidati never scanned si basano solo sui contatori grezzi e sono contati a parte, nel loro valore.",
+                    'Dimensione totale dei candidati confermati dall’advisor (invalid, duplicate, redundant, unused). I candidati never scanned si basano solo sui contatori grezzi e sono contati a parte, nel loro valore.',
                 },
                 {
                   term: '{{ui:indexes.cleanup.indexWrites}}',
                   meaning:
-                    "Voci al secondo che insert e update non-HOT aggiungono all'indice: ciò che un drop fa risparmiare a ogni scrittura.",
+                    'Voci al secondo che insert e update non-HOT aggiungono all’indice: ciò che un drop fa risparmiare a ogni scrittura.',
                 },
                 {
                   term: '{{ui:indexes.cleanup.basis}}',
@@ -589,7 +589,7 @@ export const indexesTopic: HelpTopic = {
                 {
                   term: 'Script',
                   meaning:
-                    "Tutti i drop in uno script: quelli confermati dall'advisor attivi, quelli da contatori grezzi commentati, e in fondo i comandi per ricreare gli indici e tornare indietro.",
+                    'Tutti i drop in uno script: quelli confermati dall’advisor attivi, quelli da contatori grezzi commentati, e in fondo i comandi per ricreare gli indici e tornare indietro.',
                 },
               ],
             },
@@ -635,12 +635,12 @@ export const indexesTopic: HelpTopic = {
               meaning:
                 'Dead row divise per la soglia a cui parte l’autovacuum (50 + 20% delle righe di default). 1.0× o più senza un vacuum recente significa che l’autovacuum non sta al passo o è bloccato.',
               action:
-                'Cerca transazioni lunghe o replication slot che trattengono la pulizia (vedi SQL sotto), poi abbassa lo scale factor della tabella.',
+                'Cerca transazioni lunghe o slot di replica che trattengono la pulizia (vedi SQL sotto), poi abbassa lo scale factor della tabella.',
             },
             {
               term: '{{ui:indexes.deadRows.lastVacuum}}',
               meaning:
-                "L'ultimo vacuum manuale o automatico; {{ui:indexes.deadRows.never}} se non ne risulta nessuno.",
+                'L’ultimo vacuum manuale o automatico; {{ui:indexes.deadRows.never}} se non ne risulta nessuno.',
             },
             {
               term: 'HOT',
@@ -659,7 +659,7 @@ export const indexesTopic: HelpTopic = {
         {
           kind: 'note',
           tone: 'info',
-          text: "L'agent riporta per prime le tabelle con più dead row, fino a `checks.table_stats.top_n` per database (50 di default). Quando la lista è incompleta la tab lo dice: le tabelle peggiori ci sono sempre, la coda lunga no.",
+          text: 'L’agent riporta per prime le tabelle con più dead row, fino a `checks.table_stats.top_n` per database (50 di default). Quando la lista è incompleta la tab lo dice: le tabelle peggiori ci sono sempre, la coda lunga no.',
         },
         {
           kind: 'sql',
@@ -692,7 +692,7 @@ export const indexesTopic: HelpTopic = {
             {
               term: '{{ui:indexes.tax.indexSize}}, {{ui:indexes.tax.tableSize}}, {{ui:indexes.tax.ratio}}',
               meaning:
-                "Dimensione complessiva degli indici, dimensione dell'heap (senza TOAST) e il loro rapporto. Sopra il 100% gli indici sono più grandi dei dati.",
+                'Dimensione complessiva degli indici, dimensione dell’heap (senza TOAST) e il loro rapporto. Sopra il 100% gli indici sono più grandi dei dati.',
               action:
                 'Apri {{ui:indexes.page.tabCleanup}} sulla tabella: cerca duplicati, prefissi ridondanti e indici inutilizzati.',
             },

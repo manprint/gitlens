@@ -77,7 +77,7 @@ vacuum, autovacuum, analyze, WAL, checkpoint, deadlock, ctid, xmin, xid, LSN, TO
 | Processes | Processi |
 | Autovacuum runs | Esecuzioni di autovacuum |
 | Tuning workbook / Workbooks | Quaderno di tuning / Quaderni |
-| hourly rollup | media oraria |
+| hourly rollup / hourly averages | rollup orario / medie orarie |
 | MCP server | Server MCP |
 | tab (pagine) | scheda nelle etichette, tab nella guida |
 | tile (riepilogo) | scheda o tile |
@@ -86,6 +86,17 @@ vacuum, autovacuum, analyze, WAL, checkpoint, deadlock, ctid, xmin, xid, LSN, TO
 | remediation | correzione |
 | sidebar | barra laterale |
 | reset (statistiche, contatori) | azzeramento |
+| history (dati conservati) / history (elenco di piani, eventi) | storico / cronologia |
+| retention | conservazione |
+| edge (topologia) | collegamento |
+| confidence | affidabilità |
+| unique (indice) | univoco |
+| unindexed foreign keys | chiavi esterne senza indice |
+| delete (righe) / drop (oggetti) | cancellare / eliminare |
+| constraint | vincolo |
+| flag | flag |
+| source (dei dati) | fonte |
+| target (dell’agent) | target |
 
 La guida cita un'etichetta della console con `{{ui:chiave}}`, mai scritta a mano: così segue la lingua (test I18N-007). I tipi di evento hanno lo stesso titolo della pagina Eventi (test HELP-012).
 

@@ -16,7 +16,7 @@ export const workbook: Translation<typeof english> = {
   'workbook.intro':
     'Ogni esecuzione è un EXPLAIN in una transazione di sola lettura. Le impostazioni valgono solo per quella transazione; gli hint richiedono pg_hint_plan, che pglens non carica mai.',
   'workbook.statement': 'Statement {queryid} in {database}',
-  'workbook.anyDatabase': 'il database dell’agente',
+  'workbook.anyDatabase': 'il database dell’agent',
   'workbook.backToQuery': 'Torna alla query',
   'workbook.notes': 'Note',
   'workbook.saveNotes': 'Salva le note',

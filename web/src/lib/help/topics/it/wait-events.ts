@@ -466,14 +466,14 @@ export const waitEventsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: "Le applicazioni strumentate con sqlcommenter aggiungono a ogni statement un commento come `/*application='shop',route='/cart',traceparent='00-…-01'*/`. L'agent legge i tag dello statement campionato, tiene solo i valori dei tag e non invia mai il testo dello statement. {{ui:ash.group.service}} è il tag `application`; {{ui:ash.group.endpoint}} è `route`, altrimenti `controller#action`. Le sessioni senza tag appaiono come {{ui:ash.dimension.untagged}}.",
+          text: "Le applicazioni strumentate con sqlcommenter aggiungono a ogni statement un commento come `/*application='shop',route='/cart',traceparent='00-…-01'*/`. L’agent legge i tag dello statement campionato, tiene solo i valori dei tag e non invia mai il testo dello statement. {{ui:ash.group.service}} è il tag `application`; {{ui:ash.group.endpoint}} è `route`, altrimenti `controller#action`. Le sessioni senza tag appaiono come {{ui:ash.dimension.untagged}}.",
         },
         {
           kind: 'steps',
           items: [
             'Scegli {{ui:ash.group.service}} o {{ui:ash.group.endpoint}} in {{ui:ash.groupBy.label}} per dividere le sessioni attive per applicazione o route.',
             'Fai clic su una serie per filtrare la pagina su quel valore; il filtro si combina con le altre dimensioni.',
-            "Le righe di {{ui:shell.nav.logs}} e dei piani automatici mostrano i primi 8 caratteri del trace id. Con `PGLENS_TRACE_URL_TEMPLATE` impostato sul server aprono la traccia nello strumento di tracing; altrimenti copia l'id completo.",
+            'Le righe di {{ui:shell.nav.logs}} e dei piani automatici mostrano i primi 8 caratteri del trace id. Con `PGLENS_TRACE_URL_TEMPLATE` impostato sul server aprono la traccia nello strumento di tracing; altrimenti copia l’id completo.',
           ],
         },
         {
@@ -524,7 +524,7 @@ export const waitEventsTopic: HelpTopic = {
             {
               term: 'In questo intervallo ASH non è stato osservato alcun query_id non nullo',
               meaning:
-                'Il livello {{ui:shell.crumb.queries}} non ha query id. L’avviso riporta il motivo e ciò che serve: `compute_query_id=on`. Quando `compute_query_id` è off, l’avviso rimanda alla {{ui:ash.queryId.readinessLink}} dell’istanza, che elenca la voce e il suo rimedio.',
+                'Il livello {{ui:shell.crumb.queries}} non ha query id. L’avviso riporta il motivo e ciò che serve: `compute_query_id=on`. Quando `compute_query_id` è off, l’avviso rimanda alla {{ui:ash.queryId.readinessLink}} dell’istanza, che elenca la voce e la sua correzione.',
               action:
                 'Imposta `compute_query_id` a on, oppure ad auto con un modulo come `pg_stat_statements` caricato.',
             },

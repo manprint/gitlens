@@ -179,7 +179,7 @@ export const queries: Translation<typeof english> = {
   'queries.list.inspectorSubtitle':
     'Ogni statement registrato da pg_stat_statements su questa istanza nell’intervallo di tempo selezionato. Cambia la classifica per trovare le query più lente, più frequenti o più pesanti in I/O, e apri una query per vederne il piano.',
   'queries.list.inspectorSubtitleRange':
-    'Ogni statement registrato da pg_stat_statements qui nell’intervallo selezionato. Riordinala, poi apri una query per vederne il piano.',
+    'Ogni statement registrato da pg_stat_statements qui nell’intervallo selezionato. Riordinali, poi aprine uno per vederne il piano.',
   'queries.list.loading': 'Caricamento degli statement…',
   'queries.list.searchLabel': 'Cerca statement',
   'queries.list.searchPlaceholder': 'Testo della query, queryid o database',
@@ -226,7 +226,7 @@ export const queries: Translation<typeof english> = {
     'pg_stat_statements non ha voci per {server}{scope} nell’intervallo di tempo selezionato ({range}). Un altro server potrebbe avere statement: selezionalo in {field}, oppure allarga l’intervallo.',
   'queries.slow.noEntriesDatabase': ', database {database},',
   'queries.slow.serverLabel': 'Server',
-  'queries.slow.noStatementsYet': 'Nessuno statement ancora',
+  'queries.slow.noStatementsYet': 'Ancora nessuno statement',
   'queries.slow.noMatchText':
     'La ricerca copre tutti gli statement raccolti per questo server e database nell’intervallo di tempo, non solo quelli classificati. Prova un altro termine o un intervallo più ampio.',
   'queries.slow.ariaLabel': 'Query più lente',
@@ -314,7 +314,7 @@ export const queries: Translation<typeof english> = {
   'queries.plan.insight.triggerShareTitle':
     'I trigger hanno richiesto {ms} ({pct} dell’esecuzione); il più lento: {name}',
   'queries.plan.insight.triggerShareDetail':
-    'Il tempo dei trigger non fa parte di nessun nodo del piano. Controlla cosa fa per riga il trigger più lento, compresi i controlli di foreign key.',
+    'Il tempo dei trigger non fa parte di nessun nodo del piano. Controlla cosa fa per riga il trigger più lento, compresi i controlli delle chiavi esterne.',
   'queries.plan.insight.neverTitle':
     '{n, plural, one {# operazione non è mai stata eseguita} other {# operazioni non sono mai state eseguite}}',
   'queries.plan.insight.neverDetail':
@@ -338,8 +338,8 @@ export const queries: Translation<typeof english> = {
   'queries.planStats.p95': 'p95',
   'queries.planStats.min': 'Più veloce',
   'queries.planStats.max': 'Più lenta',
-  'queries.planStats.firstSeen': 'Vista la prima volta',
-  'queries.planStats.lastSeen': 'Vista l’ultima volta',
+  'queries.planStats.firstSeen': 'Prima volta',
+  'queries.planStats.lastSeen': 'Ultima volta',
   'queries.planStats.changesLabel': 'Cambi di piano',
   'queries.planStats.changed': 'Piano cambiato alle {time}: {from} → {to}',
   'queries.planStats.figure': 'Valore',

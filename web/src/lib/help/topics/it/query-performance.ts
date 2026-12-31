@@ -73,7 +73,7 @@ export const queryPerformanceTopic: HelpTopic = {
           blocks: [
             {
               kind: 'text',
-              text: 'Il check `stat_statements` dell’agent scrive sul server i contatori di `pg_stat_statements`: una riga per `queryid` e database. Il server somma questi contatori sull’intervallo selezionato, ordina gli statement e ne tiene i primi 50. La {{ui:queries.list.shareOfListed}} è calcolata nel browser. L’agent esegue un EXPLAIN solo quando lo richiedi dal dettaglio della query; con `auto_explain` legge anche dal log i piani degli statement lenti. Il server conserva entrambi nello storico dei piani.',
+              text: 'Il controllo `stat_statements` dell’agent scrive sul server i contatori di `pg_stat_statements`: una riga per `queryid` e database. Il server somma questi contatori sull’intervallo selezionato, ordina gli statement e ne tiene i primi 50. La {{ui:queries.list.shareOfListed}} è calcolata nel browser. L’agent esegue un EXPLAIN solo quando lo richiedi dal dettaglio della query; con `auto_explain` legge anche dal log i piani degli statement lenti. Il server conserva entrambi nello storico dei piani.',
             },
           ],
         },
@@ -723,33 +723,33 @@ export const queryPerformanceTopic: HelpTopic = {
                 {
                   term: 'Slow query',
                   meaning:
-                    'Regola `query.slow_mean`, severità warning: uno statement con almeno 10 chiamate e un tempo medio di esecuzione sopra 500 ms.',
+                    'Regola `query.slow_mean`, gravità warning: uno statement con almeno 10 chiamate e un tempo medio di esecuzione sopra 500 ms.',
                   action:
                     'Richiedi [{{ui:queries.explain.planOnly}} (EXPLAIN)](/help/query-performance#plan-only) e leggi il nodo con il costo totale più alto.',
                 },
                 {
                   term: 'Dominant query',
                   meaning:
-                    'Regola `query.total_time_share`, severità warning: uno statement assorbe più del 30% del tempo di esecuzione totale caricato dall’advisor, e almeno 45 s nella sua finestra di 15 minuti.',
+                    'Regola `query.total_time_share`, gravità warning: uno statement assorbe più del 30% del tempo di esecuzione totale caricato dall’advisor, e almeno 45 s nella sua finestra di 15 minuti.',
                   action: 'Parti da questo statement: domina il carico.',
                 },
                 {
                   term: 'Query regression',
                   meaning:
-                    'Regola `query.regression`, severità critical: il tempo medio è almeno 3 volte la baseline dello statement e almeno 100 ms, su almeno 5 chiamate negli ultimi 15 minuti: una o due esecuzioni lente di uno statement raro, come la prima dopo un picco di carico che rilegge la tabella dal disco, non sono una regressione. La baseline è la mediana del suo tempo medio nello storico precedente, circa otto giorni, escludendo l’ultima ora. Senza baseline la segnalazione è degradata, con il motivo insufficient query history.',
+                    'Regola `query.regression`, gravità critical: il tempo medio è almeno 3 volte la baseline dello statement e almeno 100 ms, su almeno 5 chiamate negli ultimi 15 minuti: una o due esecuzioni lente di uno statement raro, come la prima dopo un picco di carico che rilegge la tabella dal disco, non sono una regressione. La baseline è la mediana del suo tempo medio nello storico precedente, circa otto giorni, escludendo l’ultima ora. Senza baseline la segnalazione è degradata, con il motivo insufficient query history.',
                   action: 'Confronta i piani nello storico, prima e dopo il cambio di tempo medio.',
                 },
                 {
                   term: 'High temporary write volume',
                   meaning:
-                    'Regola `query.temp_bytes_high`, severità warning: byte temporanei medi per chiamata sopra `work_mem`, o sopra 4 MiB quando l’impostazione non viene letta.',
+                    'Regola `query.temp_bytes_high`, gravità warning: byte temporanei medi per chiamata sopra `work_mem`, o sopra 4 MiB quando l’impostazione non viene letta.',
                   action:
                     'Vedi [{{ui:queries.list.tempBytesPerCall}}](/help/query-performance#statement-statistics).',
                 },
                 {
                   term: 'High cache miss ratio',
                   meaning:
-                    'Regola `query.cache_miss_high`, severità info: più del 30% dei blocchi letti arriva da fuori dello shared buffer, su uno statement con più di 1000 chiamate.',
+                    'Regola `query.cache_miss_high`, gravità info: più del 30% dei blocchi letti arriva da fuori dello shared buffer, su uno statement con più di 1000 chiamate.',
                   action:
                     'Verifica gli indici delle tabelle che legge in [{{ui:shell.nav.indexAnalysis}}](/help/indexes).',
                 },

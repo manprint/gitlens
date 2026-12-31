@@ -10,7 +10,7 @@ export const alerts: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     window:
       'Ogni stato conservato dal server; i risolti restano in elenco. Per impostazione predefinita il motore rivaluta le regole ogni 30 secondi.',
     howToRead:
-      'Ordinati: prima Firing, poi Resolved; dentro ogni stato critical prima di warning, poi info. I filtri restringono le righe caricate nel browser e restano nell’indirizzo. Notes indica il silenziamento che sopprime un alert, con il tempo che gli resta.',
+      'Ordinati: prima In corso, poi Risolto; dentro ogni stato prima Critico, poi Avviso, poi Info. I filtri restringono le righe caricate nel browser e restano nell’indirizzo. Note indica il silenziamento che sopprime un alert, con il tempo che gli resta.',
   },
   'alerts.detail': {
     what: 'Un alert per intero: regola, stato, etichette e quando è iniziato, è stato valutato l’ultima volta e si è risolto.',
@@ -31,22 +31,22 @@ export const alerts: Readonly<Record<keyof typeof english, CaptionEntry>> = {
       'Senza un canale configurato gli alert restano salvati ma non vengono inviati. Un silenziamento blocca solo la notifica; l’alert resta visibile e continua a essere valutato.',
   },
   'alerts.summary': {
-    what: 'Conteggi degli alert caricati: Firing per gravità, Suppressed da un silenziamento e Resolved.',
+    what: 'Conteggi degli alert caricati: quelli in corso per gravità, quelli silenziati e quelli risolti.',
     source:
       'Conteggiato nel browser sugli alert caricati dall’endpoint alert del server (tutti gli stati, i 500 valutati più di recente).',
     unit: 'alert',
     window: 'Gli alert caricati; i filtri dell’elenco non cambiano i conteggi.',
     howToRead:
-      'Un alert soppresso è contato solo in Suppressed e non in Firing, quindi i conteggi Firing sono gli alert che notificano. Un alert risolto che era silenziato è contato in entrambi.',
+      'Un alert soppresso è contato solo in Silenziati e non tra quelli in corso, quindi i conteggi in corso sono gli alert che notificano. Un alert risolto che era silenziato è contato in entrambi.',
   },
   'alerts.filter-state': {
-    what: 'Mostra solo gli alert nello stato scelto; Firing è il predefinito e All states rimuove il filtro.',
+    what: 'Mostra solo gli alert nello stato scelto; In corso è il predefinito e Tutti gli stati rimuove il filtro.',
     source:
       'La colonna stato della tabella alerts (firing o resolved; gli episodi pending restano nella memoria del motore e non vengono mai salvati) sugli alert caricati; il filtro è eseguito nel browser.',
     unit: 'stato dell’alert',
     window: 'Gli alert caricati.',
     howToRead:
-      'Firing: la condizione della regola è rimasta vera per tutta la durata. Resolved: non vale più, oppure il soggetto ha smesso di inviare dati. Pending non viene mai salvato, quindi il filtro Pending non mostra alcun alert.',
+      'In corso: la condizione della regola è rimasta vera per tutta la durata. Risolto: non vale più, oppure il soggetto ha smesso di inviare dati. Lo stato In attesa non viene mai salvato, quindi quel filtro non mostra alcun alert.',
   },
   'alerts.filter-severity': {
     what: 'Mostra solo gli alert della gravità scelta: critical, warning o info.',
@@ -78,7 +78,7 @@ export const alerts: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     window:
       'L’intervallo scelto, dal più recente, col tetto di eventi (100 per impostazione predefinita, massimo 1.000); oltre 90 giorni gli eventi vengono eliminati.',
     howToRead:
-      'La gravità è assegnata dalla console in base al tipo di evento. Details indica cosa controllare per quel tipo. Un tipo sconosciuto alla console mostra il nome originale. Cluster, tipo, intervallo e limite restano nell’indirizzo della pagina, così una vista si può condividere; il piè di tabella conta gli eventi.',
+      'La gravità è assegnata dalla console in base al tipo di evento. Dettagli indica cosa controllare per quel tipo. Un tipo sconosciuto alla console mostra il nome originale. Cluster, tipo, intervallo e limite restano nell’indirizzo della pagina, così una vista si può condividere; il piè di tabella conta gli eventi.',
   },
   'events.alert-status': {
     what: 'Ogni alert con gravità, stato e l’indicazione se un silenziamento lo sopprime, separato dalla cronologia eventi.',
@@ -87,7 +87,7 @@ export const alerts: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     unit: 'alert',
     window: 'Tutti gli stati conservati dal server, i 500 valutati più di recente.',
     howToRead:
-      'Suppression è Unknown se i silenziamenti non si sono potuti caricare. Un alert soppresso continua a essere valutato.',
+      'Silenziamento è Sconosciuto se i silenziamenti non si sono potuti caricare. Un alert soppresso continua a essere valutato.',
   },
   'events.filter-cluster': {
     what: 'Elenca solo gli eventi del cluster il cui ID è digitato; il server rifiuta tutto ciò che non è un numero.',
@@ -129,7 +129,7 @@ export const alerts: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     unit: 'impostazioni',
     window: 'Si applica alla prossima valutazione delle regole di alert.',
     howToRead:
-      'Ogni campo indica il suo effetto sotto di sé. Non cambia nulla finché Save rule non va a buon fine; Cancel scarta il modulo.',
+      'Ogni campo indica il suo effetto sotto di sé. Non cambia nulla finché Salva regola non va a buon fine; Annulla scarta il modulo.',
   },
   'silences.list': {
     what: 'Silenziamenti che bloccano le notifiche degli alert: in attesa, attivi e scaduti, con matcher, motivo e finestra temporale.',
@@ -137,28 +137,28 @@ export const alerts: Readonly<Record<keyof typeof english, CaptionEntry>> = {
       'Endpoint silenziamenti del server sulla tabella silences, con lo stesso tetto della lista alert su quelli che finiscono per ultimi; in cima quelli ancora da terminare; lo stato è calcolato nel browser dalla finestra.',
     unit: 'silenziamenti',
     window:
-      'In attesa prima di Start, attivo da Start a End, scaduto dopo End; orari nel fuso orario della console.',
+      'In attesa prima di Inizio, attivo da Inizio a Fine, scaduto dopo Fine; orari nel fuso orario della console.',
     howToRead:
-      'Un silenziamento sopprime gli alert che corrispondono a tutti i matcher. Blocca solo le notifiche; l’alert resta in elenco e continua a essere valutato. End silence lo ferma in anticipo o annulla uno in attesa.',
+      'Un silenziamento sopprime gli alert che corrispondono a tutti i matcher. Blocca solo le notifiche; l’alert resta in elenco e continua a essere valutato. Termina silenziamento lo ferma in anticipo, o annulla uno in attesa.',
   },
   'alerts.table': {
-    what: 'Una riga per alert: chiave, gravità, stato, riepilogo, cluster, istanza, ora di inizio e Notes.',
+    what: 'Una riga per alert: chiave, gravità, stato, riepilogo, cluster, istanza, ora di inizio e Note.',
     source:
       'Endpoint alert del server sulla tabella alerts, riempita dal motore di alert a partire dalle regole; la soppressione è letta dai silenziamenti salvati.',
     unit: 'alert',
     window: 'Gli alert rimasti dopo i filtri sopra; orari nel fuso orario della console.',
     howToRead:
-      'La chiave dell’alert apre il dettaglio. Notes indica il silenziamento che sopprime un alert, con il tempo che gli resta. Un alert dell’agent rimanda a una checklist.',
+      'La chiave dell’alert apre il dettaglio. Note indica il silenziamento che sopprime un alert, con il tempo che gli resta. Un alert dell’agent rimanda a una checklist.',
   },
   'events.table': {
-    what: 'Una riga per evento della flotta: ora, titolo, gravità, tipo, cluster, istanza e Details.',
+    what: 'Una riga per evento della flotta: ora, titolo, gravità, tipo, cluster, istanza e Dettagli.',
     source:
       'Endpoint eventi del server sulla tabella events, scritta dall’ingest e dal motore di alert.',
     unit: 'eventi',
     window:
       'L’intervallo di tempo scelto, dal più recente, limitato al tetto di eventi; orari nel fuso orario della console.',
     howToRead:
-      'Type è il nome grezzo dell’evento, sempre mostrato così un evento sconosciuto alla console resta visibile. Details indica cosa controllare per quel tipo.',
+      'Tipo è il nome grezzo dell’evento, sempre mostrato così un evento sconosciuto alla console resta visibile. Dettagli indica cosa controllare per quel tipo.',
   },
   'events.alert-status-table': {
     what: 'Una riga per alert con gravità, stato e se un silenziamento lo sopprime.',
@@ -167,7 +167,7 @@ export const alerts: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     unit: 'alert',
     window: 'Tutti gli stati conservati dal server, i 500 valutati più di recente.',
     howToRead:
-      'Suppression è Unknown se i silenziamenti non si sono potuti caricare. Un alert soppresso continua a essere valutato.',
+      'Silenziamento è Sconosciuto se i silenziamenti non si sono potuti caricare. Un alert soppresso continua a essere valutato.',
   },
   'rules.table': {
     what: 'Una riga per regola: cosa controlla, il suo livello di permessi, gravità, soglia, durata e se è attiva.',
@@ -176,7 +176,7 @@ export const alerts: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     unit: 'regole; soglie nell’unità mostrata accanto al numero',
     window: 'Catalogo live; una modifica si applica alla valutazione successiva.',
     howToRead:
-      'Threshold indica il valore che la metrica deve superare, con la sua unità: secondi, una quota di max_connections, una quota di disco libero o transazioni. Una regola generata da un evento non ha soglia.',
+      'Soglia indica il valore che la metrica deve superare, con la sua unità: secondi, una quota di max_connections, una quota di disco libero o transazioni. Una regola generata da un evento non ha soglia.',
   },
   'silences.table': {
     what: 'Una riga per silenziamento: matcher, motivo, inizio, fine e stato.',
@@ -184,7 +184,7 @@ export const alerts: Readonly<Record<keyof typeof english, CaptionEntry>> = {
       'Endpoint silenziamenti del server sulla tabella silences; lo stato è calcolato nel browser dalla finestra.',
     unit: 'silenziamenti',
     window:
-      'In attesa prima di Start, attivo da Start a End, scaduto dopo End; orari nel fuso orario della console.',
+      'In attesa prima di Inizio, attivo da Inizio a Fine, scaduto dopo Fine; orari nel fuso orario della console.',
     howToRead:
       'Un silenziamento sopprime gli alert che corrispondono a tutti i matcher. Blocca solo le notifiche; l’alert resta in elenco e continua a essere valutato.',
   },

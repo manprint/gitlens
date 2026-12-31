@@ -49,7 +49,7 @@ export const alertsTopic: HelpTopic = {
                 {
                   term: '{{ui:alerts.column.severity}}',
                   meaning:
-                    '{{ui:alerts.filter.allSeverities}}, {{ui:alerts.filter.critical}}, {{ui:alerts.filter.warning}} o {{ui:alerts.filter.info}}. La severità è impostata dalla regola che ha generato l’alert.',
+                    '{{ui:alerts.filter.allSeverities}}, {{ui:alerts.filter.critical}}, {{ui:alerts.filter.warning}} o {{ui:alerts.filter.info}}. La gravità è impostata dalla regola che ha generato l’alert.',
                 },
                 {
                   term: '{{ui:alerts.filter.suppression}}',

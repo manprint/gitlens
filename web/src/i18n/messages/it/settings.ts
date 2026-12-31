@@ -66,7 +66,7 @@ export const settings: Translation<typeof english> = {
     '1–{max} caratteri; lascia vuoto per ripristinare il predefinito ({fallback}).',
   'settings.rename.cancel': 'Annulla',
   'settings.rename.save': 'Salva',
-  'settings.rename.saving': 'Salvando…',
+  'settings.rename.saving': 'Salvataggio…',
   'settings.rename.errorTooLong': 'Usa al massimo {max} caratteri.',
   'settings.rename.errorInvisible': 'Togli tabulazioni, a capo e altri caratteri invisibili.',
   'settings.rename.errorUnsaved': 'Impossibile salvare il nome. Riprova.',
@@ -87,7 +87,7 @@ export const settings: Translation<typeof english> = {
     'Installa e configura l’agent pglens su un host PostgreSQL per popolare l’inventario della flotta.',
   'settings.page.unavailableTitle': 'Alcuni dettagli dell’inventario non sono disponibili.',
   'settings.page.unavailableBody':
-    'L’elenco delle istanze è aggiornato, ma collegamenti ai cluster, alert attivi o regole advisor potrebbero essere incompleti. Riprova dalla pagina di competenza la parte interessata.',
+    'L’elenco delle istanze è aggiornato, ma collegamenti ai cluster, alert in corso o regole advisor potrebbero essere incompleti. Riprova dalla pagina di competenza la parte interessata.',
   'settings.page.sectionsLabel': 'Sezioni delle impostazioni',
   'settings.page.auditViews': 'Viste dell’audit',
   'settings.page.inventoryViews': 'Viste dell’inventario',
@@ -136,12 +136,12 @@ export const settings: Translation<typeof english> = {
     'Spento finché il server non imposta PGLENS_MCP_ENABLED=true; la credenziale è il token del server.',
   'settings.limits.rawRetention.label': 'Conservazione dei dati grezzi',
   'settings.limits.rawRetention.detail':
-    'I dati grezzi si conservano per 30 giorni per impostazione predefinita (le stime di bloat per 90 giorni); la scheda Conservazione dati mostra e imposta il valore attivo di ogni gruppo di metriche. pglens non conserva riepiloghi: i dati più vecchi della loro conservazione vengono eliminati, non condensati in una storia più sintetica.',
+    'I dati grezzi si conservano 30 giorni per impostazione predefinita; stime di bloat, esecuzioni di autovacuum, righe di log e processi hanno un predefinito proprio. Statement e wait event restano anche come rollup orari, 730 giorni per impostazione predefinita, da cui si leggono gli intervalli più vecchi. La scheda Conservazione dati mostra e imposta il valore di ogni famiglia.',
   'settings.limits.postgresVersions.label': 'Versioni di PostgreSQL',
   'settings.limits.postgresVersions.detail': 'Sono supportate le versioni da PostgreSQL 13 a 19.',
   'settings.limits.replication.label': 'Replica',
   'settings.limits.replication.detail':
-    'La replica in streaming è supportata; le altre modalità di replica no.',
+    'La topologia mostra la replica in streaming. Sottoscrizioni e slot logici sono elencati per ogni istanza, in Interni; Patroni e Aurora non vengono riconosciuti.',
   'settings.limits.databasesPerInstance.label': 'Database per istanza',
   'settings.limits.databasesPerInstance.detail':
     'Per impostazione predefinita si monitorano al massimo 10 database per istanza.',
@@ -188,13 +188,13 @@ export const settings: Translation<typeof english> = {
   'settings.retention.groupRollup': 'Rollup orari',
   'settings.retention.empty': 'Nessuna famiglia di metriche è stata segnalata.',
   'settings.retention.help.days':
-    'Quanti giorni di storia conserva ogni famiglia di metriche. La storia più vecchia viene eliminata dalla regola; un valore più alto ne conserva di più.',
+    'Quanti giorni di storico conserva ogni famiglia di metriche. Lo storico più vecchio viene eliminato dalla regola; un valore più alto ne conserva di più.',
   'settings.retention.help.preview':
     'L’anteprima conta i chunk e i byte che questo valore eliminerebbe adesso. Non cambia nulla: Applica si attiva quando l’anteprima corrisponde al valore digitato.',
   'settings.retention.help.apply':
     'Applica cambia la conservazione della regola, che mantiene la sua pianificazione giornaliera. Una conservazione più lunga si applica subito; una più corta chiede conferma. L’eliminazione non è immediata: alla prossima esecuzione giornaliera la regola elimina i chunk interi più vecchi della conservazione, con un ritardo fino a un giorno.',
   'settings.retention.setOutside': 'Impostata fuori da pglens',
-  'settings.retention.noPolicy': 'Nessuna regola: conserva tutta la storia',
+  'settings.retention.noPolicy': 'Nessuna regola: conserva tutto lo storico',
   'settings.retention.sourceDefault': 'predefinito',
   'settings.retention.sourceCustom': 'personalizzato',
   'settings.retention.days': '{days, plural, one {# giorno} other {# giorni}}',
@@ -216,13 +216,13 @@ export const settings: Translation<typeof english> = {
   'settings.retention.shortenTitle': 'Accorciare la conservazione di {family}?',
   'settings.retention.thisFamily': 'questa famiglia',
   'settings.retention.deleteWarning':
-    'La storia eliminata non può essere ripristinata da pglens. La conservazione {change}.',
+    'Lo storico eliminato non può essere ripristinato da pglens. La conservazione {change}.',
   'settings.retention.changeFirst': 'è impostata per la prima volta',
   'settings.retention.changeFromTo': 'passa da {from} a {to} giorni',
   'settings.retention.acknowledge':
-    'Ho capito che questa storia viene eliminata in modo definitivo alla prossima esecuzione della regola.',
+    'Ho capito che questo storico viene eliminato in modo definitivo alla prossima esecuzione della regola.',
   'settings.retention.cancel': 'Annulla',
-  'settings.retention.confirmDelete': 'Elimina la storia e applica',
+  'settings.retention.confirmDelete': 'Elimina lo storico e applica',
   'settings.notifications.title': 'Notifiche',
   'settings.notifications.intro':
     'L’indirizzo di un canale arriva dalla configurazione del server oppure viene salvato dalla console; la console mostra il suo host, mai l’indirizzo.',
@@ -405,9 +405,9 @@ export const settings: Translation<typeof english> = {
   'settings.lib.retention.family.metrics': 'Metriche di istanza e database',
   'settings.lib.retention.family.metricsStatements': 'Statistiche degli statement',
   'settings.lib.retention.family.metricsAsh': 'Active Session History',
-  'settings.lib.retention.family.metricsReplication': 'Lag della replica e slot',
-  'settings.lib.retention.family.metricsTables': 'Statistiche tabelle',
-  'settings.lib.retention.family.metricsIndexes': 'Statistiche indici',
+  'settings.lib.retention.family.metricsReplication': 'Ritardo di replica e slot',
+  'settings.lib.retention.family.metricsTables': 'Statistiche delle tabelle',
+  'settings.lib.retention.family.metricsIndexes': 'Statistiche degli indici',
   'settings.lib.retention.family.metricsBloat': 'Stime di bloat',
   'settings.lib.retention.family.logEvents': 'Eventi del log PostgreSQL',
   'settings.lib.retention.family.planSamples': 'Campioni dei piani automatici',
@@ -422,7 +422,7 @@ export const settings: Translation<typeof english> = {
   'settings.lib.retention.chunks': '{count} {chunks, plural, one {chunk} other {chunk}}',
   'settings.lib.retention.confirm':
     'Verranno eliminati in modo definitivo {chunks} (~{mib} MiB) di dati della famiglia {family} più vecchi di {days, plural, one {# giorno} other {# giorni}} alla prossima esecuzione della regola. Esegui prima un backup.',
-  'settings.lib.retention.preview.keeps': 'Conserva più storia: non viene eliminato nulla.',
+  'settings.lib.retention.preview.keeps': 'Conserva più storico: non viene eliminato nulla.',
   'settings.lib.retention.preview.none':
     'Non è memorizzato nulla più vecchio di {days, plural, one {# giorno} other {# giorni}}.',
   'settings.lib.retention.preview.deletes':
@@ -439,9 +439,9 @@ export const settings: Translation<typeof english> = {
   'settings.lib.advisor.window.label.unusedIndex': 'Storico indici inutilizzati',
   'settings.lib.advisor.window.label.backupHistory': 'Storico dei backup',
   'settings.lib.advisor.window.help.unusedIndex':
-    'Da quanto tempo un indice deve restare senza scansioni, nella storia dell’istanza o nelle statistiche, prima che il controllo degli indici inutilizzati lo segnali.',
+    'Da quanto tempo un indice deve restare senza scansioni, nello storico dell’istanza o nelle statistiche, prima che il controllo degli indici inutilizzati lo segnali.',
   'settings.lib.advisor.window.help.backupHistory':
-    'Da quanto tempo un’istanza deve essere monitorata prima che i controlli dei backup leggano “nessun base backup visto” come segnalazione e non come storia insufficiente.',
+    'Da quanto tempo un’istanza deve essere monitorata prima che i controlli dei backup leggano “nessun base backup visto” come segnalazione e non come storico insufficiente.',
   'settings.lib.advisor.window.days': '{days, plural, one {# giorno} other {# giorni}}',
   'settings.lib.advisor.window.hours': '{hours, plural, one {# ora} other {# ore}}',
   'settings.lib.advisor.window.seconds': '{seconds} secondi',

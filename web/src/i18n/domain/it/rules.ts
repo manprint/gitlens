@@ -49,7 +49,7 @@ export const rules: Readonly<Record<RuleTextId, string>> = {
   'lock.long_wait': 'Una sessione ha atteso a lungo un lock.',
   'logical_slot.spill_high': 'Uno slot logico scrive su disco molte modifiche decodificate.',
   'partition.default_has_rows':
-    'La partizione di default contiene righe che non corrispondono a nessun’altra partizione.',
+    'La partizione predefinita contiene righe che non corrispondono a nessun’altra partizione.',
   'partition.future_missing':
     'Una tabella partizionata non ha partizioni pronte per i dati futuri.',
   'partition.index_invalid': 'Un indice su una tabella partizionata non è valido.',
@@ -114,8 +114,8 @@ export const rules: Readonly<Record<RuleTextId, string>> = {
     'Un’istanza ha inviato più serie distinte del suo limite, quindi alcune sono state scartate.',
   failover_detected: 'È stato rilevato un failover: un’altra istanza è diventata primario.',
   split_brain_detected: 'Più di un’istanza del cluster segnala il ruolo di primario.',
-  slot_inactive: 'Un replication slot è inattivo e trattiene il WAL sul primario.',
-  slot_lost: 'Un replication slot ha perso WAL che il suo consumatore richiedeva ancora.',
+  slot_inactive: 'Uno slot di replica è inattivo e trattiene il WAL sul primario.',
+  slot_lost: 'Uno slot di replica ha perso WAL che il suo consumatore richiedeva ancora.',
   'replica.lag_high': 'Uno standby è indietro di più di 30 secondi rispetto al suo primario.',
   'replica.all_standbys_lagging': 'Ogni standby del cluster è indietro di più di 30 secondi.',
   'replica.no_sync_standby': 'Il cluster non ha uno standby sincrono.',

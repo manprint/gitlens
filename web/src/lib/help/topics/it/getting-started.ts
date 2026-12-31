@@ -21,7 +21,7 @@ export const gettingStartedTopic: HelpTopic = {
         },
         {
           kind: 'text',
-          text: 'La gerarchia è server, cluster, istanza, database. Un server pglens contiene molti cluster, un cluster contiene una o più istanze e un’istanza contiene i suoi database. Il tab {{ui:settings.tabs.names}} di {{ui:shell.nav.settings}} assegna nomi leggibili a cluster e istanze.',
+          text: 'La gerarchia è server, cluster, istanza, database. Un server pglens contiene molti cluster, un cluster contiene una o più istanze e un’istanza contiene i suoi database. La tab {{ui:settings.tabs.names}} di {{ui:shell.nav.settings}} assegna nomi leggibili a cluster e istanze.',
         },
         {
           kind: 'terms',
@@ -140,7 +140,7 @@ export const gettingStartedTopic: HelpTopic = {
             {
               term: '{{ui:shell.nav.settings}}',
               meaning:
-                '{{ui:settings.tabs.inventory}}, preferenze, data retention, regole dell’advisor, notifiche, nomi, command audit e informazioni sul server. Dettagli in [{{ui:shell.nav.settings}}](/help/settings).',
+                '{{ui:settings.tabs.inventory}}, preferenze, conservazione dei dati, regole dell’advisor, notifiche, nomi, audit dei comandi e informazioni sul server. Dettagli in [{{ui:shell.nav.settings}}](/help/settings).',
             },
           ],
         },

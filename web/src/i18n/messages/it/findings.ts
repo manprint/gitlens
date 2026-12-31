@@ -15,7 +15,7 @@ export const findings: Translation<typeof english> = {
   'findings.ruleCatalogue.scope': 'Ambito',
   'findings.ruleCatalogue.needs': 'Requisiti',
   'findings.ruleCatalogue.minTier': 'Livello minimo',
-  'findings.ruleCatalogue.firingInstances': 'Istanze attive',
+  'findings.ruleCatalogue.firingInstances': 'Istanze segnalate',
   'findings.ruleCatalogue.cannotEvaluate': 'Non valutabili',
   'findings.ruleCatalogue.emptyRulesDescription':
     'Il catalogo live dell’advisor non ha restituito alcuna regola.',
@@ -68,10 +68,10 @@ export const findings: Translation<typeof english> = {
   'findings.card.needCheck': 'controllo {name}',
   'findings.card.needHost': 'vista host',
   'findings.card.permissionTier': 'livello di permessi {tier}',
-  'findings.card.remedyHistory': 'Rimedio: attendi sette giorni di storico.',
-  'findings.card.remedyTier': 'Rimedio: concedi l’accesso {tier} o richiedi una proroga.',
+  'findings.card.remedyHistory': 'Cosa fare: attendi sette giorni di storico.',
+  'findings.card.remedyTier': 'Cosa fare: concedi al ruolo di monitoraggio il livello {tier}.',
   'findings.card.remedyInputs':
-    'Rimedio: raccogli i dati mancanti prima di rivalutare questa regola.',
+    'Cosa fare: raccogli i dati mancanti prima di rivalutare questa regola.',
   'findings.card.unavailable': 'non disponibile',
   'findings.card.muteSeconds': '{count, plural, one {# secondo} other {# secondi}}',
   'findings.card.muteMinutes': '{count, plural, one {# minuto} other {# minuti}}',
@@ -155,7 +155,7 @@ export const findings: Translation<typeof english> = {
   'findings.page.searchAllStates': 'Cerca in tutti gli stati',
   'findings.page.clearFilters': 'Rimuovi i filtri',
   'findings.page.noMatchAny':
-    'Nessuna segnalazione in nessuno stato corrisponde alla ricerca: sono stati cercati regola, titolo, dettaglio, rimedio, oggetto, database, motivo del silenziamento ed evidenze.',
+    'Nessuna segnalazione in nessuno stato corrisponde alla ricerca: sono stati cercati regola, titolo, dettaglio, correzione, oggetto, database, motivo del silenziamento ed evidenze.',
   'findings.page.matchesOtherStates':
     '{count, plural, one {# segnalazione corrisponde} other {# segnalazioni corrispondono}} in altri stati.',
   'findings.page.matchesHidden':
@@ -225,7 +225,7 @@ export const findings: Translation<typeof english> = {
   'findings.evidence.covered_until': 'Partizioni fino a',
   'findings.evidence.data_type': 'Tipo di dato',
   'findings.evidence.database': 'Database',
-  'findings.evidence.default_partition': 'Partizione di default',
+  'findings.evidence.default_partition': 'Partizione predefinita',
   'findings.evidence.default_version': 'Versione disponibile',
   'findings.evidence.differs_on': 'Diverso sull’istanza',
   'findings.evidence.examples': 'Esempi',

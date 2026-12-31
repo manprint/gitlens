@@ -5,7 +5,7 @@ export const alertRulesTopic: HelpTopic = {
   group: 'alerting',
   title: 'Regole di alert',
   summary:
-    'Ogni regola che può generare un alert: cosa rileva, soglia e durata predefinite, cosa controllare quando scatta, e come un operatore può cambiarne soglia, durata, severità e stato di abilitazione.',
+    'Ogni regola che può generare un alert: cosa rileva, soglia e durata predefinite, cosa controllare quando scatta, e come un operatore può cambiarne soglia, durata, gravità e stato di abilitazione.',
   page: {
     path: '/alerts/rules',
     label: 'Apri {{ui:alerts.rules.title}}',
@@ -17,7 +17,7 @@ export const alertRulesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'La pagina {{ui:alerts.rules.title}} elenca ogni regola che può generare un alert, con livello, severità, soglia, durata e stato di abilitazione. Una regola è la condizione; un alert è la regola in corso per un cluster o una istanza. Ci sono due livelli. Le regole T0 sono integrate nel server: sono sempre attive e non si modificano. Le regole T1 sono inserite dal server con valori predefiniti e possono essere modificate da un operatore. Per impostazione predefinita le regole vengono valutate ogni 30 secondi.',
+          text: 'La pagina {{ui:alerts.rules.title}} elenca ogni regola che può generare un alert, con livello, gravità, soglia, durata e stato di abilitazione. Una regola è la condizione; un alert è la regola in corso per un cluster o una istanza. Ci sono due livelli. Le regole T0 sono integrate nel server: sono sempre attive e non si modificano. Le regole T1 sono inserite dal server con valori predefiniti e possono essere modificate da un operatore. Per impostazione predefinita le regole vengono valutate ogni 30 secondi.',
         },
         {
           kind: 'steps',
@@ -39,7 +39,7 @@ export const alertRulesTopic: HelpTopic = {
                 {
                   term: '{{ui:alerts.column.severity}}',
                   meaning:
-                    'Limita l’elenco alle regole di una sola severità: critical, warning o info.',
+                    'Limita l’elenco alle regole di una sola gravità: critical, warning o info.',
                 },
                 {
                   term: '{{ui:alerts.rules.enabled}}',
@@ -75,7 +75,7 @@ export const alertRulesTopic: HelpTopic = {
             },
             {
               term: '{{ui:alerts.column.severity}}',
-              meaning: 'La severità che la regola assegna ai suoi alert: critical, warning o info.',
+              meaning: 'La gravità che la regola assegna ai suoi alert: critical, warning o info.',
             },
             {
               term: '{{ui:alerts.rules.threshold}}',
@@ -128,9 +128,9 @@ export const alertRulesTopic: HelpTopic = {
             {
               term: 'check_failing',
               meaning:
-                'Predefinito: warning, ambito istanza. La metrica `pglens_check_error_rate` è sopra 0 per 5 minuti. Un check fallisce da più di cinque minuti.',
+                'Predefinito: warning, ambito istanza. La metrica `pglens_check_error_rate` è sopra 0 per 5 minuti. Un controllo fallisce da più di cinque minuti.',
               action:
-                'Apri l’istanza per vedere quale check fallisce, e correggi la causa che riporta, per esempio un privilegio mancante sul database monitorato.',
+                'Apri l’istanza per vedere quale controllo fallisce, e correggi la causa che riporta, per esempio un privilegio mancante sul database monitorato.',
             },
             {
               term: 'no_primary_in_cluster',
@@ -157,7 +157,7 @@ export const alertRulesTopic: HelpTopic = {
               meaning:
                 'Predefinito: warning, ambito istanza. La metrica `pglens_cardinality_truncated_rate` è sopra 0 per 5 minuti. Un’istanza ha inviato più serie distinte del suo limite, quindi alcune sono state scartate.',
               action:
-                'Riduci gli oggetti che il check riporta, oppure rivedi il suo budget. L’evento indica il check e il database.',
+                'Riduci gli oggetti che il controllo riporta, oppure rivedi il suo budget. L’evento indica il controllo e il database.',
             },
             {
               term: 'failover_detected',
@@ -196,7 +196,7 @@ export const alertRulesTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Le regole T1 sono inserite dal server con valori predefiniti, e un operatore può modificarne soglia, durata, severità e stato di abilitazione. L’id della regola e ciò che misura restano fissi. Il server inserisce una regola solo se manca, quindi una modifica sopravvive ai riavvii e agli aggiornamenti. Ogni riga qui sotto indica il valore predefinito, cosa significa la regola e cosa controllare.',
+          text: 'Le regole T1 sono inserite dal server con valori predefiniti, e un operatore può modificarne soglia, durata, gravità e stato di abilitazione. L’id della regola e ciò che misura restano fissi. Il server inserisce una regola solo se manca, quindi una modifica sopravvive ai riavvii e agli aggiornamenti. Ogni riga qui sotto indica il valore predefinito, cosa significa la regola e cosa controllare.',
         },
         {
           kind: 'terms',
@@ -398,7 +398,7 @@ export const alertRulesTopic: HelpTopic = {
             'Trova la regola in [{{ui:alerts.rules.configured}}](/help/alert-rules#rules-table) e verifica che il suo {{ui:alerts.rules.tier}} sia T1.',
             'Clicca {{ui:workbook.edit}} seguito dall’id della regola nella colonna {{ui:alerts.column.action}}.',
             'Cambia {{ui:alerts.rules.threshold}}, {{ui:alerts.ruleEditor.duration}}, {{ui:alerts.column.severity}} o {{ui:alerts.rules.enabled}}.',
-            'Clicca {{ui:alerts.ruleEditor.save}}. Una conferma indica la regola e la sua nuova soglia, durata e severità.',
+            'Clicca {{ui:alerts.ruleEditor.save}}. Una conferma indica la regola e la sua nuova soglia, durata e gravità.',
             'Per uscire senza salvare, clicca {{ui:alerts.ruleEditor.cancel}}.',
           ],
         },
@@ -417,7 +417,7 @@ export const alertRulesTopic: HelpTopic = {
             },
             {
               term: '{{ui:alerts.column.severity}}',
-              meaning: 'La severità che la regola assegna ai suoi alert: critical, warning o info.',
+              meaning: 'La gravità che la regola assegna ai suoi alert: critical, warning o info.',
             },
             {
               term: '{{ui:alerts.rules.enabled}}',
@@ -471,7 +471,7 @@ export const alertRulesTopic: HelpTopic = {
                 'La regola è una regola integrata T0. È sempre attiva e non si può modificare.',
             },
             {
-              term: "Una modifica non cambia l'alert",
+              term: 'Una modifica non cambia l’alert',
               meaning:
                 'Le regole vengono valutate periodicamente, ogni 30 secondi per impostazione predefinita. Attendi una valutazione, poi ricarica la pagina {{ui:shell.nav.alerts}}. Se non cambia nulla, verifica che la regola sia {{ui:alerts.rules.enabled}}.',
             },

@@ -202,7 +202,7 @@ export const findingsTopic: HelpTopic = {
             {
               term: '{{ui:findings.table.object}}',
               meaning:
-                'L’oggetto della segnalazione: il testo dello statement, oppure tabella, indice, setting, subscription o replication slot per nome; mai un id nudo. La riga grigia sotto indica database, istanza e cluster. Di uno statement di cui il server non conserva più il testo, la pagina dice che il testo non è più conservato.',
+                'L’oggetto della segnalazione: il testo dello statement, oppure tabella, indice, impostazione, sottoscrizione o slot di replica per nome; mai un id nudo. La riga grigia sotto indica database, istanza e cluster. Di uno statement di cui il server non conserva più il testo, la pagina dice che il testo non è più conservato.',
             },
             {
               term: '{{ui:findings.table.lastSeen}}',
@@ -232,7 +232,7 @@ export const findingsTopic: HelpTopic = {
             {
               term: '{{ui:findings.card.affectedObject}}',
               meaning:
-                'Per ogni altra segnalazione, l’oggetto a cui si riferisce: una tabella, un indice, un setting, una subscription o un replication slot. {{ui:findings.card.wholeInstance}} quando la regola copre tutta l’istanza.',
+                'Per ogni altra segnalazione, l’oggetto a cui si riferisce: una tabella, un indice, un’impostazione, una sottoscrizione o uno slot di replica. {{ui:findings.card.wholeInstance}} quando la regola copre tutta l’istanza.',
             },
             {
               term: '{{ui:findings.card.where}}',
@@ -610,7 +610,7 @@ export const findingsTopic: HelpTopic = {
                   term: '`index.duplicate`',
                   meaning:
                     'Due o più indici validi hanno la stessa definizione: metodo, colonne, colonne `INCLUDE` e condizione `WHERE`. {{ui:findings.table.severity}}: {{ui:findings.page.severityWarning}}.',
-                  action: 'Elimina il duplicato che non è primario né unico, dopo la verifica.',
+                  action: 'Elimina il duplicato che non è primario né univoco, dopo la verifica.',
                 },
                 {
                   term: '`index.fk_unindexed`',
@@ -628,8 +628,8 @@ export const findingsTopic: HelpTopic = {
                 {
                   term: '`index.redundant_prefix`',
                   meaning:
-                    'Le colonne di un indice B-tree non unico sono le colonne iniziali di un altro indice, che contiene anche le sue colonne `INCLUDE`. Entrambi sono validi e hanno la stessa condizione `WHERE`. {{ui:findings.table.severity}}: Info.',
-                  action: 'Verifica se l’indice più corto e non unico può essere rimosso.',
+                    'Le colonne di un indice B-tree non univoco sono le colonne iniziali di un altro indice, che contiene anche le sue colonne `INCLUDE`. Entrambi sono validi e hanno la stessa condizione `WHERE`. {{ui:findings.table.severity}}: Info.',
+                  action: 'Verifica se l’indice più corto e non univoco può essere rimosso.',
                 },
                 {
                   term: '`index.unused`',
@@ -755,21 +755,21 @@ export const findingsTopic: HelpTopic = {
                 {
                   term: '`subscription.disabled`',
                   meaning:
-                    'Una subscription di replica logica è disattivata. {{ui:findings.table.severity}}: {{ui:findings.page.severityWarning}}.',
+                    'Una sottoscrizione di replica logica è disattivata. {{ui:findings.table.severity}}: {{ui:findings.page.severityWarning}}.',
                   action:
-                    'Scopri perché è stata disattivata (con `disable_on_error`, il log del subscriber indica la modifica che ha fallito), correggi la causa, poi riattivala con `ALTER SUBSCRIPTION … ENABLE`. Se la subscription non serve più, `DROP SUBSCRIPTION` elimina anche il suo slot sul publisher.',
+                    'Scopri perché è stata disattivata (con `disable_on_error`, il log del subscriber indica la modifica che ha fallito), correggi la causa, poi riattivala con `ALTER SUBSCRIPTION … ENABLE`. Se la sottoscrizione non serve più, `DROP SUBSCRIPTION` elimina anche il suo slot sul publisher.',
                 },
                 {
                   term: '`subscription.errors`',
                   meaning:
-                    'Una subscription di replica logica segnala errori. {{ui:findings.table.severity}}: {{ui:findings.page.severityWarning}}.',
+                    'Una sottoscrizione di replica logica segnala errori. {{ui:findings.table.severity}}: {{ui:findings.page.severityWarning}}.',
                   action:
-                    'Leggi l’errore nel log del subscriber. La maggior parte degli errori è una riga in conflitto con una già presente sul subscriber, una tabella o una colonna mancante, oppure un permesso che manca al proprietario della subscription.',
+                    'Leggi l’errore nel log del subscriber. La maggior parte degli errori è una riga in conflitto con una già presente sul subscriber, una tabella o una colonna mancante, oppure un permesso che manca al proprietario della sottoscrizione.',
                 },
                 {
                   term: '`subscription.not_receiving`',
                   meaning:
-                    'Una subscription attiva non riceve modifiche. Soglia: silenziosa per 5 minuti. {{ui:findings.table.severity}}: {{ui:findings.page.severityWarning}}.',
+                    'Una sottoscrizione attiva non riceve modifiche. Soglia: silenziosa per 5 minuti. {{ui:findings.table.severity}}: {{ui:findings.page.severityWarning}}.',
                   action:
                     'La segnalazione indica uno di due passi. Se nessun apply worker è in esecuzione, leggi il suo errore nel log del subscriber: per una riga in conflitto, correggi la riga, oppure salta la transazione con `ALTER SUBSCRIPTION … SKIP` quando sai che le sue modifiche non servono. Se il publisher è rimasto silenzioso, controlla il walsender per lo slot in `pg_stat_replication` e la rete tra i due. `ALTER SUBSCRIPTION … DISABLE` e poi `ENABLE` riavvia l’apply worker.',
                 },
@@ -778,7 +778,7 @@ export const findingsTopic: HelpTopic = {
                   meaning:
                     'Uno slot logico scrive molte modifiche decodificate su disco. Soglia: sopra 1 MiB al secondo. {{ui:findings.table.severity}}: Info.',
                   action:
-                    'Aumenta `logical_decoding_work_mem` (64MB di default), oppure fai in modo che la subscription trasmetta in streaming le transazioni grandi con `ALTER SUBSCRIPTION … SET (streaming = parallel)`.',
+                    'Aumenta `logical_decoding_work_mem` (64MB di default), oppure fai in modo che la sottoscrizione trasmetta in streaming le transazioni grandi con `ALTER SUBSCRIPTION … SET (streaming = parallel)`.',
                 },
               ],
             },

@@ -181,7 +181,7 @@ func TestDescribeRebuiltDeadlockInRome(t *testing.T) {
 	inc.Deadlocks, inc.Since = 0, nil
 	f.rows["FROM events WHERE instance_id"] = [][]any{{incidentJSON(t, inc)}}
 	text = allLines(newTestDescriber("it", f).Describe(context.Background(), a, "fire"))
-	require.Contains(t, text, "PostgreSQL ha contato un deadlock e lo ha sciolto entro deadlock_timeout, prima che l'agent vedesse il ciclo: sono elencate le sessioni che dal 2026-11-20 14:58:30 UTC hanno atteso")
+	require.Contains(t, text, "PostgreSQL ha contato un deadlock e lo ha sciolto entro deadlock_timeout, prima che l’agent vedesse il ciclo: sono elencate le sessioni che dal 2026-11-20 14:58:30 UTC hanno atteso")
 }
 
 func fieldMap(det *notify.Detail) map[string]string {
@@ -212,7 +212,7 @@ func TestDescribeDeadlockItalian(t *testing.T) {
 	require.Equal(t, "it", det.Locale)
 	require.Equal(t, "🟠 ATTENZIONE · Deadlock · pg1 / app", det.Title)
 	fm := fieldMap(det)
-	require.Equal(t, "PostgreSQL ha trovato transazioni in attesa l'una dell'altra e ne ha annullata una.", fm["Problema"])
+	require.Equal(t, "PostgreSQL ha trovato transazioni in attesa l’una dell’altra e ne ha annullata una.", fm["Problema"])
 	require.Equal(t, "odoo", fm["Cluster"])
 	require.Equal(t, "pg1 (10.0.0.1:5432) · primario · PostgreSQL 18.1", fm["Server"])
 	require.Equal(t, "app", fm["Database"])

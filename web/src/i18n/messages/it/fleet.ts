@@ -11,7 +11,7 @@ export const fleet: Translation<typeof english> = {
   'fleet.page.loading': 'Caricamento della panoramica della flotta…',
   'fleet.page.alertsUnavailable': 'Conteggi degli alert non disponibili.',
   'fleet.page.alertsUnavailableBody':
-    'Non è stato possibile caricare gli alert attivi, ma la griglia dei cluster resta disponibile.',
+    'Non è stato possibile caricare gli alert in corso, ma la griglia dei cluster resta disponibile.',
   'fleet.page.retryAlerts': 'Riprova alert',
   'fleet.page.filterLabel': 'Filtra cluster',
   'fleet.page.filterPlaceholder': 'Cerca per nome cluster o indirizzo istanza',
@@ -20,7 +20,7 @@ export const fleet: Translation<typeof english> = {
   'fleet.page.clustersTitle': 'Cluster',
   'fleet.page.shown': '{shown} di {total} cluster mostrati',
   'fleet.page.clusterCards': 'Schede dei cluster',
-  'fleet.page.noClustersTitle': 'Nessun cluster monitorato ancora',
+  'fleet.page.noClustersTitle': 'Nessun cluster monitorato',
   'fleet.page.noClustersDescription':
     'Configura l’agent pglens su un host PostgreSQL per aggiungere il primo cluster.',
   'fleet.page.noMatchTitle': 'Nessun cluster corrisponde a questi filtri',
@@ -49,8 +49,8 @@ export const fleet: Translation<typeof english> = {
   'fleet.card.identityAfter': '. Istruzioni per concedere i permessi collegate sotto.',
   'fleet.card.roleGrant': 'Apri istruzioni per il ruolo di monitoraggio',
   'fleet.card.alertsUnavailable': 'Alert non disponibili',
-  'fleet.card.firingAlerts': '{count, plural, one {# alert attivo} other {# alert attivi}}',
-  'fleet.card.firingAlertsAria': '{count} alert attivi',
+  'fleet.card.firingAlerts': '{count, plural, one {# alert in corso} other {# alert in corso}}',
+  'fleet.card.firingAlertsAria': '{count} alert in corso',
   'fleet.card.fixAria':
     'Correggi {count, plural, one {l’avviso di Readiness} other {gli avvisi di Readiness}} su {target}',
   'fleet.card.fixTitle': 'Apri la scheda Readiness di {target}: cosa manca e come risolverlo',
@@ -70,7 +70,7 @@ export const fleet: Translation<typeof english> = {
   'fleet.summary.critical': 'Critici',
   'fleet.summary.instancesUp': 'Istanze attive',
   'fleet.summary.instancesDown': 'Non raggiungibili',
-  'fleet.summary.firingAlerts': 'Alert attivi',
+  'fleet.summary.firingAlerts': 'Alert in corso',
   'fleet.summary.unavailable': 'Non disponibile',
   'fleet.summary.unavailableLower': 'non disponibile',
   'fleet.summary.filterAll': 'Filtra tutti i cluster ({count})',
@@ -79,16 +79,16 @@ export const fleet: Translation<typeof english> = {
   'fleet.summary.filterCritical': 'Filtra cluster critici ({count})',
   'fleet.summary.filterInstancesUp': 'Filtra cluster con istanze attive ({count})',
   'fleet.summary.filterInstancesDown': 'Filtra cluster con istanze non raggiungibili ({count})',
-  'fleet.summary.filterFiringAlerts': 'Filtra cluster con alert attivi ({count})',
+  'fleet.summary.filterFiringAlerts': 'Filtra cluster con alert in corso ({count})',
   'fleet.summary.ariaWithUnit': '{name} {count} {unit}: {label}',
   'fleet.summary.ariaNoUnit': '{name} {count}: {label}',
-  'fleet.health.notReported': 'L’agent non ha inviato report di recente.',
+  'fleet.health.notReported': 'L’agent non ha inviato dati di recente.',
   'fleet.healthText.ok':
     'Sano: il primario è presente, tutte le istanze sono attive e il ritardo di replay è entro la soglia di 30 s.',
   'fleet.healthText.down': 'Degradato: l’istanza {instance} non è raggiungibile.',
   'fleet.healthText.lag': 'Degradato: il ritardo di replay dello standby è {lag}.',
   'fleet.healthText.attention':
     'Degradato: il cluster ha un primario, ma un controllo dello stato richiede attenzione.',
-  'fleet.healthText.splitBrain': 'Critico: rilevato split brain; più di un primario invia report.',
-  'fleet.healthText.noPrimary': 'Critico: nessun primario invia report.',
+  'fleet.healthText.splitBrain': 'Critico: rilevato split brain; più di un primario invia dati.',
+  'fleet.healthText.noPrimary': 'Critico: nessun primario invia dati.',
 }

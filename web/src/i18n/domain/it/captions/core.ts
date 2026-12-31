@@ -42,14 +42,14 @@ export const core: Readonly<
   'index.duplicate': {
     what: 'Indici con una definizione identica a quella di un altro indice della stessa tabella; ogni gruppo spreca spazio e costo di scrittura di tutti tranne uno.',
     source:
-      'Regola advisor di pglens index.duplicate: indici di una tabella con lo stesso metodo di accesso e lo stesso testo normalizzato tra la prima e l’ultima parentesi (colonne, espressioni, predicato); l’unicità non viene confrontata.',
+      'Regola advisor di pglens index.duplicate: indici validi di una tabella con lo stesso metodo di accesso, le stesse colonne o espressioni chiave, le stesse colonne incluse, opzioni di storage e predicato; l’unicità non viene confrontata.',
     unit: 'indici, in gruppi di due o più',
     window: 'Ultima valutazione dell’advisor.',
   },
   'index.redundant-prefix': {
     what: 'Indici le cui colonne sono la parte iniziale di un indice più lungo sulla stessa tabella; quello più lungo può servire le stesse ricerche.',
     source:
-      'Regola advisor di pglens index.redundant_prefix: indici btree non unici le cui colonne chiave sono la parte iniziale stretta di un altro indice btree sulla stessa tabella, con lo stesso predicato.',
+      'Regola advisor di pglens index.redundant_prefix: indici btree non univoci le cui colonne chiave sono la parte iniziale stretta di un altro indice btree sulla stessa tabella, con lo stesso predicato.',
     unit: 'indici',
     window: 'Ultima valutazione dell’advisor.',
     howToRead:
@@ -91,21 +91,21 @@ export const core: Readonly<
   'settings.retention': {
     what: 'Giorni di storico che pglens conserva per ogni gruppo di metriche; i dati più vecchi vengono eliminati una volta al giorno.',
     source:
-      'Le policy di retention e compressione di ogni hypertable (timescaledb_information.jobs), lette con getRetention e sostituite con setRetention.',
+      'Le policy di conservazione e compressione di ogni hypertable (timescaledb_information.jobs), lette con getRetention e sostituite con setRetention.',
     unit: 'giorni',
     window:
-      'Policy attive. Ogni policy gira una volta al giorno ed elimina interi blocchi di dati memorizzati (chunk da 6 ore; 1 giorno per il bloat) più vecchi della sua retention.',
+      'Policy attive. Ogni policy gira una volta al giorno ed elimina interi blocchi di dati memorizzati (chunk da 6 ore; 1 giorno per il bloat) più vecchi della sua conservazione.',
     howToRead:
-      'Anteprima mostra cosa eliminerebbe un valore; una retention più breve chiede conferma ed elimina quello storico alla successiva esecuzione della policy.',
+      'Anteprima mostra cosa eliminerebbe un valore; una conservazione più breve chiede conferma ed elimina quello storico alla successiva esecuzione della policy.',
   },
   'settings.retention-table': {
-    what: 'Una riga per gruppo di metriche: la retention attuale, i giorni ammessi e un nuovo valore da provare in anteprima e applicare.',
+    what: 'Una riga per gruppo di metriche: la conservazione attuale, i giorni ammessi e un nuovo valore da provare in anteprima e applicare.',
     source:
       'getRetention per le righe, previewRetention per l’anteprima, setRetention per applicare.',
     unit: 'giorni',
     window: 'Policy attive.',
     howToRead:
-      'La retention più breve è un giorno oltre l’orizzonte di compressione della famiglia e mai sotto i 3 giorni; la più lunga è 365 giorni.',
+      'La conservazione più breve è di un giorno oltre l’orizzonte di compressione della famiglia e mai sotto i 3 giorni; la più lunga è 365 giorni.',
   },
   'settings.retention-rollup-table': {
     what: 'Una riga per rollup orario: una famiglia di metriche ridotta a una riga per ora, per gli intervalli lunghi oltre i dati grezzi.',
@@ -114,7 +114,7 @@ export const core: Readonly<
     unit: 'giorni',
     window: 'Policy attive.',
     howToRead:
-      'Un rollup conserva 730 giorni per impostazione predefinita, almeno 31 e al massimo 1825; i grafici lo leggono per gli intervalli più vecchi della retention dei dati grezzi.',
+      'Un rollup conserva 730 giorni per impostazione predefinita, almeno 31 e al massimo 1825; i grafici lo leggono per gli intervalli più vecchi della conservazione dei dati grezzi.',
   },
   'settings.advisor-rules-table': {
     what: 'Le regole dell’advisor, una per riga con categoria, gravità, ambito e livello minimo di permessi; un interruttore fa eseguire o saltare ciascuna regola.',
@@ -122,7 +122,7 @@ export const core: Readonly<
       'getAdvisorRules per le righe; l’interruttore chiama setAdvisorRuleOverride, salvato in advisor_rule_overrides.',
     window: 'Catalogo attivo. Una modifica ha effetto alla successiva valutazione dell’advisor.',
     howToRead:
-      'Quali regole dell’advisor girano. Il livello minimo è il livello di permessi (da T0 a T2) che un’istanza deve avere perché la regola venga valutata. Disattivata, una regola non viene valutata e le sue segnalazioni si risolvono alla valutazione successiva. Riattivata, la regola gira alla valutazione successiva e le sue segnalazioni si riaprono se la condizione persiste. custom indica un override salvato; riportarlo allo stato originale lo elimina. Ricerca e filtri non modificano alcuna regola; le soglie non sono modificabili.',
+      'Quali regole dell’advisor girano. Il livello minimo è il livello di permessi (da T0 a T2) che un’istanza deve avere perché la regola venga valutata. Disattivata, una regola non viene valutata e le sue segnalazioni si risolvono alla valutazione successiva. Riattivata, la regola gira alla valutazione successiva e le sue segnalazioni si riaprono se la condizione persiste. personalizzata indica una modifica salvata; riportarlo allo stato originale lo elimina. Ricerca e filtri non modificano alcuna regola; le soglie non sono modificabili.',
   },
   'settings.advisor-windows': {
     what: 'Quanto indietro guardano i controlli su indici inutilizzati e storico dei backup prima di emettere una segnalazione.',
@@ -131,7 +131,7 @@ export const core: Readonly<
     unit: 'ore o giorni',
     window: 'Tra 1 ora e 90 giorni.',
     howToRead:
-      'Una finestra più corta segnala prima e può aumentare i falsi positivi. L’advisor applica una finestra salvata alla sua valutazione successiva. Un indice risulta inutilizzato quando lo storico conservato da pglens copre l’intera finestra e pglens non ha visto alcuna scansione al suo interno; una scansione più vecchia della finestra non conta. Su PostgreSQL 16 e successivi i contatori di scansione del server possono giudicare subito un indice, senza quello storico: uno mai scansionato dall’ultimo azzeramento del contatore, più vecchio di una finestra (o di data ignota), oppure ultimo scansionato prima della finestra senza alcuna scansione vista da pglens al suo interno. Anche gli indici che il controllo non segnala mai (10 MiB o meno, chiave primaria, unici) non ricevono una segnalazione di storico insufficiente. pglens conserva lo storico degli indici per la sua retention (30 giorni di default): una finestra di indice inutilizzato più lunga non è mai coperta da quello storico, quindi un indice giudicato solo su di esso resta degradato, con una motivazione che nomina entrambe le durate; le scansioni di uno standby vengono lette dallo stesso storico conservato. La finestra dello storico dei backup stabilisce solo per quanto tempo un’istanza deve essere monitorata prima che venga segnalato un base backup mancante (una copia completa dei file dei dati, il punto di partenza per il ripristino); qualunque sia la finestra, un base backup conta come recente per 7 giorni (Nessun base backup recente) e come strategia di backup per 30 giorni (Nessuna strategia di backup visibile), e uno visto più tempo fa viene segnalato subito.',
+      'Una finestra più corta segnala prima e può aumentare i falsi positivi. L’advisor applica una finestra salvata alla sua valutazione successiva. Un indice risulta inutilizzato quando lo storico conservato da pglens copre l’intera finestra e pglens non ha visto alcuna scansione al suo interno; una scansione più vecchia della finestra non conta. Su PostgreSQL 16 e successivi i contatori di scansione del server possono giudicare subito un indice, senza quello storico: uno mai scansionato dall’ultimo azzeramento del contatore, più vecchio di una finestra (o di data ignota), oppure ultimo scansionato prima della finestra senza alcuna scansione vista da pglens al suo interno. Anche gli indici che il controllo non segnala mai (10 MiB o meno, chiave primaria, univoci) non ricevono una segnalazione di storico insufficiente. pglens conserva lo storico degli indici per la durata della sua conservazione (30 giorni per impostazione predefinita): una finestra di indice inutilizzato più lunga non è mai coperta da quello storico, quindi un indice giudicato solo su di esso resta degradato, con una motivazione che nomina entrambe le durate; le scansioni di uno standby vengono lette dallo stesso storico conservato. La finestra dello storico dei backup stabilisce solo per quanto tempo un’istanza deve essere monitorata prima che venga segnalato un base backup mancante (una copia completa dei file dei dati, il punto di partenza per il ripristino); qualunque sia la finestra, un base backup conta come recente per 7 giorni (Nessun base backup recente) e come strategia di backup per 30 giorni (Nessuna strategia di backup visibile), e uno visto più tempo fa viene segnalato subito.',
   },
   'settings.notifications': {
     what: 'Quali canali di invio degli alert sono configurati, dall’ambiente del server o dalla console, l’host a cui ciascuno invia e un messaggio di prova per canale.',
@@ -184,7 +184,7 @@ export const core: Readonly<
     window:
       'Statement: l’intervallo scelto nella scheda (da 1 ora a 7 giorni). Segnalazioni e tassi delle tabelle: ultima valutazione e raccolta.',
     howToRead:
-      'La raccomandazione indica cosa fare: Crea, Prova prima, Verifica il carico o Non vale la pena. Espandi una riga per gli statement di controllo, creazione, verifica e annullamento. pglens non li esegue mai.',
+      'La raccomandazione indica cosa fare: Crea, Prova prima, Verifica il carico o Non conviene. Espandi una riga per gli statement di controllo, creazione, verifica e annullamento. pglens non li esegue mai.',
     thresholds:
       'Chiave esterna: crea quando si eliminano righe della tabella padre e la tabella è di 10 MiB o più. Scansioni complete: tabelle di 8 MiB o più lette a 100 righe al secondo o più.',
   },
@@ -195,7 +195,7 @@ export const core: Readonly<
     unit: 'sessioni',
     window: 'Ultimo campione di lock, preso ogni 10 s.',
     howToRead:
-      'Espandi una riga per vedere ogni campo della sessione e le sue azioni di segnale. Query è lo statement normalizzato, salvo se marcato raw.',
+      'Espandi una riga per vedere ogni campo della sessione e le sue azioni. Query è lo statement normalizzato, salvo se marcato originale.',
   },
   'locks.sessions-pglens': {
     what: 'Connessioni aperte da pglens stesso per raccogliere queste metriche; non sono il tuo carico di lavoro.',
@@ -245,6 +245,6 @@ export const core: Readonly<
     unit: 'byte, scritture al secondo, voci di indice al secondo',
     window: 'Ultima raccolta; i tassi sono al secondo sull’ultimo intervallo.',
     howToRead:
-      'L’amplificazione di scrittura sono inserimenti, eliminazioni e aggiornamenti non heap-only al secondo, per il numero di indici. Gli indici unici e di chiave primaria non vengono mai contati come inutilizzati. La dimensione inutilizzata è un candidato da rivedere, non un giudizio.',
+      'L’amplificazione di scrittura sono inserimenti, eliminazioni e aggiornamenti non heap-only al secondo, per il numero di indici. Gli indici univoci e di chiave primaria non vengono mai contati come inutilizzati. La dimensione inutilizzata è un candidato da rivedere, non un giudizio.',
   },
 }

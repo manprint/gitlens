@@ -12,13 +12,13 @@ export const queries: Readonly<Record<keyof typeof english, CaptionEntry>> = {
       'PostgreSQL elimina le voci oltre pg_stat_statements.max, quindi uno statement può comparire e sparire tra un intervallo e l’altro. La ricerca confronta il testo della query, il queryid o il database su tutto l’intervallo.',
   },
   'queries.statements-table': {
-    what: 'Totali per statement nell’intervallo selezionato: chiamate, tempo di esecuzione, righe, cache hit ratio, WAL scritto e blocchi temporanei scritti.',
+    what: 'Totali per statement nell’intervallo selezionato: chiamate, tempo di esecuzione, righe, rapporto di cache hit, WAL scritto e blocchi temporanei scritti.',
     source:
       'Endpoint statement del server: chiamate, tempo, righe, hit e letture dei blocchi condivisi, WAL e blocchi temporanei sono tassi sommati sull’intervallo; quote e rapporti sono calcolati nel browser.',
     unit: 'chiamate, ms, righe, %, byte.',
     window: 'Intervallo di tempo selezionato.',
     howToRead:
-      'Tempo medio: tempo totale diviso per le chiamate. Quota del tempo elencato: tempo totale dello statement diviso il totale delle righe elencate. Cache hit ratio: hit dei blocchi condivisi diviso hit più letture. Byte temporanei per chiamata: blocchi temporanei scritti (8192 byte ciascuno) diviso per le chiamate. I pulsanti di ordinamento riordinano solo le righe già caricate.',
+      'Tempo medio: tempo totale diviso per le chiamate. Quota del tempo elencato: tempo totale dello statement diviso il totale delle righe elencate. Rapporto di cache hit: hit dei blocchi condivisi diviso hit più letture. Byte temporanei per chiamata: blocchi temporanei scritti (8192 byte ciascuno) diviso per le chiamate. I pulsanti di ordinamento riordinano solo le righe già caricate.',
   },
   'queries.ranking': {
     what: 'La misura con cui il server ordina gli statement prima di tenere i primi 50; i pulsanti di ordinamento delle colonne riordinano solo le righe già caricate.',
@@ -165,7 +165,7 @@ export const queries: Readonly<Record<keyof typeof english, CaptionEntry>> = {
   'findings.rule-catalogue': {
     what: 'Ogni regola dell’advisor con gravità, ambito, input e livello di permessi, e quanti target segnala o non riesce a valutare.',
     source:
-      'Endpoint regole dell’advisor del server, il registro delle regole in internal/advisor; i conteggi di quelle attive e non valutabili sono calcolati nel browser dalla tabella delle segnalazioni.',
+      'Endpoint regole dell’advisor del server, il registro delle regole in internal/advisor; i conteggi delle istanze segnalate e non valutabili sono calcolati nel browser dalla tabella delle segnalazioni.',
     unit: 'regole; conteggi in target.',
     window: 'Registro com’è costruito; conteggi all’ultima valutazione dell’advisor.',
     howToRead:
@@ -178,7 +178,7 @@ export const queries: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     unit: 'regole; conteggi in target.',
     window: 'Registro com’è costruito; conteggi all’ultima valutazione dell’advisor.',
     howToRead:
-      'Istanze attive conta i target distinti con una segnalazione aperta della regola: istanze per le regole di istanza e cluster per le regole di cluster. Non valutabili conta i target la cui segnalazione è degradata.',
+      'Istanze segnalate conta i target distinti con una segnalazione aperta della regola: istanze per le regole di istanza e cluster per le regole di cluster. Non valutabili conta i target la cui segnalazione è degradata.',
   },
   'findings.catalogue-tier': {
     what: 'Mostra le regole che girano al livello di permessi del ruolo di monitoraggio scelto o sotto di esso.',
@@ -277,7 +277,7 @@ export const queries: Readonly<Record<keyof typeof english, CaptionEntry>> = {
   'queries.workbook-variants': {
     what: 'Le varianti di uno statement affiancate: cosa cambia ciascuna, stato, costo, tempi e rapporto con la Baseline.',
     source:
-      'Il quaderno memorizzato dal server; ogni esecuzione è un comando EXPLAIN eseguito dall’agente in una transazione di sola lettura.',
+      'Il quaderno memorizzato dal server; ogni esecuzione è un comando EXPLAIN eseguito dall’agent in una transazione di sola lettura.',
     unit: 'costo in unità del planner, tempo in ms, rapporti rispetto alla Baseline',
     window: 'L’ultima esecuzione di ogni variante.',
     howToRead:
@@ -300,10 +300,10 @@ export const queries: Readonly<Record<keyof typeof english, CaptionEntry>> = {
     window:
       'Le segnalazioni che corrispondono ai filtri sopra, al massimo 1000; ultima vista nel fuso orario della console.',
     howToRead:
-      'Uno stato diverso da aperta compare sotto la gravità. Apri una riga per lo statement completo, cosa fare, la SQL per verificarla sul database e le evidenze.',
+      'Uno stato diverso da aperta compare sotto la gravità. Apri una riga per lo statement completo, cosa fare, lo SQL per verificarla sul database e le evidenze.',
   },
   'findings.verify': {
-    what: 'I passi e la SQL di sola lettura che mostrano sul database ciò che riporta la segnalazione, per controllarla da te.',
+    what: 'I passi e lo SQL di sola lettura che mostrano sul database ciò che riporta la segnalazione, per controllarla da te.',
     source:
       'Costruiti dalla console a partire da regola e segnalazione: database, oggetto, id dello statement e soglia. Da qui non si esegue nulla.',
     unit: 'passi e uno script SQL',

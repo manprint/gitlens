@@ -54,7 +54,7 @@ export const CAPTIONS = {
   'index.duplicate': {
     what: 'Indexes that share an identical definition with another index on the same table; each group wastes the space and write cost of all but one.',
     source:
-      'pglens advisor rule index.duplicate: indexes of one table with the same access method and the same normalised text between the first and last parenthesis (columns, expressions, predicate); uniqueness is not compared.',
+      'pglens advisor rule index.duplicate: valid indexes of one table with the same access method, key columns or expressions, included columns, storage options and predicate; uniqueness is not compared.',
     unit: 'indexes, in groups of two or more',
     window: 'Latest advisor evaluation.',
   },

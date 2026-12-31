@@ -5,7 +5,7 @@ export const settingsTopic: HelpTopic = {
   group: 'admin',
   title: 'Impostazioni',
   summary:
-    'Tutto ciò che contiene la pagina {{ui:instance.section.settings}}: l’inventario di istanze, agent e database con i loro livelli di permessi, le preferenze del browser, la retention dei dati, le regole dell’advisor e le finestre di osservazione, i canali di notifica, i nomi, l’audit dei comandi e le informazioni sul server.',
+    'Tutto ciò che contiene la pagina {{ui:instance.section.settings}}: l’inventario di istanze, agent e database con i loro livelli di permessi, le preferenze del browser, la conservazione dei dati, le regole dell’advisor e le finestre di osservazione, i canali di notifica, i nomi, l’audit dei comandi e le informazioni sul server.',
   page: {
     path: '/settings',
     label: 'Apri {{ui:instance.section.settings}}',
@@ -17,7 +17,7 @@ export const settingsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Il titolo della pagina è {{ui:settings.page.title}}. {{ui:instance.section.settings}} serve a controllare cosa monitora pglens e a impostare il comportamento della console e del server. La pagina ha sette tab. Il tab resta nell’indirizzo come `tab`; il tab predefinito, {{ui:settings.tabs.inventory}}, non viene scritto. I tab con viste, cioè {{ui:settings.tabs.inventory}}, {{ui:settings.tabs.advisor}} e {{ui:settings.tabs.audit}}, tengono la vista nell’indirizzo come `view`.',
+          text: 'Il titolo della pagina è {{ui:settings.page.title}}. {{ui:instance.section.settings}} serve a controllare cosa monitora pglens e a impostare il comportamento della console e del server. La pagina ha sette tab. La tab resta nell’indirizzo come `tab`; la tab predefinito, {{ui:settings.tabs.inventory}}, non viene scritto. Le tab con viste, cioè {{ui:settings.tabs.inventory}}, {{ui:settings.tabs.advisor}} e {{ui:settings.tabs.audit}}, tengono la vista nell’indirizzo come `view`.',
         },
         {
           kind: 'terms',
@@ -55,7 +55,7 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.tabs.audit}}',
               meaning:
-                'Il command audit di ogni istanza e le informazioni sul server. Vedi [{{ui:settings.tabs.audit}}](/help/settings#audit-server).',
+                'L’audit dei comandi di ogni istanza e le informazioni sul server. Vedi [{{ui:settings.tabs.audit}}](/help/settings#audit-server).',
             },
           ],
         },
@@ -67,7 +67,7 @@ export const settingsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Il tab {{ui:settings.tabs.inventory}} elenca ciò che pglens monitora. Ha quattro viste, scelte con `view`: {{ui:settings.views.instances}} (la predefinita), {{ui:settings.views.tiers}}, {{ui:settings.views.agents}} e {{ui:settings.views.databases}}. L’inventario deriva dalle istanze che gli agent riportano; il server non tiene una lista separata di agent. L’avviso {{ui:settings.page.unavailableTitle}} compare quando una parte dell’inventario non può essere caricata.',
+          text: 'La tab {{ui:settings.tabs.inventory}} elenca ciò che pglens monitora. Ha quattro viste, scelte con `view`: {{ui:settings.views.instances}} (la predefinita), {{ui:settings.views.tiers}}, {{ui:settings.views.agents}} e {{ui:settings.views.databases}}. L’inventario deriva dalle istanze che gli agent riportano; il server non tiene una lista separata di agent. L’avviso {{ui:settings.page.unavailableTitle}} compare quando una parte dell’inventario non può essere caricata.',
         },
       ],
       subsections: [
@@ -134,7 +134,7 @@ export const settingsTopic: HelpTopic = {
             {
               kind: 'steps',
               items: [
-                'Apri il tab {{ui:settings.tabs.inventory}}, vista {{ui:settings.views.instances}}.',
+                'Apri la tab {{ui:settings.tabs.inventory}}, vista {{ui:settings.views.instances}}.',
                 'Digita un indirizzo, un cluster, un ruolo, un tier o un instance ID nella casella di ricerca.',
                 'Restringi le righe con i filtri {{ui:settings.names.colRole}} e {{ui:settings.audit.colState}}.',
                 'Clicca {{ui:settings.inventory.clearFilter}} per mostrare di nuovo ogni riga.',
@@ -294,7 +294,7 @@ export const settingsTopic: HelpTopic = {
         {
           kind: 'steps',
           items: [
-            'Apri {{ui:shell.nav.settings}} e il tab {{ui:settings.tabs.preferences}}.',
+            'Apri {{ui:shell.nav.settings}} e la tab {{ui:settings.tabs.preferences}}.',
             'Cambia il controllo. La sua riga dice cosa modifica.',
             'Per riportare ogni preferenza al suo default, clicca {{ui:settings.preferences.reset}}.',
           ],
@@ -307,16 +307,16 @@ export const settingsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Il tab {{ui:settings.tabs.retention}} imposta quanti giorni di storico conserva ogni famiglia di metriche. La tabella, {{ui:settings.retention.tableLabel}}, ha una riga per famiglia, con {{ui:settings.retention.colNow}}, il campo {{ui:settings.retention.colNew}}, {{ui:settings.retention.colPreview}} e {{ui:settings.retention.colApply}}. La cancellazione non è immediata: la policy di retention elimina i chunk interi più vecchi della retention alla sua esecuzione giornaliera, fino a un giorno dopo {{ui:settings.retention.apply}}.',
+          text: 'La tab {{ui:settings.tabs.retention}} imposta quanti giorni di storico conserva ogni famiglia di metriche. La tabella, {{ui:settings.retention.tableLabel}}, ha una riga per famiglia, con {{ui:settings.retention.colNow}}, il campo {{ui:settings.retention.colNew}}, {{ui:settings.retention.colPreview}} e {{ui:settings.retention.colApply}}. La cancellazione non è immediata: la policy di conservazione elimina i chunk interi più vecchi della conservazione alla sua esecuzione giornaliera, fino a un giorno dopo {{ui:settings.retention.apply}}.',
         },
         {
           kind: 'text',
-          text: 'Le righe sono in due gruppi. {{ui:settings.retention.groupRaw}} contiene ogni campione inviato dagli agent, 30 giorni per impostazione predefinita (90 per le bloat estimates), al massimo 365. {{ui:settings.retention.groupRollup}} contiene gli stessi statement, wait event e metriche condensati in una riga per ora: 730 giorni per impostazione predefinita, almeno 31, al massimo 1825 (cinque anni). Grafici e tabelle leggono i rollup per un intervallo che inizia più di un’ora oltre la retention dei dati grezzi, e lo segnalano con {{ui:shell.rollup.note}}. I rollup non conservano utente, indirizzo client, applicazione né stato della sessione, quindi questi raggruppamenti sono disattivati su un intervallo simile.',
+          text: 'Le righe sono in due gruppi. {{ui:settings.retention.groupRaw}} contiene ogni campione inviato dagli agent, 30 giorni per impostazione predefinita (90 per le stime di bloat), al massimo 365. {{ui:settings.retention.groupRollup}} contiene gli stessi statement, wait event e metriche condensati in una riga per ora: 730 giorni per impostazione predefinita, almeno 31, al massimo 1825 (cinque anni). Grafici e tabelle leggono i rollup per un intervallo che inizia più di un’ora oltre la conservazione dei dati grezzi, e lo segnalano con {{ui:shell.rollup.note}}. I rollup non conservano utente, indirizzo client, applicazione né stato della sessione, quindi questi raggruppamenti sono disattivati su un intervallo simile.',
         },
         {
           kind: 'note',
           tone: 'warning',
-          text: 'Accorciare la retention elimina lo storico in modo permanente alla prossima esecuzione della policy. Fai prima un backup. Una retention più corta chiede conferma prima che venga cancellato qualsiasi dato.',
+          text: 'Accorciare la conservazione elimina lo storico in modo permanente alla prossima esecuzione della policy. Fai prima un backup. Una conservazione più corta chiede conferma prima che venga cancellato qualsiasi dato.',
         },
         {
           kind: 'terms',
@@ -346,7 +346,7 @@ export const settingsTopic: HelpTopic = {
             {
               term: '{{ui:settings.retention.colApply}}',
               meaning:
-                'Salva la nuova retention. È abilitato quando la preview corrisponde al valore digitato. Una retention più lunga si applica subito; una più corta chiede prima una conferma.',
+                'Salva la nuova conservazione. È abilitato quando l’anteprima corrisponde al valore digitato. Una conservazione più lunga si applica subito; una più corta chiede prima una conferma.',
               action: 'Leggi la conferma prima di procedere.',
             },
           ],
@@ -368,7 +368,7 @@ export const settingsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Il tab {{ui:settings.tabs.advisor}} controlla quali regole dell’advisor girano e fino a quanto indietro guardano due controlli. Ha due viste, scelte con `view`: {{ui:settings.views.rules}} (la predefinita) e {{ui:settings.views.windows}}. Una regola che non gira non produce segnalazioni.',
+          text: 'La tab {{ui:settings.tabs.advisor}} controlla quali regole dell’advisor girano e fino a quanto indietro guardano due controlli. Ha due viste, scelte con `view`: {{ui:settings.views.rules}} (la predefinita) e {{ui:settings.views.windows}}. Una regola che non gira non produce segnalazioni.',
         },
       ],
       subsections: [
@@ -491,7 +491,7 @@ export const settingsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Il tab {{ui:settings.tabs.notifications}} elenca i canali che consegnano gli alert: Slack, {{ui:alerts.channel.label.webhook}}, Google Chat, Microsoft Teams, PagerDuty e {{ui:alerts.channel.label.email}}. Per ogni canale mostra se è configurato, l’host a cui invia e chi lo ha impostato, {{ui:alerts.channel.source.ui}} o {{ui:alerts.channel.source.env}}.',
+          text: 'La tab {{ui:settings.tabs.notifications}} elenca i canali che consegnano gli alert: Slack, {{ui:alerts.channel.label.webhook}}, Google Chat, Microsoft Teams, PagerDuty e {{ui:alerts.channel.label.email}}. Per ogni canale mostra se è configurato, l’host a cui invia e chi lo ha impostato, {{ui:alerts.channel.source.ui}} o {{ui:alerts.channel.source.env}}.',
         },
         {
           kind: 'terms',
@@ -621,7 +621,7 @@ export const settingsTopic: HelpTopic = {
         {
           kind: 'steps',
           items: [
-            'Apri {{ui:shell.nav.settings}} e il tab {{ui:settings.tabs.names}}.',
+            'Apri {{ui:shell.nav.settings}} e la tab {{ui:settings.tabs.names}}.',
             'Trova la riga, o restringi la tabella con il filtro {{ui:settings.names.filterRow}}.',
             'Clicca {{ui:settings.names.colRename}}, digita il nome e clicca {{ui:settings.rename.save}}.',
             'Per togliere un nome, svuota il campo e salva: torna l’etichetta predefinita.',
@@ -635,7 +635,7 @@ export const settingsTopic: HelpTopic = {
       blocks: [
         {
           kind: 'text',
-          text: 'Il tab {{ui:settings.tabs.audit}} ha due viste, scelte con `view`: {{ui:settings.views.commands}} (la predefinita) e {{ui:settings.views.server}}. {{ui:settings.views.commands}} registra ogni comando che il server ha chiesto a un agent di eseguire, con il suo esito. {{ui:settings.views.server}} mostra build, {{ui:settings.server.apiContract}}, scadenza della sessione, limiti del prodotto e come si accede alla console.',
+          text: 'La tab {{ui:settings.tabs.audit}} ha due viste, scelte con `view`: {{ui:settings.views.commands}} (la predefinita) e {{ui:settings.views.server}}. {{ui:settings.views.commands}} registra ogni comando che il server ha chiesto a un agent di eseguire, con il suo esito. {{ui:settings.views.server}} mostra build, {{ui:settings.server.apiContract}}, scadenza della sessione, limiti del prodotto e come si accede alla console.',
         },
       ],
       subsections: [
@@ -716,7 +716,7 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.limits.rawRetention.label}}',
                   meaning:
-                    'I dati grezzi sono conservati per 30 giorni per impostazione predefinita, e 90 giorni per le bloat estimates. Statement, wait event e metriche più vecchi restano come rollup orari, conservati 730 giorni per impostazione predefinita. Il valore attuale di ogni famiglia di metriche è in [{{ui:settings.tabs.retention}}](/help/settings#retention).',
+                    'I dati grezzi sono conservati per 30 giorni per impostazione predefinita, e 90 giorni per le stime di bloat. Statement, wait event e metriche più vecchi restano come rollup orari, conservati 730 giorni per impostazione predefinita. Il valore attuale di ogni famiglia di metriche è in [{{ui:settings.tabs.retention}}](/help/settings#retention).',
                 },
                 {
                   term: '{{ui:settings.limits.postgresVersions.label}}',
@@ -725,7 +725,7 @@ export const settingsTopic: HelpTopic = {
                 {
                   term: '{{ui:settings.limits.replication.label}}',
                   meaning:
-                    'La streaming replication è supportata; le altre modalità di replica no.',
+                    'La topologia mostra la replica in streaming. Sottoscrizioni e slot logici sono elencati per ogni istanza, nella scheda {{ui:instance.section.internals}}; Patroni e Aurora non vengono riconosciuti.',
                 },
                 {
                   term: '{{ui:settings.limits.databasesPerInstance.label}}',

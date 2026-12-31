@@ -130,12 +130,12 @@ export const settings = {
     'Off unless the server sets PGLENS_MCP_ENABLED=true; the credential is the server token.',
   'settings.limits.rawRetention.label': 'Raw retention',
   'settings.limits.rawRetention.detail':
-    'Raw data is retained for 30 days by default (bloat estimates 90 days); the Data retention tab shows and sets the live value of each group of metrics. pglens keeps no summaries: data older than its retention is deleted, not condensed into a coarser history.',
+    'Raw data is kept 30 days by default; bloat estimates, autovacuum runs, log lines and processes have their own default. Statements and wait events also stay as hourly rollups, 730 days by default, which answer the older ranges. The Data retention tab shows and sets the live value of each family.',
   'settings.limits.postgresVersions.label': 'PostgreSQL versions',
   'settings.limits.postgresVersions.detail': 'PostgreSQL 13 through 19 are supported.',
   'settings.limits.replication.label': 'Replication',
   'settings.limits.replication.detail':
-    'Streaming replication is supported; other replication modes are not.',
+    'The topology shows streaming replication. Subscriptions and logical slots are listed for each instance, under Internals; Patroni and Aurora are not recognised.',
   'settings.limits.databasesPerInstance.label': 'Databases per instance',
   'settings.limits.databasesPerInstance.detail':
     'At most 10 databases per instance are monitored by default.',
